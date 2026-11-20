@@ -4,8 +4,11 @@
 
 The design exists to support **Generate → Benchmark → Measure → Compare → Feedback → Recommend**, not to recreate llama.cpp or ROCm profilers. AMD AI Max+ 395 is the *only* required hardware integration for v0.1. `DeviceRunner`, `RuntimeAdapter`, `DatasetProvider`, and `CollectorAdapter` form replaceable boundaries.
 
+![Architecture schematic](../assets/architecture.svg)
 
 [Editable Mermaid diagram](architecture.mmd).
+
+**Detailed data lineage:** [06 · Architecture Data Flow (contracts, sequences, trace outputs and feedback)](06_dataflow.md) · [Full-size schematic](../assets/dataflow_detailed.svg).
 
 ## B. Main data path
 
