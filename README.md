@@ -5,7 +5,7 @@
 
 ## Full Architecture Schematic
 
-![Full benchmark framework schematic](docs/architecture.svg)
+![Full benchmark framework schematic](doc/architecture.svg)
 
 **Design flow:** **Research goal → Experiment specification → Run orchestration → Dataset / Runtime / Profilers → Immutable evidence → Validation / Analysis → Figures & findings.**
 
@@ -22,7 +22,7 @@ The core orchestrates experiments and preserves provenance. Inference engines ex
 
 ## Full Architecture Schematic
 
-![Full benchmark framework schematic](docs/architecture.svg)
+![Full benchmark framework schematic](doc/architecture.svg)
 
 **Design flow:** **Research goal → Experiment specification → Run orchestration → Dataset / Runtime / Profilers → Immutable evidence → Validation / Analysis → Figures & findings.**
 
