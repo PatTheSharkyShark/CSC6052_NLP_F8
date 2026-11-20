@@ -1,0 +1,146 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1720" height="1210" viewBox="0 0 1720 1210" role="img" aria-labelledby="title desc">
+<title id="title">On-device LLM benchmarking framework: Compare, Measure, Deliver, and feedback optimization</title>
+<desc id="desc">The original proposal requires comparing runtimes, quantization and decoding; measuring latency, accuracy, energy, memory and sustained performance; and delivering a measurement script, trade-off table and recommended configuration. A configuration explorer feeds a benchmark runner and external profilers. Evidence flows to analysis and a multi-objective archive, which informs local LLM guided search. Optional human kernel patches reenter the same benchmark pipeline.</desc>
+<defs>
+      <marker id="arrow" markerWidth="9" markerHeight="9" refX="7.3" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4.5 L0 9" fill="#7588A0"/></marker>
+      <marker id="arrowBlue" markerWidth="9" markerHeight="9" refX="7.3" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4.5 L0 9" fill="#286AB0"/></marker>
+      <marker id="arrowTeal" markerWidth="9" markerHeight="9" refX="7.3" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4.5 L0 9" fill="#1E8369"/></marker>
+      <marker id="arrowViolet" markerWidth="9" markerHeight="9" refX="7.3" refY="4.5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L8 4.5 L0 9" fill="#7351A8"/></marker>
+      <style><![CDATA[
+       text { font-family: Inter, 'DejaVu Sans', Arial, sans-serif; }
+       .mainTitle { font-size: 29px; font-weight: 750; fill: #172B43; }
+       .subtitle { font-size: 15px; fill: #536880; }
+       .smallcaps { font-size: 13px; font-weight: 750; letter-spacing: 1.3px; }
+       .contractTitle { font-size: 22px; font-weight: 790; }
+       .contractLine { font-size: 16px; fill: #263B50; }
+       .contractMinor { font-size: 14px; fill: #536880; }
+       .sectionTitle { font-size: 18px; font-weight: 750; }
+       .boxTitle { font-size: 17px; font-weight: 750; fill: #182D44; }
+       .boxBody { font-size: 13.5px; fill: #435870; }
+       .arrowLabel { font-size: 12px; font-weight: 650; }
+       .footer { font-size: 13px; fill: #65788F; }
+      ]]></style>
+    </defs>
+<rect width="1720" height="1210" fill="#FFFFFF"/>
+<rect width="1720" height="9" fill="#286AB0"/>
+<text x="68" y="60" class="mainTitle" text-anchor="start">ON-DEVICE LLM  |  MEASURE, COMPARE &amp; OPTIMIZE</text>
+<text x="68" y="88" class="subtitle" text-anchor="start">Experiment-driven benchmark with a local-LLM feedback loop and optional manual kernel improvement</text>
+<text x="1652" y="62" class="smallcaps" text-anchor="end" fill="#6B7C92">ARCHITECTURE  •  PROPOSED</text>
+<text x="68" y="125" class="smallcaps" text-anchor="start" fill="#536880">ORIGINAL PROPOSAL  /  RESEARCH CONTRACT</text>
+<rect x="68" y="142" width="464" height="208" rx="15" fill="#F0F6FD" stroke="#286AB0" stroke-width="1.7"/>
+<rect x="85" y="156" width="130" height="34" rx="9" fill="#286AB0" stroke="#286AB0" stroke-width="0"/>
+<text x="150" y="181" class="smallcaps" text-anchor="middle" fill="#FFFFFF">COMPARE</text>
+<text x="88" y="217" class="contractLine" text-anchor="start">Runtimes: llama.cpp, MLC-LLM,</text>
+<text x="88" y="243" class="contractLine" text-anchor="start">ExecuTorch, MNN, MLX, AICore</text>
+<text x="88" y="269" class="contractLine" text-anchor="start">Quantization: Q8 / Q4 / 2-bit</text>
+<text x="88" y="295" class="contractLine" text-anchor="start">Decoding: standard / speculative / n-gram</text>
+<text x="88" y="321" class="contractMinor" text-anchor="start">Controlled model, prompts &amp; context</text>
+<rect x="628" y="142" width="464" height="208" rx="15" fill="#EEF9F4" stroke="#1E8369" stroke-width="1.7"/>
+<rect x="645" y="156" width="130" height="34" rx="9" fill="#1E8369" stroke="#1E8369" stroke-width="0"/>
+<text x="710" y="181" class="smallcaps" text-anchor="middle" fill="#FFFFFF">MEASURE</text>
+<text x="648" y="217" class="contractLine" text-anchor="start">TTFT + decode tokens/s</text>
+<text x="648" y="243" class="contractLine" text-anchor="start">Peak memory + energy per 100 tokens</text>
+<text x="648" y="269" class="contractLine" text-anchor="start">NLP task accuracy</text>
+<text x="648" y="295" class="contractLine" text-anchor="start">10-minute thermal throttling</text>
+<text x="648" y="321" class="contractMinor" text-anchor="start">Optional CPU / GPU / I/O deep traces</text>
+<rect x="1188" y="142" width="464" height="208" rx="15" fill="#F7F2FD" stroke="#7351A8" stroke-width="1.7"/>
+<rect x="1205" y="156" width="130" height="34" rx="9" fill="#7351A8" stroke="#7351A8" stroke-width="0"/>
+<text x="1270" y="181" class="smallcaps" text-anchor="middle" fill="#FFFFFF">DELIVER</text>
+<text x="1208" y="217" class="contractLine" text-anchor="start">Reproducible measurement script</text>
+<text x="1208" y="243" class="contractLine" text-anchor="start">(phone execution is the target)</text>
+<text x="1208" y="269" class="contractLine" text-anchor="start">Cross-configuration trade-off table</text>
+<text x="1208" y="295" class="contractLine" text-anchor="start">Recommended config per latency target</text>
+<text x="1208" y="321" class="contractMinor" text-anchor="start">Evidence-backed optimization guide</text>
+<path d="M535 247 H621" stroke="#B5C2D2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow)"/>
+<path d="M1095 247 H1181" stroke="#B5C2D2" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrow)"/>
+<text x="68" y="389" class="smallcaps" text-anchor="start" fill="#536880">IMPLEMENTATION  /  CLOSED-LOOP ARCHITECTURE</text>
+<rect x="68" y="410" width="464" height="413" rx="18" fill="#F0F6FD" stroke="#286AB0" stroke-width="1.6"/>
+<text x="88" y="446" class="sectionTitle" text-anchor="start" fill="#286AB0">01  CONFIGURATION EXPLORER</text>
+<rect x="628" y="410" width="464" height="413" rx="18" fill="#EEF9F4" stroke="#1E8369" stroke-width="1.6"/>
+<text x="648" y="446" class="sectionTitle" text-anchor="start" fill="#1E8369">02  BENCHMARK &amp; PROFILER</text>
+<rect x="1188" y="410" width="464" height="413" rx="18" fill="#F7F2FD" stroke="#7351A8" stroke-width="1.6"/>
+<text x="1208" y="446" class="sectionTitle" text-anchor="start" fill="#7351A8">03  ANALYZER &amp; ADVISOR</text>
+<path d="M300 350 V409" stroke="#286AB0" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 5" marker-end="url(#arrowBlue)"/>
+<path d="M860 350 V409" stroke="#1E8369" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 5" marker-end="url(#arrowTeal)"/>
+<path d="M1420 350 V409" stroke="#7351A8" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-dasharray="5 5" marker-end="url(#arrowViolet)"/>
+<rect x="86" y="468" width="428" height="72" rx="12" fill="#DBEBFD" stroke="#A9CBEE" stroke-width="1.4"/>
+<text x="104" y="497" class="boxTitle" text-anchor="start">Capability / comparison map</text>
+<text x="104" y="521" class="boxBody" text-anchor="start">Runtime × quantization × context × decoding</text>
+<rect x="86" y="552" width="428" height="96" rx="12" fill="#DBEBFD" stroke="#A9CBEE" stroke-width="1.4"/>
+<text x="104" y="581" class="boxTitle" text-anchor="start">Candidate generator</text>
+<text x="104" y="605" class="boxBody" text-anchor="start">Local LLM suggests promising regions</text>
+<text x="104" y="625" class="boxBody" text-anchor="start">Optuna / lightweight search selects trials</text>
+<rect x="86" y="663" width="428" height="131" rx="12" fill="#C6E0FA" stroke="#8BB5E6" stroke-width="1.4"/>
+<text x="104" y="692" class="boxTitle" text-anchor="start">Versioned candidate configurations</text>
+<text x="104" y="716" class="boxBody" text-anchor="start">Model + dataset + runtime + parameters</text>
+<text x="104" y="736" class="boxBody" text-anchor="start">Valid combinations only; fixed prompts</text>
+<text x="104" y="756" class="boxBody" text-anchor="start">Saved as ExperimentSpec / Candidate ID</text>
+<path d="M300 540 V551" stroke="#286AB0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowBlue)"/>
+<path d="M300 648 V662" stroke="#286AB0" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowBlue)"/>
+<rect x="646" y="468" width="428" height="72" rx="12" fill="#DBF3E9" stroke="#A6D7C5" stroke-width="1.4"/>
+<text x="664" y="497" class="boxTitle" text-anchor="start">Benchmark runner</text>
+<text x="664" y="521" class="boxBody" text-anchor="start">Same tasks • warmups • repetitions • checks</text>
+<rect x="646" y="552" width="202" height="96" rx="12" fill="#DBF3E9" stroke="#A6D7C5" stroke-width="1.4"/>
+<text x="664" y="581" class="boxTitle" text-anchor="start">Runtime adapters</text>
+<text x="664" y="605" class="boxBody" text-anchor="start">llama.cpp • MNN</text>
+<text x="664" y="624" class="boxBody" text-anchor="start">MLX • MLC • ExecuTorch</text>
+<rect x="872" y="552" width="202" height="96" rx="12" fill="#DBF3E9" stroke="#A6D7C5" stroke-width="1.4"/>
+<text x="890" y="581" class="boxTitle" text-anchor="start">External tools</text>
+<text x="890" y="605" class="boxBody" text-anchor="start">rocprofv3 • SMI • perf</text>
+<text x="890" y="624" class="boxBody" text-anchor="start">VTune • Instruments</text>
+<rect x="646" y="663" width="428" height="131" rx="12" fill="#C3E9D7" stroke="#8AC6AD" stroke-width="1.4"/>
+<text x="664" y="692" class="boxTitle" text-anchor="start">Evidence store</text>
+<text x="664" y="716" class="boxBody" text-anchor="start">Outputs + runtime timing + quality evidence</text>
+<text x="664" y="736" class="boxBody" text-anchor="start">Native traces • telemetry • provenance</text>
+<text x="664" y="756" class="boxBody" text-anchor="start">Profiling runs separate from TPS ranking</text>
+<path d="M860 540 V546 H747 V551" stroke="#1E8369" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowTeal)"/>
+<path d="M860 546 H973 V551" stroke="#1E8369" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowTeal)"/>
+<path d="M747 648 V662" stroke="#1E8369" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowTeal)"/>
+<path d="M973 648 V662" stroke="#1E8369" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowTeal)"/>
+<rect x="1206" y="468" width="428" height="72" rx="12" fill="#EBE0FA" stroke="#CFB8E9" stroke-width="1.4"/>
+<text x="1224" y="497" class="boxTitle" text-anchor="start">Metric + task-quality analyzers</text>
+<text x="1224" y="521" class="boxBody" text-anchor="start">TTFT • TPS • accuracy • memory • energy</text>
+<rect x="1206" y="552" width="428" height="96" rx="12" fill="#EBE0FA" stroke="#CFB8E9" stroke-width="1.4"/>
+<text x="1224" y="581" class="boxTitle" text-anchor="start">Multi-objective configuration archive</text>
+<text x="1224" y="605" class="boxBody" text-anchor="start">Pareto frontier; fast / efficient / balanced</text>
+<text x="1224" y="625" class="boxBody" text-anchor="start">Verified candidates only, per device</text>
+<rect x="1206" y="663" width="202" height="131" rx="12" fill="#E6D4FA" stroke="#B89BDC" stroke-width="1.4"/>
+<text x="1224" y="692" class="boxTitle" text-anchor="start">Trade-offs + delivery</text>
+<text x="1224" y="716" class="boxBody" text-anchor="start">Comparison table</text>
+<text x="1224" y="735" class="boxBody" text-anchor="start">Latency-target configs</text>
+<text x="1224" y="754" class="boxBody" text-anchor="start">Measurement script</text>
+<rect x="1432" y="663" width="202" height="131" rx="12" fill="#E6D4FA" stroke="#B89BDC" stroke-width="1.4"/>
+<text x="1450" y="692" class="boxTitle" text-anchor="start">Local LLM advisor</text>
+<text x="1450" y="716" class="boxBody" text-anchor="start">Explain trace evidence</text>
+<text x="1450" y="735" class="boxBody" text-anchor="start">Recommend next trials</text>
+<text x="1450" y="754" class="boxBody" text-anchor="start">Optimization guide</text>
+<path d="M1420 540 V551" stroke="#7351A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowViolet)"/>
+<path d="M1307 648 V662" stroke="#7351A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowViolet)"/>
+<path d="M1533 648 V662" stroke="#7351A8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowViolet)"/>
+<path d="M514 721 H569 V502 H645" stroke="#286AB0" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowBlue)"/>
+<text x="565" y="706" class="arrowLabel" text-anchor="start" fill="#286AB0">Candidate</text>
+<text x="565" y="721" class="arrowLabel" text-anchor="start" fill="#286AB0">RunSpec</text>
+<path d="M1074 721 H1129 V502 H1205" stroke="#1E8369" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowTeal)"/>
+<text x="1126" y="706" class="arrowLabel" text-anchor="start" fill="#1E8369">Measured</text>
+<text x="1126" y="721" class="arrowLabel" text-anchor="start" fill="#1E8369">evidence</text>
+<rect x="68" y="862" width="1584" height="94" rx="15" fill="#F6F1FD" stroke="#C6B0E6" stroke-width="1.5"/>
+<text x="92" y="894" class="smallcaps" text-anchor="start" fill="#7351A8">AUTOMATED FEEDBACK LOOP</text>
+<text x="92" y="921" class="contractLine" text-anchor="start">Archive → LLM reads measured results → refine candidates → rerun → update Pareto archive</text>
+<path d="M1533 794 V848 H1614 V932" stroke="#7351A8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowViolet)"/>
+<path d="M1595 934 H43 V602 H85" stroke="#7351A8" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowViolet)"/>
+<rect x="68" y="989" width="1584" height="148" rx="16" fill="#FCFBFE" stroke="#D2C1DE" stroke-width="1.5" stroke-dasharray="8 6"/>
+<text x="90" y="1020" class="smallcaps" text-anchor="start" fill="#7B618F">OPTIONAL  /  HUMAN-IN-THE-LOOP KERNEL PATCH</text>
+<rect x="86" y="1034" width="448" height="83" rx="12" fill="#F7F0FC" stroke="#D9C3E5" stroke-width="1.4"/>
+<text x="104" y="1063" class="boxTitle" text-anchor="start">Local LLM suggests a source change</text>
+<text x="104" y="1087" class="boxBody" text-anchor="start">Advice only; no automatic kernel rewriting</text>
+<rect x="636" y="1034" width="448" height="83" rx="12" fill="#F7F0FC" stroke="#D9C3E5" stroke-width="1.4"/>
+<text x="654" y="1063" class="boxTitle" text-anchor="start">Developer applies a manual patch</text>
+<text x="654" y="1087" class="boxBody" text-anchor="start">Record the source variant and Git commit</text>
+<rect x="1186" y="1034" width="448" height="83" rx="12" fill="#F7F0FC" stroke="#D9C3E5" stroke-width="1.4"/>
+<text x="1204" y="1063" class="boxTitle" text-anchor="start">Re-benchmark the patched variant</text>
+<text x="1204" y="1087" class="boxBody" text-anchor="start">Same protocol → verified A to B tokens/s</text>
+<path d="M534 1075 H635" stroke="#9B82AC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowViolet)"/>
+<path d="M1084 1075 H1185" stroke="#9B82AC" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none" marker-end="url(#arrowViolet)"/>
+<text x="68" y="1171" class="footer" text-anchor="start">Reuse existing inference engines and profilers. The framework owns experiments, evidence, comparisons, feedback, and recommendations.</text>
+<text x="1652" y="1171" class="footer" text-anchor="end">Planned design, not an implementation claim</text>
+</svg>
