@@ -1,0 +1,91 @@
+# On-Device LLM Benchmark & Optimization Framework
+
+> **Architecture proposal · Work in progress.** A modular framework for comparing local LLM inference configurations, collecting existing profiler traces, and recommending verified configurations through a lightweight feedback loop.
+
+## Run the 2×2 baseline
+
+Install the CLI from the repository root. The simulated experiment exercises the full pipeline and writes separately marked results.
+
+```bash
+python -m pip install -e '.[test]'
+bench run configs/experiments/mock_2x2.yaml
+python -m pytest -q
+```
+
+For real runs, build HIP-enabled `llama-server` from the pinned upstream checkout under `third_party/llama.cpp`. The [experiment](configs/experiments/mvp_2x2.yaml) includes the [AMD device settings](configs/devices/amd395.yaml) and the [Q4/Q8 model paths and hashes](configs/models/qwen35_2b.yaml). The paths resolve relative to the experiment YAML directory. Keep both dataset snapshots under `data/benchmarks/` as configured.
+
+```bash
+bash scripts/build_llamacpp.sh
+bench datasets verify configs/experiments/mvp_2x2.yaml
+bench probe --device amd
+bench plan configs/experiments/mvp_2x2.yaml
+bench run configs/experiments/mvp_2x2.yaml
+bench compare results/amd_qwen35_2x2_v3
+bench recommend results/amd_qwen35_2x2_v3 --ttft-ms 500 --min-quality 0.5
+python scripts/verify_rocm.py results/amd_qwen35_2x2_v3
+```
+
+The build script writes to `third_party/llama.cpp/build-release` and explicitly sets the HIP Release flags to `-O3 -DNDEBUG`. It accepts `F8_HIP_COMPILER`, `F8_ROCM_PATH`, and `F8_HIP_DEVICE_LIBS` for split ROCm installations. This host used the ROCm SDK's `lib/llvm/bin/clang++` and `lib/llvm/amdgcn/bitcode`, with `/usr` as the ROCm library root.
+
+The current baseline is `amd_qwen35_2x2_v3`. The earlier `v2` run used a build whose HIP compile commands lacked optimization flags. Run manifests now record the server and HIP library hashes plus the available CMake build settings.
+
+The baseline runs five repetitions for each CPU/ROCm and Q4/Q8 combination. It uses two pinned TinyMMLU questions with a zero-shot letter prompt and two pinned IFEval instructions scored with their strict rules. This small, [MLPerf-derived](https://mlcommons.org/2026/06/mlperf-mobile-v6/) integration workload gives a coarse quality check. TTFT means time to the first visible streaming chunk.
+
+ROCm startup requires the expected device and full model-layer offload. The separate AMD SMI profile records engine activity and attributes compute to the llama-server PID during request windows. The verifier also checks the layer-offload logs for the benchmark repetitions and CPU controls.
+
+Re-running the command resumes missing slots and reuses validated evidence. Add `--retry-failed` to retry failed slots. The experiment keeps original attempts, indexed by candidate, profile, and repetition, and rebuilds the comparison, Pareto frontier, and recommendations under `analysis/`.
+
+## Architecture schematic
+
+![End-to-end framework architecture](docs/architecture.svg)
+
+**Original project contract:** **Compare** runtimes, quantizations, context sizes and decoding approaches → **Measure** latency, speed, memory, energy, quality and 10-minute stability → **Deliver** a reproducible measurement script, trade-off table and recommended configurations for latency targets.
+
+### How the feedback loop works
+
+1. **Explore:** capability checks + local LLM guidance + optional [Optuna](https://github.com/optuna/optuna) generate valid candidate configurations.
+2. **Benchmark & profile:** run identical model/task inputs; use runtime-native statistics and existing external profilers. Store both results and original traces.
+3. **Analyze & archive:** score NLP outputs, compute performance metrics, retain Pareto/non-dominated and per-target best candidates.
+4. **Refine:** feed measured evidence back to the local LLM/searcher to select the next trials. Final recommendations use **measured constraints**, not model guesses.
+
+**Optional human-in-the-loop path:** an LLM suggests an implementation improvement → a developer manually patches the runtime/kernel → register a new source variant → re-run the *same* benchmark and correctness checks. No automatic code editing or new kernel generator is required.
+
+## Scope: Compare → Measure → Deliver
+
+| Compare | Measure | Deliver |
+|---|---|---|
+| llama.cpp / MLC-LLM / ExecuTorch / MNN / MLX / Android AICore (as supported) | TTFT and decode tokens/s | Reproducible measurement script (**phone support is a project target**) |
+| Q8 / Q4 / 2-bit; standard / speculative / n-gram decoding | Peak memory; energy per 100 tokens | Configuration trade-off table |
+| Context lengths, same model and prompt set | Task accuracy; 10-minute thermal stability | Recommended configuration per latency target |
+
+The fixed task suite includes QA, summarization, tool calling, long-context tasks, and one image input where a vision-capable model/runtime is available. Development can start on AMD AI Max+ 395, Intel Lunar Lake 258V and Apple M4 laptops; **phone compatibility must be validated separately** to satisfy the original deliverable.
+
+## External integrations (we reuse these tools)
+
+| Interface | Tools / documentation |
+|---|---|
+| **Inference runtimes** | [llama.cpp](https://github.com/ggml-org/llama.cpp), [MLC-LLM](https://github.com/mlc-ai/mlc-llm), [ExecuTorch](https://github.com/pytorch/executorch), [MNN](https://github.com/alibaba/MNN), [MLX](https://github.com/ml-explore/mlx), [Android AICore](https://developer.android.com/ai/aicore) |
+| **Native benchmarks** | [llama-bench](https://github.com/ggml-org/llama.cpp/tree/master/tools/llama-bench), [llama-server](https://github.com/ggml-org/llama.cpp/tree/master/tools/server) |
+| **AMD tracing** | [rocprofv3 / ROCprofiler-SDK](https://rocm.docs.amd.com/projects/rocprofiler-sdk/en/latest/), [ROCm Systems Profiler](https://rocm.docs.amd.com/projects/rocprofiler-systems/en/latest/), [ROCm Compute Profiler](https://rocm.docs.amd.com/projects/rocprofiler-compute/en/latest/), [AMD SMI](https://rocm.docs.amd.com/projects/amdsmi/en/latest/) |
+| **OS / I/O tracing** | [Linux perf](https://perf.wiki.kernel.org/index.php/Main_Page), [BCC / eBPF](https://github.com/iovisor/bcc) |
+| **Other devices** | [Intel VTune](https://www.intel.com/content/www/us/en/developer/tools/oneapi/vtune-profiler.html), [Apple Instruments / Metal tools](https://developer.apple.com/metal/tools/) |
+| **Trace exploration / search** | [Perfetto](https://ui.perfetto.dev/), [Optuna](https://github.com/optuna/optuna) |
+
+Deep profiling runs are distinct from timing benchmark runs because instrumentation can perturb throughput. Hardware-specific counters and energy domains are recorded, not silently treated as equivalent.
+
+## Proposed inputs and outputs
+
+```text
+INPUTS                                      OUTPUTS
+experiment.yaml (comparison matrix)  -->    manifest.json (provenance)
+model + fixed NLP-50 dataset          -->    runs.jsonl (outputs + native timings)
+latency / accuracy / energy targets   -->    traces/ (raw external-tool artifacts)
+                                           tradeoffs.csv / figures/
+                                           recommendations.json + optimization_guide.md
+```
+
+**Planned module interfaces:** `ConfigurationExplorer` · `DatasetProvider` · `RuntimeAdapter` · `ProfilerAdapter` · `Analyzer` · `LocalLLMAdvisor`.
+
+Rebuild the schematic with `python docs/render_schematic.py`. The editable data-flow diagram and contracts are in [the data-flow design](docs/06_dataflow.md).
+
+**Guiding principle:** existing engines execute inference, existing profilers capture evidence, and *our framework* owns the experiment protocol, data normalization, comparison, feedback and recommendation.

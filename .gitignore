@@ -1,2 +1,6 @@
 AGENTS.md
 /third_party/llama.cpp/
+/data/benchmarks/
+/results/
+__pycache__/
+*.egg-info/

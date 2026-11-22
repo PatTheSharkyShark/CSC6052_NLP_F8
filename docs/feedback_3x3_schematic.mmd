@@ -1,0 +1,49 @@
+flowchart TB
+  subgraph G["G0/G1 — GOALS & INPUTS"]
+    GOAL["Latency target · quality floor · search budget"]
+    MATRIX["3×3 map: Backend × Quantization\n+ fixed model / context / decoding"]
+    W0["W0 MLPerf-derived dataset manifest\nTask IDs · scorer · split · hash"]
+  end
+  subgraph EX["GENERATE"]
+    POLICY["SearchPolicy\nGrid seed / Optuna optional"]
+    ADVISOR["Local LLM Advisor\nF0 → C0 only"]
+    GATE["CapabilityGate + Planner\nC0 → C1 RunSpec"]
+  end
+  subgraph RUN["BENCHMARK & MEASURE — Existing Runner"]
+    DATASET["DatasetProvider\nW0 → W1 TaskSample"]
+    EXEC["RuntimeAdapter (llama.cpp)\nX0 → X1 outputs + X2 native timing"]
+    B0["benchmark: NO external trace\n5 repetitions per candidate"]
+    Q0["quality: fixed MLPerf-derived tasks\nper-task pass/fail"]
+    T0["diagnostic: repeated partial trace\nselected candidates only"]
+    TOOLS["CollectorAdapters\nAMD SMI · rocprofv3 · perf"]
+  end
+  subgraph S["STORE & ANALYZE — No changes to Core"]
+    RAW["Immutable Store\nX1/X2/X3 + A1 + T1/T2\nseparate run_id, same candidate_id"]
+    NORMAL["A0 Normalizer / Validator"]
+    METRIC["A1 TaskScore + A2 TrialSummary\nbenchmark speed + dataset pass rate"]
+    ARCH["A3 3×3 Archive\nvalidity / elite / Pareto"]
+    FB["F0 FeedbackSummary\nshort evidence + allowed knobs"]
+    REC["A4 Recommendations\ntrade-off table · latency targets"]
+  end
+  GOAL --> POLICY
+  MATRIX --> POLICY
+  W0 --> DATASET
+  POLICY -->|"C0 candidate"| GATE
+  ADVISOR -->|"C0 proposed knobs"| GATE
+  GATE -->|"C1 run plan"| B0
+  GATE --> Q0
+  GATE -.->|"selected diagnostic runs"| T0
+  DATASET --> Q0
+  B0 --> EXEC
+  Q0 --> EXEC
+  T0 --> TOOLS
+  T0 --> EXEC
+  EXEC --> RAW
+  TOOLS --> RAW
+  B0 --> RAW
+  Q0 --> RAW
+  RAW --> NORMAL --> METRIC --> ARCH
+  ARCH --> REC
+  ARCH --> FB
+  FB --> ADVISOR
+  FB --> POLICY

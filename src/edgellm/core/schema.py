@@ -1,0 +1,290 @@
+from pathlib import Path
+from typing import Annotated, Literal
+
+import yaml
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, JsonValue, StringConstraints, model_validator
+
+
+def _merge(base: dict, updates: dict) -> dict:
+    merged = dict(base)
+    for key, value in updates.items():
+        if isinstance(value, dict) and isinstance(merged.get(key), dict):
+            merged[key] = _merge(merged[key], value)
+        else:
+            merged[key] = value
+    return merged
+
+
+def _load_config(path: Path, stack: tuple[Path, ...] = ()) -> dict:
+    path = path.resolve()
+    if path in stack:
+        raise ValueError(f"Configuration include cycle: {path}")
+    with path.open(encoding="utf-8") as stream:
+        data = yaml.safe_load(stream)
+    if not isinstance(data, dict):
+        raise ValueError(f"Expected a configuration mapping: {path}")
+    includes = data.pop("include", [])
+    if not isinstance(includes, list) or not all(isinstance(item, str) for item in includes):
+        raise ValueError(f"include must be a list of paths: {path}")
+    resolved = {}
+    for name in includes:
+        resolved = _merge(resolved, _load_config(path.parent / name, (*stack, path)))
+    return _merge(resolved, data)
+
+
+class Record(BaseModel):
+    model_config = ConfigDict(extra="forbid", frozen=True)
+
+
+class ModelSpec(Record):
+    model_id: str
+    artifact_repo: str
+    revision: str
+    quantization: str
+    path: Path
+    sha256: str = Field(pattern=r"^[0-9a-f]{64}$")
+
+
+class TaskSample(Record):
+    schema_version: Literal["1.0"] = "1.0"
+    sample_id: str
+    source: dict[str, str]
+    task: str = "multiple_choice_qa"
+    input: dict[str, JsonValue]
+    reference: dict[str, JsonValue]
+    scorer: str = "tinymmlu"
+
+
+Identifier = Annotated[str, StringConstraints(pattern=r"^[a-zA-Z0-9][a-zA-Z0-9_-]{0,79}$")]
+AxisValue = str | int | FiniteFloat | bool
+Direction = Literal["min", "max"]
+
+
+class Contract(Record):
+    schema_version: Literal["1.0"] = "1.0"
+
+
+class PluginSpec(Record):
+    name: str = Field(min_length=1)
+    settings: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class RunProfile(Record):
+    collectors: tuple[str, ...] = ()
+    warmups: int = Field(default=0, ge=0)
+    repeats: int = Field(default=1, ge=1)
+    contributes_to_comparison: bool = False
+    contributes_to_quality: bool = False
+    workload: Identifier = "default"
+    schedule: Literal["all", "diagnostic", "confirmation"] = "all"
+    score_quality: bool = True
+
+
+class Objective(Record):
+    metric: str
+    direction: Direction
+
+
+class MetricConstraint(Record):
+    metric: str
+    operator: Literal["<=", ">="]
+    value: FiniteFloat
+
+    def accepts(self, observed: float) -> bool:
+        return observed <= self.value if self.operator == "<=" else observed >= self.value
+
+
+class ResearchGoal(Record):
+    objectives: tuple[Objective, ...] = Field(min_length=1)
+    constraints: tuple[MetricConstraint, ...] = ()
+
+
+class ExperimentSpec(Contract):
+    experiment_id: Identifier
+    results_dir: Path
+    search: PluginSpec
+    dataset: PluginSpec
+    workloads: dict[Identifier, PluginSpec] = Field(default_factory=dict)
+    runtimes: dict[str, PluginSpec] = Field(min_length=1)
+    collectors: dict[str, PluginSpec] = Field(default_factory=dict)
+    evaluators: tuple[PluginSpec, ...] = ()
+    analyzers: tuple[PluginSpec, ...] = ()
+    fixed: dict[str, AxisValue] = Field(default_factory=dict)
+    matrix: dict[str, tuple[AxisValue, ...]] = Field(default_factory=dict)
+    followup_matrix: dict[str, tuple[AxisValue, ...]] = Field(default_factory=dict)
+    exclude: tuple[dict[str, AxisValue], ...] = ()
+    profiles: dict[Identifier, RunProfile] = Field(min_length=1)
+    goal: ResearchGoal
+    candidate_budget: int | None = Field(default=None, ge=1)
+    simulated: bool = False
+    device_id: Identifier | None = None
+    thermal_start_max_c: dict[str, FiniteFloat] = Field(default_factory=dict)
+
+    @classmethod
+    def from_file(cls, path: Path) -> "ExperimentSpec":
+        return cls.model_validate(_load_config(path))
+
+    @model_validator(mode="after")
+    def validate_configuration(self):
+        if self.fixed.keys() & self.matrix.keys():
+            raise ValueError("Fixed parameters and matrix axes must be disjoint")
+        if not (self.fixed.keys() | self.matrix.keys()) >= {"runtime"}:
+            raise ValueError("The experiment needs a runtime parameter")
+        if any(not values for values in self.matrix.values()):
+            raise ValueError("Matrix axes cannot be empty")
+        if self.followup_matrix.keys() - self.fixed.keys():
+            raise ValueError("Follow-up axes must have fixed seed values")
+        if any(not values for values in self.followup_matrix.values()):
+            raise ValueError("Follow-up axes cannot be empty")
+        if any(not rule or rule.keys() - (self.fixed.keys() | self.matrix.keys()) for rule in self.exclude):
+            raise ValueError("Exclusion rules must reference one or more configured parameters")
+        for profile in self.profiles.values():
+            if len(set(profile.collectors)) != len(profile.collectors):
+                raise ValueError("A collector may appear only once per profile")
+            if set(profile.collectors) - self.collectors.keys():
+                raise ValueError("Each profile collector must be configured")
+            if profile.workload != "default" and profile.workload not in self.workloads:
+                raise ValueError("Each profile workload must be configured")
+            if (profile.contributes_to_comparison or profile.contributes_to_quality) and profile.schedule != "all":
+                raise ValueError("Selection evidence must use an all-candidate profile")
+            if profile.contributes_to_quality and not profile.score_quality:
+                raise ValueError("Quality profiles must enable scoring")
+        if sum(profile.contributes_to_comparison for profile in self.profiles.values()) != 1:
+            raise ValueError("Select exactly one measurement profile for comparison")
+        if sum(profile.contributes_to_quality for profile in self.profiles.values()) > 1:
+            raise ValueError("Select at most one development quality profile")
+        return self
+
+
+class CandidateProposal(Contract):
+    proposal_id: Identifier
+    parameters: dict[str, AxisValue]
+    rationale: str | None = None
+    parent_candidate_id: Identifier | None = None
+
+
+class Candidate(Contract):
+    candidate_id: Identifier
+    proposal: CandidateProposal
+    supported: bool
+    reason: str | None = None
+
+
+class RunSpec(Contract):
+    experiment_id: Identifier
+    candidate_id: Identifier
+    profile: Identifier
+    contributes_to_comparison: bool
+    repeat: int = Field(ge=0)
+    warmups: int = Field(ge=0)
+    collectors: tuple[str, ...]
+    parameters: dict[str, AxisValue]
+    workload: Identifier = "default"
+
+
+class DatasetManifest(Contract):
+    source: str
+    revision: str
+    split: str
+    fingerprint: str
+    sample_ids: tuple[str, ...]
+    source_mode: str
+    unavailable: dict[str, str] = Field(default_factory=dict)
+
+
+class InferenceOutput(Contract):
+    sample_id: str
+    text: str
+    native: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class RuntimeEvent(Contract):
+    run_id: Identifier
+    sample_id: str | None = None
+    event: str
+    timestamp_ns: int = Field(ge=0)
+    clock: str
+    source: str
+    payload: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class TelemetrySample(Contract):
+    name: str
+    timestamp_ns: int = Field(ge=0)
+    clock: str
+    source: str
+    value: FiniteFloat
+    unit: str
+    domain: str
+
+
+class RunManifest(Contract):
+    run_id: Identifier
+    spec: RunSpec
+    status: Literal["COMPLETED", "FAILED", "INVALID", "UNSUPPORTED", "INTERRUPTED"]
+    started_at: str
+    finished_at: str
+    simulated: bool
+    dataset: DatasetManifest | None = None
+    runtime: dict[str, JsonValue] = Field(default_factory=dict)
+    hardware: dict[str, JsonValue] = Field(default_factory=dict)
+    artifacts: dict[str, str] = Field(default_factory=dict)
+    error: str | None = None
+    advisor_active: bool | None = None
+    start_conditions: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class NormalizedObservation(Contract):
+    run_id: Identifier
+    sample_id: str | None = None
+    metric: str
+    value: FiniteFloat | None
+    unit: str
+    scope: str
+    domain: str
+    method: str
+    source: str
+    reason: str | None = None
+
+    @model_validator(mode="after")
+    def validate_availability(self):
+        if (self.value is None) != (self.reason is not None):
+            raise ValueError("Missing observations require a reason, measured observations cannot specify one")
+        return self
+
+
+class TaskScore(Contract):
+    sample_id: str
+    metric: str
+    value: FiniteFloat = Field(ge=0, le=1)
+    method: str
+    passed: bool | None = None
+
+
+class TrialSummary(Contract):
+    candidate_id: Identifier
+    parameters: dict[str, AxisValue]
+    status: Literal["COMPLETED", "PENDING", "FAILED", "INVALID", "UNSUPPORTED"]
+    run_ids: tuple[Identifier, ...] = ()
+    partition: str | None = None
+    metrics: dict[str, FiniteFloat] = Field(default_factory=dict)
+    missing: dict[str, str] = Field(default_factory=dict)
+    metric_signatures: dict[str, tuple[str, str, str, str]] = Field(default_factory=dict)
+    simulated: bool
+    quality: dict[str, JsonValue] = Field(default_factory=dict)
+    diagnostics: dict[str, JsonValue] = Field(default_factory=dict)
+
+
+class FeedbackSummary(Contract):
+    experiment_id: Identifier
+    trials: tuple[TrialSummary, ...]
+    pareto_candidate_ids: tuple[Identifier, ...] = ()
+
+
+class Recommendation(Contract):
+    status: Literal["SELECTED", "PROVISIONAL", "VALIDATED", "NO_FEASIBLE_MEASURED_CANDIDATE", "SIMULATED_SELECTION"]
+    selected_candidate_id: Identifier | None = None
+    evidence_run_ids: tuple[Identifier, ...] = ()
+    confirmation_run_ids: tuple[Identifier, ...] = ()
+    confirmation_metrics: dict[str, FiniteFloat] = Field(default_factory=dict)
+    goal: ResearchGoal

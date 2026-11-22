@@ -1,0 +1,56 @@
+sequenceDiagram
+  autonumber
+  participant P as Planner+CapabilityGate
+  participant D as MLPerf DatasetProvider
+  participant R as Existing Runner
+  participant K as llama.cpp Adapter
+  participant T as CollectorAdapter
+  participant S as Immutable Store
+  participant A as Normalizer+Evaluator+Archive
+  participant F as F0 FeedbackSummary Builder
+  participant L as Local LLM Advisor
+  participant Q as Deterministic Recommender
+
+  Note over P,L: Round 0: grid initialization: 3 backends × 3 quant formats
+  P->>P: Generate C0 proposals; probe capabilities / mark unsupported
+  loop Each supported initial C0
+    P->>R: C1 RunSpec(profile=benchmark, repeats=5)
+    R->>K: warmup + untraced llama-bench / llama-server
+    K-->>S: X1/X2 timing, outputs, X3 manifest per run
+    P->>R: C1 RunSpec(profile=quality, fixed MLPerf IDs)
+    R->>D: W0 manifest / task IDs
+    D-->>R: W1 TaskSample (references evaluator-only)
+    R->>K: evaluate same task set without external profiler
+    K-->>S: X1 model outputs + X3 manifest
+    S->>A: X1/X2; W1 references for scoring
+    A->>A: A0 benchmark metrics + A1 task pass rate -> A2
+  end
+  A->>A: Update A3 Archive: valid cells, quality gates, Pareto
+  A->>F: A2/A3 + declared G0/G1 legal axes
+  F-->>L: F0 bounded historical evidence + remaining budget
+  Note over A,T: Repeat partial traces are independent runs (not a speed ranking source)
+  A->>P: select baseline / best / anomaly candidates
+  loop Selected candidates × 3 repetitions
+    P->>R: C1 RunSpec(profile=deep_profile)
+    R->>T: start rocprofv3/perf/SMI as supported
+    R->>K: fixed diagnostic workload
+    K-->>S: X1/X2 diagnostic run output
+    T-->>S: T1/T2 native traces + metadata
+    S->>A: evidence references, normalized diagnostic features
+  end
+  A->>F: refresh F0 with bounded repeated-trace hints
+  F-->>L: F0 summary (no raw traces / no held-out labels)
+  loop Bounded advisor rounds while novel legal candidates remain
+    L-->>P: C0 CandidateProposal changes + rationale
+    P->>P: validate schema, capability, duplicates, budget
+    P->>R: C1 new benchmark + quality runs
+    R->>K: untraced evaluation
+    K-->>S: X1/X2/X3
+    S->>A: new A0 + A1
+    A->>A: update A2/A3
+    A->>F: new F0 successes/failures/gaps
+    F-->>L: F0 bounded results
+  end
+  A->>Q: A3 validated results + G0 latency/quality constraints
+  Q-->>S: A4 recommendation + evidence IDs; trade-off table
+  Note over Q,S: Finalists rechecked on held-out quality set + fresh untraced speed runs

@@ -4,11 +4,9 @@
 
 The design exists to support **Generate → Benchmark → Measure → Compare → Feedback → Recommend**, not to recreate llama.cpp or ROCm profilers. AMD AI Max+ 395 is the *only* required hardware integration for v0.1. `DeviceRunner`, `RuntimeAdapter`, `DatasetProvider`, and `CollectorAdapter` form replaceable boundaries.
 
-![Architecture schematic](../assets/architecture.svg)
+![Architecture schematic](architecture.svg)
 
-[Editable Mermaid diagram](architecture.mmd).
-
-**Detailed data lineage:** [06 · Architecture Data Flow (contracts, sequences, trace outputs and feedback)](06_dataflow.md) · [Full-size schematic](../assets/dataflow_detailed.svg).
+**Detailed data lineage:** [06 · Architecture Data Flow (contracts, sequences, trace outputs and feedback)](06_dataflow.md) · [Full-size schematic](dataflow_detailed.svg).
 
 ## B. Main data path
 
@@ -64,77 +62,36 @@ Research Goal
                                                └─ Bounded feedback → Explorer
 ```
 
-## D. Planned source / script tree
+## D. Source and configuration tree
 
 ```text
-edge-llm-bench/
-├── README.md
-├── pyproject.toml                      # installable CLI and dependencies
-├── configs/
-│   ├── amd_main.yaml                  # first full experiment spec
-│   └── mlperf_derived_50.yaml         # 50-task manifest, not raw dataset
-├── docs/
-│   ├── 01_selection.md
-│   ├── 02_matrices.md
-│   ├── 03_function_blocks.md
-│   ├── 04_architecture.md
-│   ├── 05_start_plan.md
-│   └── architecture.mmd
-├── assets/architecture.svg
-├── src/edgellm/
-│   ├── cli.py                          # bench probe|plan|run|compare|recommend
-│   ├── core/
-│   │   ├── schema.py                  # ExperimentSpec, RunSpec, records
-│   │   ├── registry.py                # plugin lookup
-│   │   ├── planner.py                 # legal candidate expansion
-│   │   ├── runner.py                  # lifecycle + isolation
-│   │   └── capability.py              # support checks
-│   ├── datasets/
-│   │   ├── base.py
-│   │   ├── mlperf_mobile.py           # TinyMMLU + IFEval
-│   │   ├── mlperf_edge.py             # CNN/DailyMail + BFCL
-│   │   ├── composite_50.py           # fixed manifest from upstream IDs
-│   │   └── synthetic.py              # controlled length/token workload
-│   ├── runtimes/
-│   │   ├── base.py
-│   │   ├── llamacpp.py               # llama-server, llama-bench
-│   │   └── [mnn.py | mlx.py]          # future, optional
-│   ├── collectors/
-│   │   ├── base.py
-│   │   ├── native_timing.py
-│   │   ├── amdsmi.py
-│   │   ├── rocprofv3.py
-│   │   └── [perf.py | intel.py | macos.py]  # optional
-│   ├── eval/
-│   │   ├── tinymmlu.py
-│   │   ├── ifeval.py
-│   │   ├── summarization.py
-│   │   └── bfcl.py
-│   ├── analysis/
-│   │   ├── normalize.py
-│   │   ├── metrics.py
-│   │   ├── compare.py
-│   │   ├── pareto.py
-│   │   └── recommend.py
-│   ├── explorer/
-│   │   ├── search.py                  # bounded finite search / Optuna
-│   │   └── local_advisor.py           # optional local JSON recommender
-│   └── storage/
-│       ├── artifacts.py              # immutable raw files
-│       └── index.py                  # local SQLite/Parquet index
-├── scripts/
-│   ├── probe_amd.sh
-│   ├── fetch_mlperf_sources.sh        # pinned upstream refs, no rebundling
-│   └── verify_reproducibility.py
-├── tests/
-│   ├── test_contracts.py
-│   ├── test_mock_runtime.py
-│   ├── test_mlperf_adapters.py
-│   └── test_recommender.py
-└── results/                            # gitignored
+configs/
+├── experiments/         # real and simulated 2×2 studies
+├── devices/             # AMD toolchain and runtime settings
+└── models/              # pinned Qwen artifacts
+src/edgellm/
+├── cli.py
+├── experiment.py        # application composition
+├── plugins.py           # shipped registrations and entry point discovery
+├── core/                # schema, registry, capability, planner, scheduler, runner
+├── datasets/            # mobile-derived input and synthetic fixture
+├── runtimes/            # llama.cpp and mock runtime
+├── collectors/          # native timings, AMD SMI, and mock collector
+├── evaluation/          # TinyMMLU and IFEval scoring
+├── storage/             # immutable artifacts and rebuildable SQLite index
+├── analysis/            # normalization, validation, archive, Pareto, recommendation
+└── explorer/            # search contract and grid search
+scripts/
+├── build_llamacpp.sh
+└── verify_rocm.py
+tests/
+├── contracts/
+└── integration/
 ```
 
-Files under `src/` and `scripts/` are **planned implementation names**. This release contains documentation, example configs, and diagrams; it does not claim these files are implemented.
+Additional plugins can register a factory and settings schema through the
+`edgellm.plugins` Python entry point group. Each entry point loads a callable
+that accepts the registry. Experiment YAML selects registrations by name.
 
 ## E. Input and output conventions
 

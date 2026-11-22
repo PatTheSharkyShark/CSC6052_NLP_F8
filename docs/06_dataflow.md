@@ -1,6 +1,7 @@
 # 06 — Detailed Architecture & Data Flow
 
-> **Status:** Design specification (not implemented). **Parent:** [04 · Architecture & Script Tree](04_architecture.md).  
+> **Status:** Design specification and 2×2 integration. **Parent:** [04 · Architecture & Script Tree](04_architecture.md).
+>
 > **Platform v0.1:** AMD Ryzen AI Max+ 395. Other devices use the same contracts through replaceable adapters.  
 > **Core loop:** **Generate → Benchmark → Measure → Compare → Feedback → Recommend**. No kernel patching or RSI.
 
@@ -119,7 +120,8 @@ sequenceDiagram
 
     E->>P: C0 CandidateProposal + search budget
     P->>P: Check supported runtime, model, quant, modality, knob limits
-    P->>R: C1 RunSpec (run_id, candidate_id, measurement profile)
+    P->>R: C1 RunSpec (candidate_id, measurement profile, repeat)
+    R->>S: Allocate unique run_id for this attempt
     R->>D: Request pinned IDs and split W0
     D-->>R: W1 TaskSample(s), dataset fingerprint (references restricted)
     R->>K: load(model revision, quant, runtime config)
@@ -281,29 +283,38 @@ flowchart LR
 ```text
 results/<experiment_id>/
 ├── experiment.yaml                     # G0/G1 locked experiment definition
-├── proposals.jsonl                     # C0 candidate history (accepted/rejected)
+├── proposals.jsonl                     # C0 proposals admitted by the scheduler
+├── candidates/                         # expanded configurations and capability outcomes
+├── runs.sqlite                         # rebuildable index by candidate, profile, and repeat
 ├── runs/<run_id>/
 │   ├── manifest.json                   # C1 + W0 + X3 + hashes + status
 │   ├── samples_manifest.jsonl          # W1 IDs, task types, dataset lineage
 │   ├── events.jsonl                    # X2 events + native timing source
 │   ├── outputs.jsonl                   # X1 generated outputs
-│   ├── evaluation.jsonl                # A1 task-scored values
-│   ├── metrics.json                    # A0 normalized measurements
+│   ├── telemetry.jsonl                 # T1 timestamped telemetry
 │   └── traces/
 │       ├── telemetry/                  # T1 periodic sensor/counter records
 │       └── native/                     # T2 ROCpd, perf.data, raw tool logs
 └── analysis/
     ├── metrics.parquet                 # A0 normalized observations
+    ├── evaluation.jsonl                # A1 task-scored values keyed by run
     ├── trials.parquet                  # A2 candidate/repetition aggregations
     ├── pareto.parquet                  # A3 per-partition nondominated set
     ├── tradeoffs.csv                   # public comparison table
-    ├── feedback.jsonl                  # F0 bounded next-search summaries
+    ├── feedback.json                   # F0 bounded next-search summary
     ├── recommendations.json            # A4 latency-target output
     ├── optimization_guide.md           # Advisor explanation, evidence linked
     └── figures/                       # report figures generated offline
 ```
 
 **Immutable inputs:** manifests, events, model outputs and native traces. Re-running the analyzer can replace derived `analysis/` artifacts under an explicit analysis version without modifying raw evidence.
+
+A planned slot is identified by candidate, profile, and repeat. The runner allocates a fresh `run_id` for each attempt so retries retain their own raw evidence.
+
+The 2×2 experiment runs AMD SMI in its separate `device_verification` profile.
+The verifier correlates the recorded llama-server PID with compute activity during
+measured requests and checks the runtime's layer-offload log. Benchmark repetitions
+run without the AMD SMI collector and supply the recommendations.
 
 ## 8. Interface boundaries and implementation checks
 

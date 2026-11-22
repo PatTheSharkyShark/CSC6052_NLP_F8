@@ -1,0 +1,12 @@
+runtimes:
+  llama_cpp:
+    name: llama_cpp
+    settings:
+      binary: ../../third_party/llama.cpp/build-release/bin/llama-server
+      revision: b1b770d90d94cad9e9ea5b993bdbc383a522fb28
+fixed:
+  runtime: llama_cpp
+  context_capacity_tokens: 2048
+  max_output_tokens: 32
+  threads: 8
+  decoding: standard

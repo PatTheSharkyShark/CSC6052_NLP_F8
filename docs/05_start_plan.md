@@ -46,11 +46,11 @@ Do **not** wait for deep profiling, second runtime or 2-bit model before reachin
 
 ```bash
 bench probe --device amd
-bench datasets verify configs/mlperf_derived_50.yaml
-bench plan configs/amd_main.yaml
-bench run configs/amd_main.yaml --profile benchmark
-bench compare results/<experiment_id>/
-bench recommend results/<experiment_id>/ --ttft-ms 500 --min-quality 0.75
+bench datasets verify configs/experiments/mvp_2x2.yaml
+bench plan configs/experiments/mvp_2x2.yaml
+bench run configs/experiments/mvp_2x2.yaml
+bench compare results/amd_qwen35_2x2_v3
+bench recommend results/amd_qwen35_2x2_v3 --ttft-ms 500 --min-quality 0.75
 ```
 
 The 500 ms and 0.75 settings are **example constraints**, not prevalidated feasible requirements. Recommendation must report `NO_FEASIBLE_MEASURED_CANDIDATE` rather than invent a winner.

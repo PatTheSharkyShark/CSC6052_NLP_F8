@@ -2,6 +2,57 @@
 
 > **Architecture proposal · Work in progress.** A modular framework for comparing local LLM inference configurations, collecting existing profiler traces, and recommending verified configurations through a lightweight feedback loop.
 
+## Run the 2×2 baseline
+
+Install the CLI from the repository root. The simulated experiment exercises the full pipeline and writes separately marked results.
+
+```bash
+python -m pip install -e '.[test]'
+bench run configs/experiments/mock_2x2.yaml
+python -m pytest -q
+```
+
+For real runs, build HIP-enabled `llama-server` from the pinned upstream checkout under `third_party/llama.cpp`. The [experiment](configs/experiments/mvp_2x2.yaml) includes the [AMD device settings](configs/devices/amd395.yaml) and the [Q4/Q8 model paths and hashes](configs/models/qwen35_2b.yaml). The paths resolve relative to the experiment YAML directory. Keep both dataset snapshots under `data/benchmarks/` as configured.
+
+```bash
+bash scripts/build_llamacpp.sh
+bench datasets verify configs/experiments/mvp_2x2.yaml
+bench probe --device amd
+bench plan configs/experiments/mvp_2x2.yaml
+bench run configs/experiments/mvp_2x2.yaml
+bench compare results/amd_qwen35_2x2_v3
+bench recommend results/amd_qwen35_2x2_v3 --ttft-ms 500 --min-quality 0.5
+python scripts/verify_rocm.py results/amd_qwen35_2x2_v3
+```
+
+The build script writes to `third_party/llama.cpp/build-release` and explicitly sets the HIP Release flags to `-O3 -DNDEBUG`. It accepts `F8_HIP_COMPILER`, `F8_ROCM_PATH`, and `F8_HIP_DEVICE_LIBS` for split ROCm installations. This host used the ROCm SDK's `lib/llvm/bin/clang++` and `lib/llvm/amdgcn/bitcode`, with `/usr` as the ROCm library root.
+
+The current baseline is `amd_qwen35_2x2_v3`. The earlier `v2` run used a build whose HIP compile commands lacked optimization flags. Run manifests now record the server and HIP library hashes plus the available CMake build settings.
+
+The baseline runs five repetitions for each CPU/ROCm and Q4/Q8 combination. It uses two pinned TinyMMLU questions with a zero-shot letter prompt and two pinned IFEval instructions scored with their strict rules. This small, [MLPerf-derived](https://mlcommons.org/2026/06/mlperf-mobile-v6/) integration workload gives a coarse quality check. TTFT means time to the first visible streaming chunk.
+
+ROCm startup requires the expected device and full model-layer offload. The separate AMD SMI profile records engine activity and attributes compute to the llama-server PID during request windows. The verifier also checks the layer-offload logs for the benchmark repetitions and CPU controls.
+
+Re-running the command resumes missing slots and reuses validated evidence. Add `--retry-failed` to retry failed slots. The experiment keeps original attempts, indexed by candidate, profile, and repetition, and rebuilds the comparison, Pareto frontier, and recommendations under `analysis/`.
+
+## Run the 3×3 feedback experiment
+
+Use the pinned CPU, ROCm and Vulkan build and the local Advisor described in
+the [feedback integration guide](docs/07_feedback_3x3_integration.md).
+
+```bash
+bench datasets verify configs/experiments/feedback_3x3.yaml
+bench probe --device amd --config configs/experiments/feedback_3x3.yaml
+bench plan configs/experiments/feedback_3x3.yaml
+bench run configs/experiments/feedback_3x3.yaml
+bench compare results/amd_feedback_3x3_v2
+```
+
+The experiment records five untraced speed runs and a separate development
+quality pass per candidate. It profiles selected candidates, then tests the
+local Advisor's legal suggestions. Open `analysis/configuration_map.md` for
+the nine cells and `analysis/recommendations.json` for the held-out check.
+
 ## Architecture schematic
 
 ![End-to-end framework architecture](docs/architecture.svg)
@@ -53,6 +104,6 @@ latency / accuracy / energy targets   -->    traces/ (raw external-tool artifact
 
 **Planned module interfaces:** `ConfigurationExplorer` · `DatasetProvider` · `RuntimeAdapter` · `ProfilerAdapter` · `Analyzer` · `LocalLLMAdvisor`.
 
-**Editable diagram source:** [`scripts/render_schematic.py`](scripts/render_schematic.py). Rebuild with `python scripts/render_schematic.py`; a simplified Mermaid equivalent is in [`docs/architecture.mmd`](docs/architecture.mmd).
+Rebuild the schematic with `python docs/render_schematic.py`. The editable data-flow diagram and contracts are in [the data-flow design](docs/06_dataflow.md).
 
 **Guiding principle:** existing engines execute inference, existing profilers capture evidence, and *our framework* owns the experiment protocol, data normalization, comparison, feedback and recommendation.

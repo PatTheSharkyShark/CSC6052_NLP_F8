@@ -1,0 +1,96 @@
+sources:
+  tinymmlu:
+    repo: tinyBenchmarks/tinyMMLU
+    revision: cd6a8ee9e1e6f3f18f683535f6c096c386a85da3
+    path: ../data/benchmarks/tinyMMLU/all/test-00000-of-00001.parquet
+    sha256: 256f81ffdd6e64699df096c02afafba33626bfca08baed484c275e351993f317
+  summarization:
+    repo: abisee/cnn_dailymail
+    revision: 96df5e686bee6baa90b8bee7c28b81fa3fa6223d
+    path: ../data/benchmarks/CNN-DailyMail/test.parquet
+    sha256: 04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e
+  bfcl:
+    repo: ShishirPatil/gorilla
+    revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+    path: ../data/benchmarks/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_simple_python.json
+    sha256: 82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991
+  bfcl_answers:
+    repo: ShishirPatil/gorilla
+    revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+    path: ../data/benchmarks/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_simple_python.json
+    sha256: 90cd5bc653690ee8e459b5b3f3fc9458606f7f3fcbf795bb51b7dc581f8c86dc
+  ifeval:
+    repo: google/IFEval
+    revision: 966cd89545d6b6acfd7638bc708b98261ca58e84
+    path: ../data/benchmarks/IFEval/ifeval_input_data.jsonl
+    sha256: 6a85310ca8ce15eff755aa08a3a4ff931c7e273e7515ebb3c492ea85fd8288f2
+splits:
+  development:
+    tinymmlu:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    summarization:
+    - f001ec5c4704938247d27a44948eebb37ae98d01
+    - 230c522854991d053fe98a718b1defa077a8efef
+    - 4495ba8f3a340d97a9df1476f8a35502bcce1f69
+    - a38e72fed88684ec8d60dd5856282e999dc8c0ca
+    - c27cf1b136cc270023de959e7ab24638021bc43f
+    - 1b2cc634e2bfc6f2595260e7ed9b42f77ecbb0ce
+    - e2706dce6cf26bc61b082438188fdb6e130d9e40
+    - 0d3c8c276d079c4c225f034c69aa024cdab7869d
+    - 6222f33c2c79b80be437335eeb3f488509e92cf5
+    - 2bd8ada1de6a7b02f59430cc82045eb8d29cf033
+    - ee17dfb574feca82ccac5689595e47483bd23f12
+    - 384175be1c8d41610fbeddbd9d9cb46e716e2529
+    bfcl:
+    - simple_python_0
+    - simple_python_1
+    - simple_python_2
+    - simple_python_3
+    - simple_python_4
+    - simple_python_5
+    - simple_python_6
+    - simple_python_7
+    ifeval:
+    - 1629
+    - 2028
+    - 2328
+    image:
+    - blue-square-v1
+  held_out:
+    tinymmlu:
+    - 16
+    - 17
+    - 18
+    - 19
+    summarization:
+    - 203886369feea77bbc35715e6d7e518b751f57de
+    - 1dd00c89d71a5611797bb34da8a6eada8f058405
+    - eeafdc8b2d8130cabda5aafe352eab1198d0b9f8
+    bfcl:
+    - simple_python_8
+    - simple_python_9
+    ifeval:
+    - 3445
+vision_unavailable_reason: The pinned 3×3 llama.cpp configuration omits a multimodal
+  projector and accepts text only.
+image:
+  path: vision_blue_square.svg
+  sha256: 2349f9cba9be7e8c48aea1e7627064c9d1bd3c30cdc56e53705ab098c07f01bc
+  source: Original synthetic fixture
+  license: CC0-1.0
+  rubric: Answer blue
