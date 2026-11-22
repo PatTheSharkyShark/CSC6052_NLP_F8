@@ -207,7 +207,7 @@ def _report(root, spec, snapshot):
         ("Improvement over Round 0", "improvement_over_round0", "+.1%"),
         ("Candidates Evaluated", "candidates_evaluated", "d"),
         ("Follow-ups Evaluated", "followups_evaluated", "d"),
-        ("Feedback Overhead (s)", "feedback_elapsed_s", ".3f"),
+        ("Feedback Overhead (s)", "feedback_elapsed_s", ".6f"),
         ("Stop Reason", "stop_reason", ""),
     )
     for label, key, fmt in metrics:

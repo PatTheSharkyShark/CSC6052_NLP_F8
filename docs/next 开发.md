@@ -34,4 +34,10 @@
 - [x] Run the acceptance tests and readiness checks before committing.
   The paired integration test verifies equal budgets, shared evidence,
   branch isolation, and replay without asking the Advisor again.
-- [ ] Launch the paired ROCm comparison and publish the Phase 1 report.
+- [x] Launch the paired ROCm comparison after implementation commit
+  `91ddbc4`. Both branches measured nine new configurations after the same
+  nine Round 0 configurations and passed independent held-out confirmation.
+  Best development TPS was 122.65 for LLM and 123.44 for Basic Feedback,
+  with 50% pass rates in both branches. Accepted anchors were 1/3 and 2/2.
+  An archive replay preserved 127 manifests, decisions, and reports.
+  [Phase 1 comparison](../results/amd_feedback_09a_phase1/comparison.md)
