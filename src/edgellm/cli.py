@@ -9,6 +9,7 @@ from edgellm.analysis.recommend import recommend
 from edgellm.analysis.run_log import RUN_LOG_FILENAME
 from edgellm.core.schema import ExperimentSpec, FeedbackSummary, MetricConstraint, Recommendation, ResearchGoal
 from edgellm.experiment import Experiment
+from edgellm.feedback_comparison import POLICIES, compare_feedback
 
 DEFAULT_CONFIG = Path("configs/experiments/mvp_2x2.yaml")
 
@@ -59,6 +60,10 @@ def main(argv: list[str] | None = None) -> int:
     run_cmd = commands.add_parser("run", help="Execute or resume the profiles in an experiment")
     run_cmd.add_argument("config", type=Path)
     run_cmd.add_argument("--retry-failed", action="store_true", help="Retry failed run slots")
+    comparison_cmd = commands.add_parser("compare-feedback", help="Run or report the paired 09a feedback experiment")
+    comparison_cmd.add_argument("config", type=Path)
+    comparison_cmd.add_argument("--retry-failed", action="store_true")
+    comparison_cmd.add_argument("--report-only", action="store_true")
     plan_cmd = commands.add_parser("plan", help="Expand and check an experiment matrix")
     plan_cmd.add_argument("config", type=Path)
     datasets_cmd = commands.add_parser("datasets", help="Validate pinned evaluation data")
@@ -77,7 +82,16 @@ def main(argv: list[str] | None = None) -> int:
         if args.command in {"compare", "recommend", "feedback"}:
             _report(args)
             return 0
-        experiment = Experiment(ExperimentSpec.from_file(args.config), args.config.resolve().parent)
+        if args.command == "compare-feedback":
+            result = compare_feedback(args.config, report_only=args.report_only, retry_failed=args.retry_failed)
+            print(json.dumps(result, indent=2))
+            return 0
+        spec = ExperimentSpec.from_file(args.config)
+        if args.command == "run" and spec.search.name in POLICIES:
+            result = compare_feedback(args.config, policy=spec.search.name, retry_failed=args.retry_failed)
+            print(json.dumps(result, indent=2))
+            return 0
+        experiment = Experiment(spec, args.config.resolve().parent)
         if args.command == "plan":
             print(json.dumps(experiment.plan(), indent=2))
             return 0

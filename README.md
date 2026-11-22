@@ -72,12 +72,26 @@ build and a separately verified Qwen3.5-0.8B Q4_K_M draft artifact.
 
 ```bash
 .venv/bin/bench plan configs/experiments/feedback_m108_n27.yaml
-.venv/bin/bench probe --config configs/experiments/feedback_m108_n27.yaml
 .venv/bin/bench run configs/experiments/feedback_m108_n27.yaml
 ```
 
 `plan` prints the legal pool size and the nine reproducible Round 0 candidates.
 Results are stored under `results/amd_feedback_m108_n27_v1/`.
+
+## Run the 09a feedback comparison
+
+Run `./boot.sh` from the repository root. The [09a plan](docs/09_a_feedback_policy_plan.md)
+defines the shared nine-candidate Round 0, one follow-up round, and the pinned
+Hardware Smoke measurement protocol. The two policies use separate result
+directories under `results/amd_feedback_09a_phase1/`. The paired run writes
+`comparison.md` and `comparison.json`.
+
+Use `./boot.sh --probe-only` to check readiness, `./boot.sh --retry-failed` to
+retry failed run slots, or `./boot.sh --report-only` to regenerate results from
+the completed archive. Set `F8_ROCM_VENV` if the ROCm tools are installed in a
+different virtual environment. To run one branch, set `search.name` in
+`configs/experiments/feedback_09a.yaml` to `llm_guided_search` or
+`heuristic_local_search`, then pass that file to `.venv/bin/bench run`.
 
 ## Architecture schematic
 

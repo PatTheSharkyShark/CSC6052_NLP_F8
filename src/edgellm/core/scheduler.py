@@ -167,7 +167,8 @@ class ExperimentScheduler:
                 if map_pool is not None:
                     record["advisor_anchors"] = [item.model_dump(mode="json") for item in proposals]
                     legal_anchors = {candidate.candidate_id: candidate for candidate in options}
-                    anchors = tuple(self.planner.accept(proposal, legal_anchors) for proposal in proposals)
+                    anchors = tuple(self.search.admit_anchor(self.planner, proposal, legal_anchors)
+                                    for proposal in proposals)
                     proposals = tuple(candidate.proposal for candidate in self.search.expand(anchors, remaining, elites, axes))
                 record["proposals"] = [item.model_dump(mode="json") for item in proposals]
                 write_atomic(path, json.dumps(record, indent=2) + "\n")

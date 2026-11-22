@@ -38,6 +38,7 @@ class WorkloadManifest(Record):
 class CompositeSettings(Record):
     manifest: Path
     split: str
+    sample_ids: tuple[str, ...] = ()
 
 
 def _rows(path: Path, key: str, selected) -> dict:
@@ -67,6 +68,15 @@ class MLPerfDerivedDataset:
         config = WorkloadManifest.model_validate(yaml.safe_load(self.path.read_text()))
         split = self.settings.split
         identifiers = config.splits[split]
+        if self.settings.sample_ids:
+            wanted = set(self.settings.sample_ids)
+            available = {f"{kind}/{key}" for kind, keys in identifiers.items() for key in keys}
+            if len(wanted) != len(self.settings.sample_ids) or not wanted <= available:
+                raise ValueError("Requested sample IDs must be distinct members of the pinned split")
+            identifiers = {
+                kind: tuple(key for key in keys if f"{kind}/{key}" in wanted)
+                for kind, keys in identifiers.items() if any(f"{kind}/{key}" in wanted for key in keys)
+            }
         other = {f"{kind}/{key}" for name, ids in config.splits.items() if name != split for kind, keys in ids.items() for key in keys}
         selected = [f"{kind}/{key}" for kind, keys in identifiers.items() for key in keys]
         if len(set(selected)) != len(selected) or set(selected) & other:
@@ -95,12 +105,14 @@ class MLPerfDerivedDataset:
         tiny_table = parquet.read_table(paths["tinymmlu"], columns=["question", "choices", "answer"])
         tiny_ids = identifiers.get("tinymmlu", ())
         tiny = dict(zip(tiny_ids, tiny_table.take(list(tiny_ids)).to_pylist()))
-        cnn = {
-            row["id"]: row for row in parquet.read_table(
+        cnn_ids = identifiers.get("summarization", ())
+        cnn = {}
+        if cnn_ids:
+            rows = parquet.read_table(
                 paths["summarization"], columns=["id", "article", "highlights"],
-                filters=[("id", "in", list(identifiers.get("summarization", ())))],
+                filters=[("id", "in", list(cnn_ids))],
             ).to_pylist()
-        }
+            cnn = {row["id"]: row for row in rows}
         instructions = _rows(paths["ifeval"], "key", identifiers.get("ifeval", ()))
         functions = _rows(paths["bfcl"], "id", identifiers.get("bfcl", ()))
         answers = _rows(paths["bfcl_answers"], "id", identifiers.get("bfcl", ()))

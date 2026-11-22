@@ -134,3 +134,6 @@ class MapElitesAdvisor(GridThenAdvisor):
         while len(chosen) < self.batch_size and len(used) < len(remaining):
             select(item for item in remaining if item.candidate_id not in used)
         return tuple(chosen)
+
+    def admit_anchor(self, planner, proposal, legal_anchors):
+        return planner.accept(proposal, legal_anchors)

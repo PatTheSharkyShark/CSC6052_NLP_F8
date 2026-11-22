@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
+bench="$PWD/.venv/bin/bench"
+config="configs/experiments/feedback_09a.yaml"
+
+if [[ ! -x "$bench" ]]; then
+    printf 'Project CLI is missing. Install it with .venv/bin/python -m pip install -e .\n' >&2
+    exit 1
+fi
+
+if ! command -v amd-smi >/dev/null || ! command -v rocprofv3 >/dev/null; then
+    rocm_venv="${F8_ROCM_VENV:-/opt/venvs/rocm10-venv}"
+    export PATH="$rocm_venv/bin:$PATH"
+fi
+
+if [[ "${1:-}" == "--probe-only" ]]; then
+    exec "$bench" probe --config "$config"
+fi
+
+if [[ "${1:-}" == "--report-only" ]]; then
+    exec "$bench" compare-feedback "$config" "$@"
+fi
+
+"$bench" probe --config "$config"
+exec "$bench" compare-feedback "$config" "$@"

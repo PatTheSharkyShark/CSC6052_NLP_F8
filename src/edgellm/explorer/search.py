@@ -113,16 +113,8 @@ class GridThenAdvisor(GridSearch):
             "rows": rows,
         }
 
-    def propose_round(
-        self, goal: ResearchGoal, feedback: FeedbackSummary, candidates: tuple[Candidate, ...],
-        allowed_axes: dict, current_round: int, limit: int, log_path: Path, *,
-        previous_round_ids: tuple[str, ...], candidate_rounds: dict[str, int],
-    ) -> tuple[dict, tuple[CandidateProposal, ...]]:
-        options = self._bounded_options(feedback, candidates)
-        allowed = {candidate.candidate_id: candidate.proposal for candidate in options}
-        short_ids = {f"pick-{index:02d}": candidate_id for index, candidate_id in enumerate(allowed, 1)}
-        detailed_ids = set(previous_round_ids)
-        detailed_ids.update(proposal.parent_candidate_id for proposal in allowed.values())
+    def _round_payload(self, goal, feedback, allowed_axes, current_round, limit,
+                       previous_round_ids, candidate_rounds, detailed_ids):
         metric_names = {item.metric for item in (*goal.objectives, *goal.constraints)} | {"prefill_tps", "overall_pass_rate"}
         metric_names.update(
             name for trial in feedback.trials for name in trial.metrics
@@ -151,7 +143,7 @@ class GridThenAdvisor(GridSearch):
             }
             for trial in feedback.trials if trial.candidate_id in detailed_ids
         ]
-        payload = {
+        return {
             "schema_version": "1.0", "experiment_id": feedback.experiment_id, "round": current_round,
             "objective": goal.model_dump(mode="json"), "measured_candidates": history,
             "previous_round_candidate_ids": previous_round_ids,
@@ -160,12 +152,25 @@ class GridThenAdvisor(GridSearch):
             ),
             "allowed_axes": allowed_axes,
             "max_proposals": limit,
-            "options": [{
-                "option_id": alias, "candidate_id": key, "parent_candidate_id": proposal.parent_candidate_id,
-                "cell": [proposal.parameters.get(name) for name in ("backend", "quantization")],
-                "settings": {name: proposal.parameters[name] for name in allowed_axes},
-            } for alias, key in short_ids.items() for proposal in (allowed[key],)],
         }
+
+    def propose_round(
+        self, goal: ResearchGoal, feedback: FeedbackSummary, candidates: tuple[Candidate, ...],
+        allowed_axes: dict, current_round: int, limit: int, log_path: Path, *,
+        previous_round_ids: tuple[str, ...], candidate_rounds: dict[str, int],
+    ) -> tuple[dict, tuple[CandidateProposal, ...]]:
+        options = self._bounded_options(feedback, candidates)
+        allowed = {candidate.candidate_id: candidate.proposal for candidate in options}
+        short_ids = {f"pick-{index:02d}": candidate_id for index, candidate_id in enumerate(allowed, 1)}
+        detailed_ids = set(previous_round_ids)
+        detailed_ids.update(proposal.parent_candidate_id for proposal in allowed.values())
+        payload = self._round_payload(goal, feedback, allowed_axes, current_round, limit,
+                                      previous_round_ids, candidate_rounds, detailed_ids)
+        payload["options"] = [{
+            "option_id": alias, "candidate_id": key, "parent_candidate_id": proposal.parent_candidate_id,
+            "cell": [proposal.parameters.get(name) for name in ("backend", "quantization")],
+            "settings": {name: proposal.parameters[name] for name in allowed_axes},
+        } for alias, key in short_ids.items() for proposal in (allowed[key],)]
         selected, rejected, prompt_budget = {}, [], {}
         source = "local_advisor"
         if options:

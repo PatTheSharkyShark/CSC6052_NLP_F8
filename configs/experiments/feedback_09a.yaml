@@ -1,0 +1,14 @@
+schema_version: "1.0"
+include: [feedback_m108_n27.yaml]
+experiment_id: amd_feedback_09a_phase1
+search:
+  name: llm_guided_search
+  settings:
+    max_rounds: 1
+dataset:
+  settings:
+    sample_ids: [tinymmlu/0, tinymmlu/1, tinymmlu/2, tinymmlu/3]
+profiles:
+  benchmark: {warmups: 0, repeats: 1}
+  deep_profile: {repeats: 1, collectors: [gpu]}
+  confirmation_benchmark: {warmups: 0, repeats: 1}

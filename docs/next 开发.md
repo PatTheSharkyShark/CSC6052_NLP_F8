@@ -20,3 +20,18 @@
   samples measured nine seeds plus nine follow-ups from two actual Advisor
   anchors. It stopped on legal-space exhaustion, passed held-out confirmation,
   and replayed 51 archived records unchanged. [Run log](../results/amd_feedback_m108_n27_hardware_smoke/run.log.md)
+
+## 09a · Phase 1 feedback comparison
+
+- [x] Confirm the two policy names, shared Round 0, isolated histories,
+  common budget, reporting metrics and acceptance criteria.
+  [09a plan](09_a_feedback_policy_plan.md)
+- [x] Implement and verify parameter-generating LLM and heuristic decisions.
+  The pinned local Qwen returned two legal parameter mutations in a hardware
+  debug call.
+- [x] Wire `boot.sh`, shared baseline evidence, independent branch archives,
+  decision replay and automatic comparison reports.
+- [x] Run the acceptance tests and readiness checks before committing.
+  The paired integration test verifies equal budgets, shared evidence,
+  branch isolation, and replay without asking the Advisor again.
+- [ ] Launch the paired ROCm comparison and publish the Phase 1 report.
