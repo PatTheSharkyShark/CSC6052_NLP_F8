@@ -14,6 +14,7 @@ from edgellm.evaluation.bfcl import BFCLEvaluator
 from edgellm.evaluation.summarization import RougeLEvaluator, RougeSettings
 from edgellm.evaluation.tinymmlu import TinyMMLUEvaluator
 from edgellm.explorer.grid import GridSearch
+from edgellm.explorer.map_elites import MapElitesAdvisor, MapElitesSettings
 from edgellm.explorer.search import FeedbackSearchSettings, GridThenAdvisor
 from edgellm.runtimes.llamacpp import LlamaCppAdapter, LlamaSettings
 from edgellm.runtimes.mock import MockRuntime
@@ -37,5 +38,6 @@ def default_registry() -> Registry:
     registry.register("evaluator", "rouge_l", RougeSettings, RougeLEvaluator)
     registry.register("collector", "amd_smi", AMDSMISettings, AMDSMICollector)
     registry.register("search", "grid_then_local_advisor", FeedbackSearchSettings, GridThenAdvisor)
+    registry.register("search", "map_elites_local_advisor", MapElitesSettings, MapElitesAdvisor)
     registry.discover()
     return registry

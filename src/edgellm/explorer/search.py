@@ -9,10 +9,55 @@ from edgellm.explorer.grid import GridSearch
 from edgellm.explorer.local_advisor import AdvisorSettings, LocalAdvisor
 
 
+HISTORY_TRACE_SIGNALS = {
+    "cpu": "perf_context_switches", "rocm": "kernel_duration_ms", "vulkan": "gpu_activity_peak_pct",
+}
+HISTORY_STATUSES = ("COMPLETED", "FAILED", "INVALID", "UNSUPPORTED", "PENDING")
+
+
+def fit_advisor_prompt(instruction, payload, count_tokens, input_limit, budget):
+    history = payload["test_history"]
+    rows = history["rows"]
+    latest = set(payload["previous_round_candidate_ids"])
+    max_omitted = max(0, len(rows) - max(1, len(latest)))
+
+    def render(omitted):
+        history.update(rows=rows[omitted:], total_rows=len(rows), oldest_rows_omitted=omitted)
+        text = instruction + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        tokens = count_tokens(text)
+        budget.update(input_tokens=tokens, input_token_limit=input_limit, oldest_rows_omitted=omitted)
+        return text, tokens
+
+    prompt, tokens = render(0)
+    if tokens <= input_limit:
+        return prompt
+    recent_details = [item for item in payload["measured_candidates"] if item["candidate_id"] in latest]
+    if len(recent_details) < len(payload["measured_candidates"]):
+        payload["measured_candidates"] = recent_details
+        prompt, tokens = render(0)
+        if tokens <= input_limit:
+            return prompt
+    low, high = 0, max_omitted
+    while high - low > 1:
+        midpoint = (low + high) // 2
+        _, tokens = render(midpoint)
+        if tokens <= input_limit:
+            high = midpoint
+        else:
+            low = midpoint
+    prompt, tokens = render(high)
+    if tokens > input_limit:
+        raise ValueError(f"Advisor context cannot fit the latest evidence ({tokens} tokens, {input_limit} available)")
+    return prompt
+
+
 class FeedbackSearchSettings(Record):
     advisor: AdvisorSettings
-    max_rounds: int = Field(default=3, ge=1, le=3)
-    max_candidates: int = Field(default=6, ge=1, le=6)
+    stable_winner_rounds: int = Field(default=3, ge=1)
+    trace_followups: bool = False
+    # Keep explicit limits readable when resuming a pinned legacy experiment.
+    max_rounds: int | None = Field(default=None, ge=1, le=3)
+    max_candidates: int | None = Field(default=None, ge=1, le=6)
     round_size: int = Field(default=2, ge=1, le=2)
     option_limit: int = Field(default=16, ge=2, le=24)
 
@@ -34,18 +79,62 @@ class GridThenAdvisor(GridSearch):
             for parent in order if position < len(groups[parent])
         )[:self.settings.option_limit]
 
+    def _test_history(self, feedback, candidate_rounds, allowed_axes, metrics):
+        trials = {trial.candidate_id: trial for trial in feedback.trials}
+        cells = list(dict.fromkeys(
+            (trials[key].parameters.get("backend"), trials[key].parameters.get("quantization"))
+            for key in candidate_rounds
+        ))
+        scales = {name: 1000 if name.endswith("_rate") or name.startswith("pass_rate_") else 1
+                  for name in metrics}
+        if "decode_tps" in scales:
+            scales["decode_tps"] = 10
+        rows = []
+        for candidate_id, number in candidate_rounds.items():
+            trial = trials[candidate_id]
+            diagnostics = trial.diagnostics
+            signals = {feature["signal"]: round(feature["median"]) for feature in diagnostics.get("features", [])}
+            parameters = trial.parameters
+            backend = parameters.get("backend")
+            rows.append([
+                number, HISTORY_STATUSES.index(trial.status), cells.index((backend, parameters.get("quantization"))),
+                *(values.index(parameters[name]) if parameters.get(name) in values else None
+                  for name, values in allowed_axes.items()),
+                *(round(trial.metrics[name] * scales[name]) if name in trial.metrics else None for name in metrics),
+                diagnostics.get("repeats", 0),
+                signals.get(HISTORY_TRACE_SIGNALS.get(backend)),
+            ])
+        return {
+            "columns": ["round", "status", "cell", *allowed_axes, *metrics, "trace_repeats", "trace_median"],
+            "statuses": HISTORY_STATUSES,
+            "cells": cells,
+            "metric_divisors": scales,
+            "trace_signal_by_backend": HISTORY_TRACE_SIGNALS,
+            "rows": rows,
+        }
+
     def propose_round(
         self, goal: ResearchGoal, feedback: FeedbackSummary, candidates: tuple[Candidate, ...],
-        allowed_axes: dict, current_round: int, remaining: int, log_path: Path,
+        allowed_axes: dict, current_round: int, limit: int, log_path: Path, *,
+        previous_round_ids: tuple[str, ...], candidate_rounds: dict[str, int],
     ) -> tuple[dict, tuple[CandidateProposal, ...]]:
         options = self._bounded_options(feedback, candidates)
         allowed = {candidate.candidate_id: candidate.proposal for candidate in options}
         short_ids = {f"pick-{index:02d}": candidate_id for index, candidate_id in enumerate(allowed, 1)}
-        parents = {proposal.parent_candidate_id for proposal in allowed.values()}
+        detailed_ids = set(previous_round_ids)
+        detailed_ids.update(proposal.parent_candidate_id for proposal in allowed.values())
         metric_names = {item.metric for item in (*goal.objectives, *goal.constraints)} | {"prefill_tps", "overall_pass_rate"}
+        metric_names.update(
+            name for trial in feedback.trials for name in trial.metrics
+            if name in {"draft_tokens_generated", "draft_tokens_accepted", "draft_acceptance_rate"}
+        )
+        history_metrics = sorted(metric_names | {
+            name for trial in feedback.trials for name in trial.metrics if name.startswith("pass_rate_")
+        })
         history = [
             {
                 "candidate_id": trial.candidate_id,
+                "status": trial.status,
                 "parameters": {name: value for name, value in trial.parameters.items()
                                if name in allowed_axes or name in {"backend", "quantization"}},
                 "metrics": {name: round(value, 6) for name, value in trial.metrics.items() if name in metric_names},
@@ -60,32 +149,42 @@ class GridThenAdvisor(GridSearch):
                     ],
                 },
             }
-            for trial in feedback.trials if trial.status == "COMPLETED" and trial.candidate_id in parents
+            for trial in feedback.trials if trial.candidate_id in detailed_ids
         ]
         payload = {
             "schema_version": "1.0", "experiment_id": feedback.experiment_id, "round": current_round,
             "objective": goal.model_dump(mode="json"), "measured_candidates": history,
-            "tested_candidate_ids": [trial.candidate_id for trial in feedback.trials if trial.status != "PENDING"],
-            "unsupported_candidates": [trial.candidate_id for trial in feedback.trials if trial.status == "UNSUPPORTED"],
+            "previous_round_candidate_ids": previous_round_ids,
+            "test_history": self._test_history(
+                feedback, candidate_rounds, allowed_axes, history_metrics,
+            ),
             "allowed_axes": allowed_axes,
-            "remaining_budget": {"new_candidates": remaining, "advisor_rounds": self.settings.max_rounds - current_round + 1},
+            "max_proposals": limit,
             "options": [{
                 "option_id": alias, "candidate_id": key, "parent_candidate_id": proposal.parent_candidate_id,
+                "cell": [proposal.parameters.get(name) for name in ("backend", "quantization")],
                 "settings": {name: proposal.parameters[name] for name in allowed_axes},
             } for alias, key in short_ids.items() for proposal in (allowed[key],)],
         }
-        limit = min(remaining, self.settings.round_size)
-        selected, rejected = {}, []
+        selected, rejected, prompt_budget = {}, [], {}
         source = "local_advisor"
         if options:
-            prompt = (
+            instruction = (
                 f"Choose up to {limit} distinct candidates from the options in this JSON evidence. "
                 "Use measured throughput, latency, quality and available diagnostic evidence. "
+                "test_history contains all prior runs by configuration with rows in round order. "
+                "Read its columns. Status, cell, and knob values are zero-based indexes "
+                "into statuses, cells (backend/quantization pairs), and allowed_axes respectively. "
+                "Divide metrics by metric_divisors and interpret trace_median using trace_signal_by_backend. "
+                "Use measured_candidates to find fresh trace summaries for previous_round_candidate_ids. "
                 "In each reply's candidate_id field, return the exact short option_id (such as pick-01) "
-                "and include a short rationale.\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+                "and include a short rationale."
             )
             try:
-                reply = self.advisor.propose(prompt, log_path)
+                reply = self.advisor.propose(
+                    lambda count, limit: fit_advisor_prompt(instruction, payload, count, limit, prompt_budget),
+                    log_path,
+                )
                 for suggestion in reply.proposals:
                     key = short_ids.get(suggestion.candidate_id, suggestion.candidate_id)
                     if key not in allowed or key in selected or len(selected) >= limit:
@@ -106,5 +205,5 @@ class GridThenAdvisor(GridSearch):
             raise RuntimeError("Advisor process remained active after proposal generation")
         return {
             "feedback": payload, "source": source, "rejected": rejected, "advisor_pid": self.advisor.pid,
-            "advisor_stopped": True,
+            "advisor_stopped": True, "prompt_budget": prompt_budget,
         }, tuple(selected.values())

@@ -23,8 +23,8 @@ requires Vulkan development headers, `glslc`, and SPIR-V headers.
 F8_LLAMA_VULKAN=1 bash scripts/build_llamacpp.sh
 bench probe --device amd --config configs/experiments/feedback_3x3.yaml
 bench run configs/experiments/feedback_3x3.yaml
-bench compare results/amd_feedback_3x3_v2
-bench recommend results/amd_feedback_3x3_v2
+bench compare results/amd_feedback_3x3_v4
+bench recommend results/amd_feedback_3x3_v4
 ```
 
 For split SDKs the script accepts the same HIP overrides as the 2×2 build,
@@ -48,7 +48,34 @@ choices. Evaluation uses the separate TinyMMLU test file.
 Read `analysis/configuration_map.md`, `analysis/configuration_map.json`, `analysis/tradeoffs.csv`,
 `analysis/recommendations.json`, and `analysis/optimization_guide.md`.
 The bounded prompts, model decisions, and fallback reasons are in
-`advisor_rounds/`. Trace files stay under their original diagnostic run IDs.
+`advisor_rounds/`. Read `analysis/feedback_stop.json` for each round's winner,
+winning streak, and the exit reason. In each feedback round, the runner finishes
+the new configurations' untraced speed and development quality measurements
+first. With `search.settings.trace_followups: true`, each candidate with valid
+measurements then runs the separate `deep_profile` repetitions. The next F0
+includes the previous batch's diagnostic summaries and run IDs, even when a
+candidate is outside the new options' parent set. F0 also includes cumulative
+`test_history` rows for every baseline and follow-up candidate reached so far,
+ordered by round, with speed, overall and per-task pass rates, and one compact
+diagnostic signal per backend. F0 gives the most recent batch detailed trace
+summaries and evidence IDs. Each compact row uses the status and cell indexes
+listed in F0 and knob indexes from `allowed_axes`. Divide metric values by their
+`metric_divisors`. The option limit applies to proposals, while older test rows
+stay in the prompt when they fit. Before generation, the Advisor checks the
+loaded server's context window and counts the actual chat input tokens, reserving
+512 tokens for generation at the default settings. If the prompt exceeds the
+budget, it drops older detail first, then removes the oldest history rows until
+the latest batch and its detailed trace fit. Each round records the token count,
+limit, and number of omitted rows in `prompt_budget`. The archive retains the
+complete history and raw traces under their original run IDs.
+
+Set `search.settings.stable_winner_rounds` to change the threshold (default 3).
+The streak counts completed feedback rounds with new usable evidence, starting
+at one when a different feasible configuration wins. The initial grid does
+not count. A round without a feasible winner or without any completed new
+candidate clears the streak. The current configuration has no total round or
+candidate cap. Search can also end when no legal new candidates or proposals remain.
+Use a new `experiment_id` when changing the threshold for a pinned experiment.
 
 ### Design invariants
 
@@ -69,7 +96,7 @@ The basic framework is assumed working. This phase adds **`explorer/local_adviso
 ```mermaid
 flowchart TB
   subgraph G["G0/G1 — GOALS & INPUTS"]
-    GOAL["Latency target · quality floor · search budget"]
+    GOAL["Latency target · quality floor · winner stability"]
     MATRIX["3×3 map: Backend × Quantization\n+ fixed model / context / decoding"]
     W0["W0 MLPerf-derived dataset manifest\nTask IDs · scorer · split · hash"]
   end
@@ -135,7 +162,7 @@ flowchart TB
 | `decoding` | `standard`, deterministic generation policy; no speculative decoding yet | `C0` |
 | `dataset` | pinned `mlperf_derived_50` task IDs, split, instructions, scoring versions and hash | `W0` |
 | `quality evaluation` | pass-rate computed **per task and category**; evaluator-specific pass criteria frozen *before* search | `A1` |
-| `search budget` | initial grid 9 planned cells; follow-up max 6 valid novel candidates | `G1` |
+| `search stop` | initial grid of 9 planned cells, followed by up to 2 new configurations per round until the same feasible winner persists for 3 rounds or options are exhausted | `G1` |
 
 > 3×3 is **planned**, not guaranteed 9 supported cells. `CapabilityGate` emits `UNSUPPORTED` rather than silently switching backend, quantizer, or weights. In particular Vulkan/ROCm support of `IQ2_XS` must be probed on the actual build.
 
@@ -216,8 +243,9 @@ measurement:
     traces: [runtime_summary, amdsmi, rocprofv3_if_rocm, perf_if_needed]
 search:
   strategy: grid_then_local_advisor
-  max_additional_candidates: 6
-  max_advisor_rounds: 3
+  stable_winner_rounds: 3
+  trace_followups: true
+  round_size: 2
   allowed_runtime_knobs: [threads, batch_size, ubatch_size, flash_attention]
   stop_when_no_legal_novel_candidates: true
 recommendation:
@@ -236,7 +264,7 @@ The above is a **design-side configuration example**, not a claim that all exist
 |---|---|---:|---|---|---|
 | **`benchmark`** | **All supported 3×3 cells, and every new candidate** | **5 measured**, plus 2 warmups | `llama-bench`, runtime-native timing; no `rocprofv3`, no `perf`, no GPU polling | `X1/X2/X3` → `A0/A2` speed, TTFT where natively observable | **YES: primary TPS / TTFT** |
 | **`quality`** | Same eligible MLPerf-derived tasks for every candidate | 1 complete pass (retest finalists) | `llama-server` + pinned `DatasetProvider/TaskEvaluator`; **no external profiler** | `X1`, `A1` pass/fail, pass rate + coverage | **YES: quality gate** |
-| **`deep_profile`** | **Selected** baseline/best/anomalous candidates, same fixed diagnostic input | **3 independent repetitions** per selected candidate | `rocprofv3` on ROCm; `perf` for CPU; AMD SMI telemetry where available | `T1/T2` raw trace + selected derived diagnostic features | **NO: explanatory feedback only** |
+| **`deep_profile`** | Selected baseline/best/anomalous candidates and each successfully measured follow-up, same fixed diagnostic input | **3 independent repetitions** per selected candidate | `rocprofv3` on ROCm; `perf` for CPU; AMD SMI telemetry where available | `T1/T2` raw trace + selected derived diagnostic features | **NO: explanatory feedback only** |
 
 Optional dedicated `telemetry` profile for low-rate power, memory, and thermal; on profiled runs the profiling overhead must be recorded. A dedicated **10-minute sustained** test remains a separate E5 suite, not part of every feedback iteration.
 
@@ -315,8 +343,6 @@ sequenceDiagram
     A->>A: A0 benchmark metrics + A1 task pass rate -> A2
   end
   A->>A: Update A3 Archive: valid cells, quality gates, Pareto
-  A->>F: A2/A3 + declared G0/G1 legal axes
-  F-->>L: F0 bounded historical evidence + remaining budget
   Note over A,T: Repeat partial traces are independent runs (not a speed ranking source)
   A->>P: select baseline / best / anomaly candidates
   loop Selected candidates × 3 repetitions
@@ -328,17 +354,22 @@ sequenceDiagram
     S->>A: evidence references, normalized diagnostic features
   end
   A->>F: refresh F0 with bounded repeated-trace hints
-  F-->>L: F0 summary (no raw traces / no held-out labels)
-  loop Bounded advisor rounds while novel legal candidates remain
+  loop Until winner stabilizes or no legal new candidates remain
+    F-->>L: F0 measured results + trace summaries + legal options
     L-->>P: C0 CandidateProposal changes + rationale
-    P->>P: validate schema, capability, duplicates, budget
+    P->>P: validate schema, capability, duplicates, per-round limit
     P->>R: C1 new benchmark + quality runs
     R->>K: untraced evaluation
     K-->>S: X1/X2/X3
     S->>A: new A0 + A1
     A->>A: update A2/A3
-    A->>F: new F0 successes/failures/gaps
-    F-->>L: F0 bounded results
+    loop Each new configuration with verified benchmark and quality × 3 repetitions
+      P->>R: C1 RunSpec(profile=deep_profile)
+      R->>T: collect supported CPU/GPU trace signals
+      T-->>S: T1/T2 native traces + metadata
+      S->>A: normalize diagnostic features + evidence IDs
+    end
+    A->>F: next F0 includes every configuration from this round
   end
   A->>Q: A3 validated results + G0 latency/quality constraints
   Q-->>S: A4 recommendation + evidence IDs; trade-off table
@@ -375,8 +406,15 @@ The `benchmark_speed`, `quality`, `diagnostics` blocks are a **proposed structur
   "elites": [{"candidate_id": "c05", "backend": "rocm", "quantization": "Q4_K_M", "metrics": {"decode_tps": null, "ttft_ms": null, "overall_pass_rate": null}, "evidence_run_ids": []}],
   "diagnostic_hints": [{"candidate_id": "c05", "signal": "kernel_dispatch_gaps", "value": null, "repeat_count": 0, "evidence_run_ids": [], "availability": "PENDING"}],
   "allowed_axes": {"threads": [4, 8, 12], "batch_size": [256, 512, 1024], "ubatch_size": [128, 256, 512], "flash_attention": [false, true]},
-  "tested_candidate_ids": ["c01", "c02", "c03", "c04", "c05", "c06", "c07", "c08", "c09"],
-  "remaining_budget": {"new_candidates": 6, "advisor_rounds": 3}
+  "previous_round_candidate_ids": [],
+  "test_history": {
+    "columns": ["round", "status", "cell", "decode_tps", "overall_pass_rate", "trace_repeats", "trace_median"],
+    "statuses": ["COMPLETED"], "cells": [["rocm", "Q4_K_M"]],
+    "metric_divisors": {"decode_tps": 10, "overall_pass_rate": 1000},
+    "trace_signal_by_backend": {"rocm": "kernel_duration_ms"},
+    "rows": [[0, 0, 0, 1232, 720, 3, 810]]
+  },
+  "max_proposals": 2
 }
 ```
 
@@ -395,7 +433,7 @@ The `benchmark_speed`, `quality`, `diagnostics` blocks are a **proposed structur
 }
 ```
 
-The Advisor chooses *what to try*, not *what wins*. `CapabilityGate` rejects invalid options (for example `ubatch_size > batch_size`), duplicates, unavailable backends and candidates exceeding budget. Never change the test model, scoring rule or held-out split through Advisor output.
+The Advisor chooses *what to try*, not *what wins*. `CapabilityGate` rejects invalid options (for example `ubatch_size > batch_size`), duplicates, unavailable backends and proposals exceeding the per-round limit. Never change the test model, scoring rule or held-out split through Advisor output.
 
 ### 5.4 A4 Recommendation — ranking evidence only from validated runs
 
@@ -416,7 +454,7 @@ A4 statuses include `PROVISIONAL`, `VALIDATED`, and `NO_FEASIBLE_MEASURED_CANDID
 
 | Existing file | Required incremental work | Must **not** change |
 |---|---|---|
-| `explorer/search.py` | Seed 3×3 grid, budget, duplicate filter, next-candidate policy | `C0` contract / `Planner` semantics |
+| `explorer/search.py` | Seed 3×3 grid, per-round limit, duplicate filter, next-candidate policy | `C0` contract / `Planner` semantics |
 | `explorer/local_advisor.py` | JSON-only F0 → C0 adapter; schema-constrained output, timeout/fallback | Runner or selection thresholds |
 | `core/capability.py` | Probe CPU/ROCm/Vulkan × GGUF formats and legal knobs | Silent fallback into different backend |
 | `core/planner.py` | Expand RunSpecs by `measurement.profile` / repetitions / splits | Run lifecycle or ID hierarchy |
@@ -436,8 +474,8 @@ No new core framework classes are necessary. If the current implementation lacks
 - **Matrix test:** input 3 backends × 3 quant formats → 9 *planned* candidates; unsupported combinations are explicit with reason; no hidden substitutions.
 - **Pass-rate test:** 50 pinned IDs, task-native scoring, reproducible eligible denominator, per-task and overall pass rates; unsupported vision is not silently scored as wrong.
 - **No-trace test:** 5 independent repetitions per supported candidate; `measurement.profile=benchmark`; no `rocprofv3`/`perf` process active; median/dispersion from only these run IDs.
-- **Trace test:** choose at most 3 representative candidates, three separate deep-profile repetitions each; raw ROCpd/perf files preserved; each linked to candidate via profile-tagged `run_id`.
-- **Feedback test:** `A2/A3 → F0 → LocalAdvisor → C0 → CapabilityGate → C1 → Runner → A2/A3`, at least 2 Advisor rounds, schema-valid and deduplicated candidate proposals.
+- **Trace test:** profile at most 3 representative baseline candidates and each successfully measured follow-up, three repetitions each. Verify that the next F0 references the previous batch's diagnostic run IDs and that trace-derived timing is excluded from ranking.
+- **Feedback test:** `A2/A3 → F0 → LocalAdvisor → C0 → CapabilityGate → C1 → Runner → A2/A3`, schema-valid and deduplicated proposals, with convergence and resume checks.
 - **Recommendation test:** no suggestion bypasses pass-rate and TTFT gates; finalist re-evaluated on pinned held-out tasks and new untraced benchmark runs.
 - **Isolation test:** advisor process inactive during timed SUT runs; manifest records it; trace speed never used for TPS ranking.
 
@@ -448,7 +486,7 @@ No new core framework classes are necessary. If the current implementation lacks
 3. **Run no-trace baseline:** 5 repeats + warmups on every supported cell, then one full quality pass; compute A2 including pass rates.
 4. **Update Archive:** Pareto/elites per grid cell; generate a purely deterministic F0 before connecting the LLM.
 5. **Repeat partial profiling:** select baseline, best and anomaly (up to 3), ×3 deep-profile repeats; normalize limited features into A2 and refresh F0.
-6. **Connect local Advisor:** bounded JSON F0 → C0, Gate → Planner; start with 2 rounds and 1–2 candidates/round, max 6 additional candidates.
+6. **Connect local Advisor:** bounded JSON F0 → C0, Gate → Planner; test up to 2 candidates per round, then rank measured configurations and update the winner streak.
 7. **Final selection:** no-trace confirmation + held-out quality check; export `tradeoffs.csv`, `recommendations.json`, and Advisor's evidence-linked optimization guide.
 
 **Definition of done:** the 3×3 initial table displays each cell's `status / speed / pass rate / diagnostic summary`; a newly proposed candidate flows through the **unchanged** existing Runner; the archive deterministically recommends the best feasible configuration for at least one declared latency target (or explicitly states none exists).

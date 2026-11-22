@@ -54,3 +54,23 @@ class NativePerformance:
                     method=method, source=str(native.get("source", "runtime")),
                     reason=None if value is not None else "runtime measurement unavailable",
                 )
+            timings = native.get("timings") or {}
+            server_metrics = []
+            if timings and not benchmark.is_file():
+                server_metrics.append(("prefill_tps", timings.get("prompt_per_second"), "token/s"))
+            if evidence.manifest.runtime.get("speculative"):
+                drafted, accepted = timings.get("draft_n", 0), timings.get("draft_n_accepted", 0)
+                if type(drafted) is not int or type(accepted) is not int or not 0 <= accepted <= drafted:
+                    raise ValueError("Invalid speculative token counters")
+                server_metrics.extend((
+                    ("draft_tokens_generated", drafted, "token"),
+                    ("draft_tokens_accepted", accepted, "token"),
+                    ("draft_acceptance_rate", accepted / drafted if drafted else None, "ratio"),
+                ))
+            for metric, value, unit in server_metrics:
+                yield NormalizedObservation(
+                    run_id=evidence.manifest.run_id, sample_id=output.sample_id, metric=metric, value=value,
+                    unit=unit, scope="request", domain="inference", method=f"llama_server_{metric}", source="llama_cpp",
+                    reason=None if value is not None else "no tokens drafted" if metric == "draft_acceptance_rate"
+                    else "runtime measurement unavailable",
+                )

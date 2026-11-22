@@ -6,6 +6,7 @@ from pathlib import Path
 import yaml
 
 from edgellm.analysis.recommend import recommend
+from edgellm.analysis.run_log import RUN_LOG_FILENAME
 from edgellm.core.schema import ExperimentSpec, FeedbackSummary, MetricConstraint, Recommendation, ResearchGoal
 from edgellm.experiment import Experiment
 
@@ -78,7 +79,7 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         experiment = Experiment(ExperimentSpec.from_file(args.config), args.config.resolve().parent)
         if args.command == "plan":
-            print(json.dumps([item.model_dump(mode="json") for item in experiment.planner.space()], indent=2))
+            print(json.dumps(experiment.plan(), indent=2))
             return 0
         if args.command == "datasets":
             dataset, _ = experiment.dataset.snapshot()
@@ -92,6 +93,7 @@ def main(argv: list[str] | None = None) -> int:
         directory, feedback, recommendation = experiment.run(retry_failed=args.retry_failed)
         print(json.dumps({
             "experiment_dir": str(directory),
+            "run_log": str(directory / RUN_LOG_FILENAME),
             "trials": {trial.candidate_id: trial.status for trial in feedback.trials},
             "recommendation": recommendation.model_dump(mode="json"),
         }, indent=2))

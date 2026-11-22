@@ -1,4 +1,5 @@
 from functools import lru_cache
+from collections import Counter
 from pathlib import Path
 from subprocess import SubprocessError
 
@@ -7,6 +8,7 @@ from edgellm.core.capability import CapabilityResolver, hardware_info
 from edgellm.core.planner import Planner
 from edgellm.core.schema import ExperimentSpec
 from edgellm.core.scheduler import ExperimentScheduler
+from edgellm.explorer.map_elites import MapElitesAdvisor
 from edgellm.plugins import default_registry
 from edgellm.storage.artifacts import ResultStore
 
@@ -23,6 +25,24 @@ class Experiment:
     def _create(self, kind, item):
         return self.registry.create(kind, item, self.base)
 
+    def _planned_space(self):
+        space = self.planner.space()
+        search = self._create("search", self.spec.search)
+        if isinstance(search, MapElitesAdvisor):
+            return space, search.seeds(space, self.spec.matrix)
+        return space, None
+
+    def plan(self):
+        space, seeds = self._planned_space()
+        if seeds is None:
+            return [candidate.model_dump(mode="json") for candidate in space]
+        return {
+            "theoretical_configurations": len(space),
+            "legal_configurations": sum(candidate.supported for candidate in space),
+            "filtered_reasons": dict(Counter(candidate.reason for candidate in space if not candidate.supported)),
+            "round0": [candidate.model_dump(mode="json") for candidate in seeds],
+        }
+
     def probe(self):
         try:
             dataset, _ = self.dataset.snapshot()
@@ -30,7 +50,8 @@ class Experiment:
         except (OSError, ValueError, RuntimeError) as error:
             data = {"ready": False, "reason": str(error)}
         checks = []
-        for candidate in self.planner.space():
+        space, seeds = self._planned_space()
+        for candidate in space if seeds is None else seeds:
             parameters = candidate.proposal.parameters
             item = {"candidate_id": candidate.candidate_id, "parameters": parameters}
             if not candidate.supported:

@@ -26,8 +26,6 @@ sequenceDiagram
     A->>A: A0 benchmark metrics + A1 task pass rate -> A2
   end
   A->>A: Update A3 Archive: valid cells, quality gates, Pareto
-  A->>F: A2/A3 + declared G0/G1 legal axes
-  F-->>L: F0 bounded historical evidence + remaining budget
   Note over A,T: Repeat partial traces are independent runs (not a speed ranking source)
   A->>P: select baseline / best / anomaly candidates
   loop Selected candidates × 3 repetitions
@@ -39,17 +37,22 @@ sequenceDiagram
     S->>A: evidence references, normalized diagnostic features
   end
   A->>F: refresh F0 with bounded repeated-trace hints
-  F-->>L: F0 summary (no raw traces / no held-out labels)
-  loop Bounded advisor rounds while novel legal candidates remain
+  loop Until winner stabilizes or no legal new candidates remain
+    F-->>L: F0 measured results + trace summaries + legal options
     L-->>P: C0 CandidateProposal changes + rationale
-    P->>P: validate schema, capability, duplicates, budget
+    P->>P: validate schema, capability, duplicates, per-round limit
     P->>R: C1 new benchmark + quality runs
     R->>K: untraced evaluation
     K-->>S: X1/X2/X3
     S->>A: new A0 + A1
     A->>A: update A2/A3
-    A->>F: new F0 successes/failures/gaps
-    F-->>L: F0 bounded results
+    loop Each new configuration with verified benchmark and quality × 3 repetitions
+      P->>R: C1 RunSpec(profile=deep_profile)
+      R->>T: collect supported CPU/GPU trace signals
+      T-->>S: T1/T2 native traces + metadata
+      S->>A: normalize diagnostic features + evidence IDs
+    end
+    A->>F: next F0 includes every configuration from this round
   end
   A->>Q: A3 validated results + G0 latency/quality constraints
   Q-->>S: A4 recommendation + evidence IDs; trade-off table

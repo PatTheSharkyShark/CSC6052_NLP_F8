@@ -12,6 +12,7 @@ from edgellm.analysis.normalize import load_evidence, normalize
 from edgellm.analysis.diagnostics import summarize_diagnostics
 from edgellm.analysis.pareto import frontier
 from edgellm.analysis.recommend import recommend
+from edgellm.analysis.run_log import RUN_LOG_FILENAME, render_run_log
 from edgellm.analysis.validate import partition, signature, validate_evidence
 from edgellm.core.planner import fingerprint
 from edgellm.core.schema import FeedbackSummary, NormalizedObservation, TrialSummary
@@ -359,5 +360,8 @@ class ConfigurationArchive:
                 json.dumps(trial.run_ids), json.dumps(trial.missing, sort_keys=True),
             ])
         write_atomic(path / "tradeoffs.csv", csv_file.getvalue())
+        write_atomic(self.store.directory / RUN_LOG_FILENAME, render_run_log(
+            self.store.directory, self.spec, feedback, recommendation,
+        ))
         if self.spec.followup_matrix and {"backend", "quantization"} <= self.spec.matrix.keys():
             self._publish_feedback_map(feedback, recommendation)

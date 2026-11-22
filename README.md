@@ -35,6 +35,12 @@ ROCm startup requires the expected device and full model-layer offload. The sepa
 
 Re-running the command resumes missing slots and reuses validated evidence. Add `--retry-failed` to retry failed slots. The experiment keeps original attempts, indexed by candidate, profile, and repetition, and rebuilds the comparison, Pareto frontier, and recommendations under `analysis/`.
 
+Each `bench run` writes `run.log.md` in the experiment results directory.
+Each round's table lists tested modes as columns and configuration fields and
+metrics as rows. Follow-up tables keep the earlier results with their original
+measurement rounds and add a column for each newly tested configuration.
+The complete evidence is available in `runs/` and `advisor_rounds/`.
+
 ## Run the 3×3 feedback experiment
 
 Use the pinned CPU, ROCm and Vulkan build and the local Advisor described in
@@ -45,13 +51,33 @@ bench datasets verify configs/experiments/feedback_3x3.yaml
 bench probe --device amd --config configs/experiments/feedback_3x3.yaml
 bench plan configs/experiments/feedback_3x3.yaml
 bench run configs/experiments/feedback_3x3.yaml
-bench compare results/amd_feedback_3x3_v2
+bench compare results/amd_feedback_3x3_v4
 ```
 
 The experiment records five untraced speed runs and a separate development
-quality pass per candidate. It profiles selected candidates, then tests the
-local Advisor's legal suggestions. Open `analysis/configuration_map.md` for
-the nine cells and `analysis/recommendations.json` for the held-out check.
+quality pass per candidate. It profiles selected baseline configurations,
+then profiles each successfully measured follow-up separately and sends
+its diagnostic summary and cumulative test history to the next Advisor round.
+Search stops when the same feasible
+configuration wins `search.settings.stable_winner_rounds` consecutive feedback
+rounds (default 3) or when no legal new candidates remain. Open
+`analysis/feedback_stop.json` for the exit reason, `analysis/configuration_map.md`
+for the nine cells, and `analysis/recommendations.json` for the held-out check.
+
+## Run the fixed-ROCm M×N search
+
+The [108×27 plan](docs/09_map_elites_matrix.md) describes the matrix and the
+MAP-Elites feedback loop. The configuration uses the existing pinned llama.cpp
+build and a separately verified Qwen3.5-0.8B Q4_K_M draft artifact.
+
+```bash
+.venv/bin/bench plan configs/experiments/feedback_m108_n27.yaml
+.venv/bin/bench probe --config configs/experiments/feedback_m108_n27.yaml
+.venv/bin/bench run configs/experiments/feedback_m108_n27.yaml
+```
+
+`plan` prints the legal pool size and the nine reproducible Round 0 candidates.
+Results are stored under `results/amd_feedback_m108_n27_v1/`.
 
 ## Architecture schematic
 

@@ -1,4 +1,5 @@
 import hashlib
+from collections.abc import Callable
 from pathlib import Path
 from typing import Literal
 
@@ -43,7 +44,7 @@ class LocalAdvisor:
         process = self.runtime._process
         return process is not None and process.poll() is None
 
-    def propose(self, prompt: str, log_path: Path) -> AdvisorReply:
+    def propose(self, render_prompt: Callable[[Callable[[str], int], int], str], log_path: Path) -> AdvisorReply:
         self.pid = None
         stat = self.model.path.stat()
         identity = (stat.st_dev, stat.st_ino, stat.st_size, stat.st_mtime_ns, stat.st_ctime_ns)
@@ -60,7 +61,11 @@ class LocalAdvisor:
             self.runtime.load(self.model, self.runtime.spec, log_path)
             self.pid = self.runtime._process.pid
             verify_layer_offload(log_path.read_text(encoding="utf-8"), device)
-            reply = self.runtime.complete_json(prompt, AdvisorReply.model_json_schema())
+            schema = AdvisorReply.model_json_schema()
+            capacity = min(self.runtime.spec.context_capacity_tokens, self.runtime.chat_context_capacity())
+            input_limit = capacity - self.runtime.spec.max_output_tokens - 1
+            prompt = render_prompt(lambda text: self.runtime.count_json_prompt_tokens(text, schema), input_limit)
+            reply = self.runtime.complete_json(prompt, schema)
             return AdvisorReply.model_validate_json(reply)
         finally:
             self.runtime.unload()

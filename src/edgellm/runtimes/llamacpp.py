@@ -29,18 +29,31 @@ class LlamaLaunchSettings(Record):
     batch_size: int | None = Field(default=None, gt=0)
     ubatch_size: int | None = Field(default=None, gt=0)
     flash_attention: bool | None = None
+    decoding: Literal["standard", "ngram_simple", "draft_simple"] = "standard"
+    gpu_layers: int | Literal["all"] = "all"
+    kv_cache_precision: Literal["f16", "q8_0", "q4_0"] = "f16"
+    draft_path: Path | None = None
+    ngram_lookup_tokens: int = Field(default=3, ge=1, le=1024)
+    ngram_draft_tokens: int = Field(default=4, ge=1, le=1024)
 
 
-def verify_layer_offload(log: str, device: str) -> tuple[int, int] | None:
+def verify_layer_offload(log: str, device: str, expected: int | Literal["all"] = "all", *, draft=False) -> tuple[int, int] | None:
     counts = [(int(done), int(total)) for done, total in re.findall(r"offloaded (\d+)/(\d+) layers to GPU", log)]
     if device == "cpu":
         if any(done for done, _ in counts):
             raise RuntimeError("CPU run unexpectedly offloaded model layers to GPU")
-    elif not counts or any(done != total or total == 0 for done, total in counts):
-        raise RuntimeError(f"llama-server did not report full model-layer offload on {device}")
-    elif not re.search(rf"\busing device {re.escape(device)}\b", log):
-        raise RuntimeError(f"llama-server did not report model placement on {device}")
-    return counts[-1] if counts else None
+    else:
+        if not counts or len(counts) < (2 if draft else 1):
+            raise RuntimeError(f"llama-server did not report model-layer offload on {device}")
+        done, total = counts[0]
+        if not total or done != (total if expected == "all" else min(expected, total)):
+            requested = "full" if expected == "all" else f"{expected}-layer"
+            raise RuntimeError(f"llama-server did not report {requested} target GPU offload on {device}: {done}/{total}")
+        if draft and (counts[-1][0] != counts[-1][1] or not counts[-1][1]):
+            raise RuntimeError(f"Unexpected draft GPU offload on {device}")
+        if not re.search(rf"\busing device {re.escape(device)}\b", log):
+            raise RuntimeError(f"llama-server did not report model placement on {device}")
+    return counts[0] if counts else None
 
 
 class UnixHTTPConnection(http.client.HTTPConnection):
@@ -96,12 +109,23 @@ class LlamaCppRuntime:
         if config.backend != "cpu":
             if self._device is None:
                 raise RuntimeError("GPU device discovery must succeed before loading the model")
-            backend = ["--device", self._device, "--gpu-layers", "all"]
+            backend = ["--device", self._device, "--gpu-layers", str(config.gpu_layers)]
         command = [
             str(config.binary), "--model", str(model.path), "--host", str(self._socket_path),
             "--ctx-size", str(config.context_capacity_tokens), "--parallel", "1",
             "--no-warmup", "--reasoning", "off", "--log-verbosity", "4", *backend,
         ]
+        if config.decoding == "ngram_simple":
+            command.extend(("--spec-type", "ngram-simple",
+                            "--spec-ngram-simple-size-n", str(config.ngram_lookup_tokens),
+                            "--spec-ngram-simple-size-m", str(config.ngram_draft_tokens)))
+        elif config.decoding == "draft_simple":
+            command.extend(("--spec-type", "draft-simple", "--spec-draft-model", str(config.draft_path),
+                            "--spec-draft-n-max", str(config.ngram_draft_tokens),
+                            "--spec-draft-device", self._device or "none",
+                            "--spec-draft-ngl", "0" if config.backend == "cpu" else "all"))
+        if config.kv_cache_precision != "f16":
+            command.extend(("--cache-type-k", config.kv_cache_precision, "--cache-type-v", config.kv_cache_precision))
         for option, value in (
             ("--threads", config.threads), ("--batch-size", config.batch_size),
             ("--ubatch-size", config.ubatch_size),
@@ -137,12 +161,33 @@ class LlamaCppRuntime:
         finally:
             connection.close()
 
-    def complete_json(self, prompt: str, schema: dict) -> str:
-        status, body = self._request("POST", "/v1/chat/completions", {
+    def _json_completion_body(self, prompt: str, schema: dict) -> dict:
+        return {
             "messages": [{"role": "user", "content": prompt}], "temperature": 0,
             "seed": self.spec.seed, "max_tokens": self.spec.max_output_tokens,
             "response_format": {"type": "json_schema", "json_schema": {"schema": schema}},
-        }, timeout=self.spec.timeout_s)
+        }
+
+    def chat_context_capacity(self) -> int:
+        status, body = self._request("GET", "/props", timeout=self.spec.timeout_s)
+        if status != 200:
+            raise RuntimeError(f"Cannot read llama-server context capacity: HTTP {status}: {body}")
+        return body["default_generation_settings"]["n_ctx"]
+
+    def count_json_prompt_tokens(self, prompt: str, schema: dict) -> int:
+        status, body = self._request(
+            "POST", "/v1/chat/completions/input_tokens", self._json_completion_body(prompt, schema),
+            timeout=self.spec.timeout_s,
+        )
+        if status != 200:
+            raise RuntimeError(f"Cannot count Advisor prompt tokens: HTTP {status}: {body}")
+        return body["input_tokens"]
+
+    def complete_json(self, prompt: str, schema: dict) -> str:
+        status, body = self._request(
+            "POST", "/v1/chat/completions", self._json_completion_body(prompt, schema),
+            timeout=self.spec.timeout_s,
+        )
         if status != 200:
             raise RuntimeError(f"Structured completion failed with HTTP {status}: {body}")
         return body["choices"][0]["message"]["content"]
@@ -226,6 +271,9 @@ class LlamaSettings(Record):
     probe_matrix: bool = False
     benchmark_binary: Path | None = None
     benchmark_input_tokens: int = Field(default=512, gt=0)
+    ngram_lookup_tokens: int = Field(default=3, ge=1, le=1024)
+    ngram_draft_tokens: int = Field(default=4, ge=1, le=1024)
+    draft_model: ModelSpec | None = None
 
 
 class LlamaCppAdapter:
@@ -239,7 +287,7 @@ class LlamaCppAdapter:
     def rejection(self, parameters: dict) -> str | None:
         allowed = {
             "runtime", "backend", "quantization", "context_capacity_tokens", "max_output_tokens", "decoding",
-            "threads", "batch_size", "ubatch_size", "flash_attention",
+            "threads", "batch_size", "ubatch_size", "flash_attention", "gpu_layers", "kv_cache_precision",
         }
         if extra := parameters.keys() - allowed:
             return f"Unsupported llama.cpp parameters: {', '.join(sorted(extra))}"
@@ -247,8 +295,25 @@ class LlamaCppAdapter:
             return "llama.cpp supports CPU, ROCm, and Vulkan in this adapter"
         if parameters.get("quantization") not in self.settings.models:
             return "The requested quantization has no configured artifact"
-        if parameters.get("decoding", "standard") != "standard":
-            return "This adapter declares standard decoding only"
+        decoding = parameters.get("decoding", "standard")
+        if decoding not in {"standard", "ngram_simple", "draft_simple"}:
+            return "Unsupported llama.cpp decoding strategy"
+        if decoding != "standard" and self.settings.benchmark_binary is not None:
+            return "Speculative decoding requires server timing for the whole experiment"
+        if decoding == "draft_simple" and (self.settings.draft_model is None or not self._draft().path.is_file()):
+            return "Draft speculative decoding requires a configured local GGUF"
+        layers = parameters.get("gpu_layers", "all")
+        if layers != "all" and (type(layers) is not int or layers < 0):
+            return "gpu_layers must be a nonnegative integer or all"
+        if "gpu_layers" in parameters and (parameters["backend"] == "cpu") != (layers == 0):
+            return "GPU layer count is incompatible with the selected device"
+        kv = parameters.get("kv_cache_precision", "f16")
+        if kv not in {"f16", "q8_0", "q4_0"}:
+            return "Unsupported KV cache precision"
+        if kv != "f16" and parameters.get("flash_attention") is not True:
+            return "Quantized V cache requires Flash Attention on"
+        if self.settings.benchmark_binary is not None and (layers not in (0, "all") or kv != "f16"):
+            return "Partial offload and quantized KV require server timing for this adapter"
         for name in ("context_capacity_tokens", "max_output_tokens", "threads", "batch_size", "ubatch_size"):
             if name in parameters and (type(parameters[name]) is not int or parameters[name] < 1):
                 return f"{name} must be a positive integer"
@@ -293,6 +358,10 @@ class LlamaCppAdapter:
         if self._digest(model.path) != model.sha256:
             raise ValueError(f"Model SHA-256 mismatch: {model.path}")
 
+    def _draft(self) -> ModelSpec:
+        model = self.settings.draft_model
+        return model.model_copy(update={"path": (self.base / model.path).resolve()})
+
     def _build_metadata(self, binary: Path) -> dict:
         metadata = {"server_sha256": self._digest(binary)}
         for backend in ("hip", "vulkan"):
@@ -321,6 +390,12 @@ class LlamaCppAdapter:
             max_output_tokens=parameters.get("max_output_tokens", 64), threads=parameters.get("threads"),
             batch_size=parameters.get("batch_size"), ubatch_size=parameters.get("ubatch_size"),
             flash_attention=parameters.get("flash_attention"),
+            decoding=parameters.get("decoding", "standard"),
+            gpu_layers=parameters.get("gpu_layers", "all"),
+            kv_cache_precision=parameters.get("kv_cache_precision", "f16"),
+            draft_path=self._draft().path if parameters.get("decoding") == "draft_simple" else None,
+            ngram_lookup_tokens=self.settings.ngram_lookup_tokens,
+            ngram_draft_tokens=self.settings.ngram_draft_tokens,
             seed=self.settings.seed, timeout_s=self.settings.timeout_s,
         )
         return model, spec
@@ -328,6 +403,8 @@ class LlamaCppAdapter:
     def preflight(self, parameters: dict) -> dict:
         model, spec = self._inputs(parameters)
         self._verify_model(model)
+        if spec.draft_path:
+            self._verify_model(self._draft())
         return {
             **LlamaCppRuntime(spec).capabilities(), "build": self._build_metadata(spec.binary),
             "model_artifact": model.model_dump(mode="json"),
@@ -353,6 +430,8 @@ class LlamaCppAdapter:
     def load_candidate(self, run: RunSpec, artifacts: Path, *, launcher: tuple[str, ...] = ()) -> dict:
         model, spec = self._inputs(run.parameters)
         self._verify_model(model)
+        if spec.draft_path:
+            self._verify_model(self._draft())
         self._runtime = LlamaCppRuntime(spec)
         capabilities = self._runtime.capabilities()
         build = self._build_metadata(spec.binary)
@@ -360,7 +439,19 @@ class LlamaCppAdapter:
             self._benchmark(model, spec, run.warmups, capabilities["device"], artifacts)
         log = artifacts / "llama-server.log"
         self._runtime.load(model, spec, log, launcher=launcher)
-        offload = verify_layer_offload(log.read_text(encoding="utf-8"), capabilities["device"])
+        startup = log.read_text(encoding="utf-8")
+        offload = verify_layer_offload(startup, capabilities["device"], spec.gpu_layers, draft=bool(spec.draft_path))
+        speculative = {}
+        if spec.decoding != "standard":
+            if f"adding speculative implementation '{spec.decoding.replace('_', '-')}'" not in startup:
+                raise RuntimeError(f"llama-server did not initialize {spec.decoding}")
+            speculative = {"speculative": {
+                "mode": spec.decoding, "draft_tokens": spec.ngram_draft_tokens,
+            }}
+            if spec.draft_path:
+                speculative["speculative"]["draft_model"] = self._draft().model_dump(mode="json")
+            else:
+                speculative["speculative"]["lookup_tokens"] = spec.ngram_lookup_tokens
         return {
             **capabilities, "pid": self._runtime._process.pid, "build": build,
             "model_id": model.model_id, "model_revision": model.revision,
@@ -368,6 +459,7 @@ class LlamaCppAdapter:
             "model_artifact": model.model_dump(mode="json"), "protocol": "single_stream_chat_no_prompt_cache_v1",
             "generation": {"seed": spec.seed, "context_capacity_tokens": spec.context_capacity_tokens,
                            "max_output_tokens": spec.max_output_tokens, "threads": spec.threads},
+            **speculative,
         }
 
     def infer(self, sample, emit):

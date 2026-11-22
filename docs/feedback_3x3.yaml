@@ -38,8 +38,9 @@ measurement:
     traces: [runtime_summary, amdsmi, rocprofv3_if_rocm, perf_if_needed]
 search:
   strategy: grid_then_local_advisor
-  max_additional_candidates: 6
-  max_advisor_rounds: 3
+  stable_winner_rounds: 3
+  trace_followups: true
+  round_size: 2
   allowed_runtime_knobs: [threads, batch_size, ubatch_size, flash_attention]
   stop_when_no_legal_novel_candidates: true
 recommendation:

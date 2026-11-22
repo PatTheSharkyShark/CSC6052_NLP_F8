@@ -1,0 +1,136 @@
+from collections import defaultdict
+from random import Random
+
+from pydantic import Field
+
+from edgellm.analysis.pareto import objective_values
+from edgellm.analysis.recommend import recommend
+from edgellm.explorer.search import FeedbackSearchSettings, GridThenAdvisor
+
+
+class MapElitesSettings(FeedbackSearchSettings):
+    seed: int = Field(default=42, ge=0)
+
+
+def niche(parameters):
+    return parameters["quantization"], parameters["decoding"]
+
+
+def with_parent(candidate, parent_id):
+    return candidate.model_copy(update={
+        "proposal": candidate.proposal.model_copy(update={"parent_candidate_id": parent_id}),
+    })
+
+
+class MapElitesAdvisor(GridThenAdvisor):
+    batch_size = 9
+
+    def _groups(self, candidates):
+        groups = defaultdict(list)
+        for candidate in candidates:
+            groups[niche(candidate.proposal.parameters)].append(candidate)
+        return groups
+
+    def _distance(self, left, right, axes):
+        return sum(
+            abs(values.index(left[key]) - values.index(right[key])) / (len(values) - 1)
+            for key, values in axes.items() if len(values) > 1
+        )
+
+    def seeds(self, candidates, axes):
+        pool = sorted((item for item in candidates if item.supported), key=lambda item: item.candidate_id)
+        Random(self.settings.seed).shuffle(pool)
+        groups = self._groups(pool)
+        picked = []
+
+        def score(candidate):
+            values = candidate.proposal.parameters
+            corners = sum(values[key] in (axis[0], axis[-1]) for key, axis in axes.items())
+            distance = min((self._distance(values, other.proposal.parameters, axes) for other in picked), default=0)
+            return corners, distance
+
+        for group in groups.values():
+            if len(picked) == self.batch_size:
+                break
+            picked.append(max(group, key=score))
+        used = {candidate.candidate_id for candidate in picked}
+        while len(picked) < self.batch_size and len(used) < len(pool):
+            candidate = max((item for item in pool if item.candidate_id not in used), key=score)
+            picked.append(candidate)
+            used.add(candidate.candidate_id)
+        return tuple(picked)
+
+    def elites(self, feedback, goal, *, simulated):
+        groups = defaultdict(list)
+        for trial in feedback.trials:
+            if trial.status == "COMPLETED":
+                groups[niche(trial.parameters)].append(trial)
+        elites = {}
+        for cell, trials in groups.items():
+            selected = recommend(tuple(trials), goal, simulated=simulated).selected_candidate_id
+            elites[cell] = next((trial for trial in trials if trial.candidate_id == selected), None) or max(
+                trials,
+                key=lambda trial: (
+                    trial.metrics.get("overall_pass_rate", -1),
+                    objective_values(trial, goal.objectives)
+                    if all(item.metric in trial.metrics for item in goal.objectives) else (),
+                    trial.candidate_id,
+                ),
+            )
+        return elites
+
+    def anchor_options(self, remaining, elites, axes):
+        if not elites:
+            return ()
+        options = []
+        for cell, group in self._groups(remaining).items():
+            elite = elites.get(cell)
+            if elite is None:
+                elite = next(iter(elites.values()))
+            candidate = min(group, key=lambda item: (
+                self._distance(item.proposal.parameters, elite.parameters, axes), item.candidate_id,
+            ))
+            options.append(with_parent(candidate, elite.candidate_id))
+        if len(options) == 1 and len(remaining) > 1:
+            parent = options[0].proposal.parent_candidate_id
+            elite = next(trial for trial in elites.values() if trial.candidate_id == parent)
+            extra = min((item for item in remaining if item.candidate_id != options[0].candidate_id), key=lambda item: (
+                self._distance(item.proposal.parameters, elite.parameters, axes), item.candidate_id,
+            ))
+            options.append(with_parent(extra, parent))
+        return tuple(options)
+
+    def expand(self, anchors, remaining, elites, axes):
+        if not anchors:
+            return ()
+        chosen = list(anchors)
+        used = {item.candidate_id for item in chosen}
+        groups = self._groups(remaining)
+
+        def score(candidate):
+            parameters = candidate.proposal.parameters
+            anchor = min(anchors, key=lambda item: self._distance(parameters, item.proposal.parameters, axes))
+            distance = self._distance(parameters, anchor.proposal.parameters, axes)
+            elite = elites.get(niche(parameters))
+            local = self._distance(parameters, elite.parameters, axes) if elite else 0
+            return distance, local, candidate.candidate_id
+
+        def select(group):
+            candidate = min(group, key=score)
+            anchor = min(anchors, key=lambda item: self._distance(
+                candidate.proposal.parameters, item.proposal.parameters, axes,
+            ))
+            proposal = with_parent(candidate, anchor.candidate_id).proposal
+            chosen.append(candidate.model_copy(update={
+                "proposal": proposal.model_copy(update={"rationale": "MAP-Elites neighbor of an Advisor anchor"}),
+            }))
+            used.add(candidate.candidate_id)
+
+        covered = {niche(item.proposal.parameters) for item in chosen}
+        for cell, group in groups.items():
+            available = [item for item in group if item.candidate_id not in used]
+            if cell not in covered and available and len(chosen) < self.batch_size:
+                select(available)
+        while len(chosen) < self.batch_size and len(used) < len(remaining):
+            select(item for item in remaining if item.candidate_id not in used)
+        return tuple(chosen)

@@ -1,0 +1,97 @@
+schema_version: "1.0"
+include: [../models/qwen35_2b.yaml]
+results_dir: ../../results
+device_id: amd_ai_max_395_linux
+thermal_start_max_c: {k10temp: 80, amdgpu: 75}
+search:
+  name: grid_then_local_advisor
+  settings:
+    stable_winner_rounds: 3
+    trace_followups: true
+    round_size: 2
+    advisor:
+      context_capacity_tokens: 32768
+      binary: ../../third_party/llama.cpp/build-feedback/bin/llama-server
+      revision: b1b770d90d94cad9e9ea5b993bdbc383a522fb28
+      backend: rocm
+      model:
+        model_id: Qwen/Qwen3-30B-A3B
+        artifact_repo: local_verified
+        revision: a015794bfb1d69cb03dbb86b185fb2b9b339f757df5f8f9dd9ebdab8f6ed5d32
+        quantization: Q4_K_M
+        path: /data/models/Qwen_Qwen3-30B-A3B-Q4_K_M.gguf
+        sha256: a015794bfb1d69cb03dbb86b185fb2b9b339f757df5f8f9dd9ebdab8f6ed5d32
+dataset:
+  name: mlperf_derived_50
+  settings: {manifest: ../mlperf_derived_50.yaml, split: development}
+workloads:
+  speed:
+    name: controlled_speed
+    settings:
+      prompt: ../speed_512_prompt.txt
+      sha256: 33c9a01c81719ef915403193266ac15c5e6eb72cd1d2e5ca049402cbe388c541
+      input_tokens: 512
+  held_out:
+    name: mlperf_derived_50
+    settings: {manifest: ../mlperf_derived_50.yaml, split: held_out}
+runtimes:
+  llama_cpp:
+    name: llama_cpp
+    settings:
+      binary: ../../third_party/llama.cpp/build-feedback/bin/llama-server
+      revision: b1b770d90d94cad9e9ea5b993bdbc383a522fb28
+      probe_matrix: true
+      models:
+        IQ2_XS:
+          model_id: Qwen/Qwen3.5-2B
+          artifact_repo: local_llama_quantize_from_unsloth_bf16
+          revision: f6d5376be1edb4d416d56da11e5397a961aca8ae
+          quantization: IQ2_XS
+          path: /data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-IQ2_XS.gguf
+          sha256: 0daeee571ef8cd8911bb1c8645483ec6f7afffd22b7d47095b33d8ba1439412f
+collectors:
+  native: {name: native_timing}
+  gpu: {name: amd_smi, settings: {gpu: 0, interval_s: 0.25}}
+  cpu_trace: {name: perf}
+  rocm_trace: {name: rocprofv3}
+evaluators:
+  - {name: tinymmlu}
+  - {name: ifeval}
+  - {name: bfcl}
+  - {name: rouge_l, settings: {pass_threshold: 0.15}}
+analyzers:
+  - {name: native_performance}
+profiles:
+  benchmark:
+    workload: speed
+    warmups: 2
+    repeats: 5
+    collectors: [native]
+    contributes_to_comparison: true
+    score_quality: false
+  quality:
+    contributes_to_quality: true
+  deep_profile:
+    workload: speed
+    schedule: diagnostic
+    repeats: 3
+    collectors: [gpu, cpu_trace, rocm_trace]
+    score_quality: false
+  confirmation_benchmark:
+    workload: speed
+    schedule: confirmation
+    warmups: 2
+    repeats: 3
+    collectors: [native]
+    score_quality: false
+  confirmation_quality:
+    workload: held_out
+    schedule: confirmation
+goal:
+  objectives:
+    - {metric: decode_tps, direction: max}
+    - {metric: ttft_ms, direction: min}
+  constraints:
+    - {metric: ttft_ms, operator: "<=", value: 500}
+    - {metric: overall_pass_rate, operator: ">=", value: 0.45}
+    - {metric: pass_rate_tinymmlu, operator: ">=", value: 0.4}

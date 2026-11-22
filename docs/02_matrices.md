@@ -1,71 +1,243 @@
-# 02 — Configuration Matrix & Tracer Matrix
+对，这个调整是合理的。我们的目标应该是：
 
-## A. Goals → experiments → measurements → tools
+> **Given a fixed hardware/software environment, find the optimal inference configuration under performance and quality constraints.**
 
-| Suite | Research goal / experiment | Vary / hold fixed | Primary data | Optional diagnostic trace | Collector / evaluator |
-|---|---|---|---|---|---|
-| **E1 Runtime** | Same SUT and prompts across engines | Runtime/backend; fix SUT, quant recipe when comparable, generation | TTFT, prefill/decode TPS, process peak RAM, failure rate | GPU launch gaps, HIP/HSA API cost, kernel durations | `llama-server`/native timing; `rocprofv3` |
-| **E2 Quantization** | Q8 vs Q4 vs 2-bit on same SUT | Exact quant format and calibration; same tasks | TPS, RAM, task accuracy, energy | Memory traffic/cache utilization, kernel timings | `llama-bench`, MLPerf-derived evaluators; optional ROCm Compute |
-| **E3 Context** | Scale actual input: 512/1024/2048/4096 tokens | Input token count + capacity tracked separately | Prefill latency, TTFT, decode TPS, peak RAM | KV-cache allocation, page faults, I/O | Native timings; `psutil`; `perf`/BCC if abnormal |
-| **E4 Decoding** | Standard / n-gram / draft-model | Target model fixed; draft settings logged | Decode TPS, correctness, acceptance rate when available, energy | Draft/verify stages, kernel count, GPU bubbles | Runtime statistics; `rocprofv3` targeted |
-| **E5 Thermal** | Sustained inference, **10 minutes** | Representative pinned configuration | TPS over time, power-domain readings, frequency/temperature, throttling trend | GPU utilization & clock drift | AMD SMI, OS sensors, runtime time-series |
-| **E6 Recommendation** | Find best measured configuration per latency constraint | TTFT target, minimum quality, memory/energy budget | Feasible set, Pareto front, recommendation, uncertainty | No extra trace | Deterministic analyzer; LLM only explains / suggests next candidates |
+而不是通过切换 AMD/NVIDIA 设备寻找最优结果。
 
-**Interpretation rule:** Trace tools provide evidence for *why*, but measured native/runtime timings determine *which*. Deep tracing is run on selected E1–E5 cases, not the entire search matrix.
+因此需要严格区分 **Static Environment、Benchmark Protocol 和 Searchable Configuration**。
 
-## B. Candidate configuration matrix
+## 1. Static Configuration（不参与搜索）
 
-| Axis | P0 / first loop | P1 / following weeks | Capability gate |
-|---|---|---|---|
-| **Hardware** | AMD AI Max+ 395 | Intel 258V, M4 via plugins | OS/runtime/profiler availability |
-| **Model** | Qwen3.5-2B (one pinned revision) | Llama 3.2 3B reference track, if needed | Model format + tokenizer/template |
-| **Runtime** | llama.cpp | MNN; later MLX on Mac | Model and backend support |
-| **Backend** | CPU + ROCm, one preferred baseline | Alternative backend, if valid | GPU visibility / compiled support |
-| **Quant** | Q4, Q8 | 2-bit where supported | Exact quant format + valid model |
-| **Context** | 512, 2048 (input tokens) | 1024, 4096; served capacity fixed / recorded | Token count after tokenizer/template |
-| **Decode** | Standard | N-gram, draft model | Runtime exposes feature |
-| **Workload** | Mobile TinyMMLU + IFEval | Edge CNN/DM + BFCL; context stress; one image | Task modality and scorer |
-| **Runs** | 2 warmups + 5 measured repeats | Longer repeats for high variance | Cooldown and baseline conditions |
-| **Optimization knobs** | `{threads, batch, ubatch}` selected subset | `{flash_attention, gpu_layers}` if applicable | `RuntimeAdapter.capabilities()` |
+| Parameter | Value | 说明 |
+|---|---|---|
+| Device | 当前机器 | 自动识别 |
+| GPU Backend | ROCm / CUDA | 根据环境固定 |
+| Runtime | llama.cpp | 当前阶段固定，未来可单独比较其他 Runtime |
+| Test Model | Qwen3.5-2B | 固定 |
+| Advisor Model | Qwen3-8B | 固定 |
+| Max Output Tokens | **256** | 固定上限，允许 EOS 提前结束 |
+| Dataset | MLPerf Mobile / Edge-derived | 固定测试集 |
+| Dataset Split | Development / Held-out | 固定 |
+| Warmup | 2 | 固定 |
+| No-Trace Repeats | 5 | 固定 |
+| Trace Repeats | 3 | 固定 |
 
-**No full Cartesian product.** Experiments are suite-specific; one comparable baseline per suite, optional varied factors. Archive entries are partitioned by `(device, model, dataset/protocol, scoring)`; do not cross-rank devices or unrelated quality scales.
+这些参数仍然需要记录到 `ExperimentSpec` 和 `RunManifest`，但 **Advisor 不能修改它们**。
 
-## C. MLPerf-derived input map (pinned task IDs, no hidden bespoke corpus)
+特别是 ROCm/CUDA：
 
-| Group | Target count | MLPerf source | Metric | Notes |
-|---|---:|---|---|---|
-| Short QA | **20** | Mobile TinyMMLU | Multiple-choice accuracy | Preserve answer extraction and few-shot template metadata |
-| Summarization | **15** | Edge CNN/DailyMail | ROUGE-L / reference scoring | Same prompt template across candidates |
-| Tool calls | **10** | Edge Agentic BFCL v4 | Structured tool and argument accuracy | Single-turn subset; avoid judge-only scoring |
-| Long-context / instruction | **4** | Mobile IFEval or Edge-style replay, input expanded reproducibly | Rule-based compliance plus latency | **Custom length stress**, not official MLPerf score |
-| Image | **1** | Licensed image asset, provenance recorded | Small manually specified rubric | **Supplementary vision probe**, not official MLPerf LLM |
-| **Total** | **50** | Fixed derived task IDs | Task-native metrics | Report categories separately; do not average incompatible metrics |
+```text
+AMD Machine    → ROCm Environment → Search Best Config
+NVIDIA Machine → CUDA Environment → Search Best Config
+```
 
-**Also run full canonical Mobile TinyMMLU/IFEval separately when feasible** to obtain stable task scores. The 50-task set is a *course cap*, not an adequate replacement for official MLPerf sample counts or confidence rules. MLPerf Mobile v6.0 defines single-stream LLM measurements and sample-count/duration requirements; the 50-task subset is intentionally non-compliant.
+两者使用相同 Framework 和 Data Contracts，但分别维护自己的 Configuration Archive 和 Recommendation。
 
-**Search vs evaluation split:** Search can use MLPerf performance/proxy inputs; final recommendations must be checked on pinned, previously unseen validation task IDs and repeated performance runs. No Advisor access to held-out task answers.
+---
 
-## D. Tracer selection matrix
+## 2. M — Execution Configuration Matrix
 
-| Signal | P0 / P1 Collector | Native output | Normalized metric | Accuracy / caveat |
+GPU Backend 移除后：
+
+| Dimension | Candidate Values | Count |
+|---|---|---:|
+| CPU Threads | 4 / 8 / 16 | 3 |
+| Batch Size | 256 / 512 / 1024 | 3 |
+| Ubatch Size | 128 / 256 / 512 | 3 |
+| GPU Layers | Partial / Full | 2 |
+| Flash Attention | On / Off | 2 |
+| **M** | | **108** |
+
+\[
+\boxed{M=3\times3\times3\times2\times2=108}
+\]
+
+其中 CPU-only Baseline 可以独立保留，不混入 GPU 配置搜索。
+
+---
+
+## 3. N — Model & Decoding Configuration Matrix
+
+| Dimension | Candidate Values | Count |
+|---|---|---:|
+| Quantization | Q8 / Q4 / 2-bit | 3 |
+| Input Tokens | 512 / 1024 / 2048 / 4096 | 4 |
+| Context Capacity | 2048 / 4096 / 8192 / 16384 | 4 |
+| Decoding Strategy | Standard / N-gram / Draft Speculative | 3 |
+| KV Cache Precision | FP16 / Q8 / Q4 | 3 |
+| **N** | | **432** |
+
+\[
+\boxed{N=3\times4\times4\times3\times3=432}
+\]
+
+这里需要注意：**Input Tokens 是测试工作负载维度，不应该允许 Advisor 主动缩短输入以获取更好的性能结果。** 对某个固定 workload 进行配置优化时，Input Tokens 保持不变。
+
+另外，`max_output_tokens=256` 不参与 N 的计算。
+
+---
+
+## 4. 更新后的 Configuration Space
+
+| Space | M | N | Total |
+|---|---:|---:|---:|
+| 完整理论空间 | 108 | 432 | **46,656** |
+| 过滤基础参数约束后 | 96 | 351 | **33,696** |
+
+基础约束包括：
+
+- `ubatch_size <= batch_size`
+- `input_tokens + 256 <= context_capacity`
+
+实际还要根据当前环境的 CapabilityGate 过滤不支持的量化、解码、Flash Attention 等组合。
+
+**因此目前每个固定 GPU 环境下的理论配置空间是 46,656 个组合，而不是 AMD 和 NVIDIA 相乘后的配置空间。**
+
+---
+
+## 5. 建议采用的 YAML 结构
+
+```yaml
+environment:
+  device: auto
+  backend: auto          # Resolve once: rocm / cuda
+  runtime: llamacpp
+  test_model: qwen3.5-2b
+  advisor_model: qwen3-8b
+
+benchmark:
+  dataset: mlperf_derived
+  max_output_tokens: 256
+  warmup: 2
+  repetitions: 5
+  trace_repetitions: 3
+
+search_space:
+  execution:
+    threads: [4, 8, 16]
+    batch_size: [256, 512, 1024]
+    ubatch_size: [128, 256, 512]
+    gpu_layers: [partial, full]
+    flash_attention: [true, false]
+
+  model_decoding:
+    quantization: [Q8, Q4, Q2]
+    context_capacity: [2048, 4096, 8192, 16384]
+    decoding: [standard, ngram, draft_speculative]
+    kv_cache_precision: [fp16, q8, q4]
+
+workloads:
+  input_tokens: [512, 1024, 2048, 4096]
+
+feedback:
+  enabled: true
+  advisor: local
+```
+
+这里把 `workloads` 与 `search_space` 分开，避免 Advisor 通过改变测试难度来优化指标。
+
+`backend: auto` 只在实验启动时解析一次；解析之后整个实验保持不变。
+
+---
+
+## 6. Feedback Loop 保持不变
+
+```mermaid
+flowchart TD
+    A["Fixed Environment<br/>AMD ROCm or NVIDIA CUDA"]
+    B["Searchable M×N Configuration"]
+    C["No-Trace Benchmark<br/>Speed + Pass Rate"]
+    D["Repeated Partial Trace<br/>Bottleneck Analysis"]
+    E["Local Advisor"]
+    F["New Configuration"]
+    G["CapabilityGate"]
+
+    A --> B
+    B --> C --> D --> E --> F --> G
+    G --> B
+```
+
+**最终确定：**
+
+- **Device / Backend：** Static Environment。
+- **Output Tokens：** Static Benchmark Protocol，最大 256。
+- **Input Tokens：** Workload Axis。
+- **Threads / Batch / Ubatch / GPU Layers / Flash Attention：** Searchable Execution Parameters。
+- **Quantization / Context Capacity / Decoding / KV Precision：** Searchable Model Parameters。
+- **Speed + Pass Rate + Trace Summary：** Feedback Inputs。
+
+这样 Framework 的目标更加清晰：**在当前设备和 Runtime 环境内自动寻找合适的推理配置**，而不是进行跨设备竞赛。
+
+**3×3 只是初始的 `Backend × Quantization` 投影视图。** 以上完整配置空间不要求全部做笛卡尔积搜索。
+
+---
+
+## Table 2 — Output Measurement & Trace Analysis Parameter List
+
+| Category | Parameter / Metric | Unit / Format | Source / Tracer | Purpose |
 |---|---|---|---|---|
-| TTFT / token count | Runtime native timings + optional stream callback | JSON timings / events | `ttft_ms`, `generated_tokens` | Client-chunk TTFT ≠ necessarily true first-token event |
-| Prefill & decode | `llama-bench`, `llama-server` | JSONL / native metadata | `prefill_ms`, `decode_tps` | Report timing source and formula |
-| Peak memory | psutil `/proc`, optionally process tree | time-series | `peak_rss_bytes` | Distinguish process RSS vs GPU allocations/shared memory |
-| GPU power/temp/frequency | AMD SMI | tool-native JSON/CSV | samples with units, power domain | GPU power ≠ whole laptop/battery energy |
-| CPU package energy | RAPL / hwmon if exposed | cumulative counter | `energy_j`, domain | Check availability, counter rollover and scope |
-| HIP/HSA API; kernel timeline | rocprofv3 | ROCpd / trace | API time, kernel duration, launch gaps | Instrumented times are diagnostic only |
-| Memory copy / migration | rocprofv3 copy and KFD traces | ROCpd | explicit copies, mapping/migration events | Shared APU memory access not equivalent to DMA copy |
-| CPU scheduling/faults | `perf` / BCC | perf.data / BPF output | faults, context-switches, CPU time | GPU page faults are a different event family |
-| Disk I/O / page cache | BCC `biosnoop`/`biolatency`/`cachestat` | native log | I/O latency, read bytes, cache activity | Profiles run only when justified |
-| Cache/CU/bandwidth | ROCm Compute Profiler | native counters | hardware metrics | May require replay, device-dependent support |
+| **No-Trace Performance** | Time to First Token (TTFT) | ms | Runtime / Token Stream | Prefill + 首 Token 延迟 |
+| | Prefill Latency | ms | llama-bench / Runtime | Prompt Processing |
+| | Prefill Throughput | tokens/s | llama-bench | Prompt Processing 性能 |
+| | Decode Latency / TPOT | ms/token | Runtime Timing | 单 Token 生成延迟 |
+| | Decode Throughput | tokens/s | llama-bench / Runtime | **主要性能指标** |
+| | End-to-End Latency | ms | Benchmark Runner | 完整请求时间 |
+| | Total Generated Tokens | count | Runtime | 归一化性能与能耗 |
+| | Peak Process Memory | MB / GiB | psutil / procfs | 内存约束 |
+| | Variance / CV / Median | ms / tokens/s / % | Analyzer | 结果稳定性 |
+| **Dataset Quality** | Dataset Pass Rate | % | MLPerf-derived Evaluator | **主要质量约束** |
+| | QA Accuracy | % | TinyMMLU Evaluator | 问答正确率 |
+| | Instruction Following | % | IFEval Evaluator | 指令遵循 |
+| | Summarization Quality | ROUGE-L / Task Score | CNN-DM Evaluator | 摘要质量 |
+| | Tool Call Accuracy | % | BFCL Evaluator | Function Calling |
+| | Quality Delta | percentage points | Analyzer | 相对 Baseline 的质量变化 |
+| **HIP / HSA Trace** | HIP API Call Count | count | rocprofv3 | Runtime Overhead |
+| | HIP API Duration | μs / ms | rocprofv3 | API 开销 |
+| | HSA API Duration | μs / ms | rocprofv3 | Runtime 调度开销 |
+| | Kernel Launch Count | count | rocprofv3 | Launch Overhead |
+| | Kernel Launch Gap | μs | rocprofv3 | GPU 空闲间隙 |
+| | Kernel Execution Duration | μs / ms | rocprofv3 | Kernel 瓶颈 |
+| **GPU Kernel Analysis** | Top-k Slowest Kernels | Name + Duration | rocprofv3 | 主要耗时 Kernel |
+| | MatMul / GEMM Time | ms / % | Kernel Classification | 矩阵运算瓶颈 |
+| | Attention Kernel Time | ms / % | Kernel Classification | Attention 开销 |
+| | Sampling / Other Kernel Time | ms / % | Kernel Classification | Decode Overhead |
+| | GPU Busy / Idle Ratio | % | GPU Timeline / SMI | GPU 利用情况 |
+| | CU / Wavefront Utilization | % | ROCm Compute Profiler | 计算资源利用率 |
+| | Occupancy | % | ROCm Compute Profiler | Kernel 并行度 |
+| | Memory Bandwidth | GB/s | Hardware Counters | 内存带宽瓶颈 |
+| | Cache Hit / Miss | % / count | Hardware Counters | Cache 效率 |
+| **Memory Trace** | Host-to-Device / Device-to-Host Copy | Bytes / ms | rocprofv3 | 数据传输 |
+| | Memory Allocation / Free | Bytes / count | ROCm Trace | 分配开销 |
+| | GPU Memory Usage | MB / GiB | AMD SMI | GPU 内存压力 |
+| | GTT / Shared Memory Usage | MB / GiB | AMD SMI / OS | APU 共享内存 |
+| | Page Faults | count | perf / OS | CPU 缺页开销 |
+| | GPU Page Migration / Mapping | count / bytes | ROCm / KFD（如支持） | GPU 内存映射及迁移 |
+| | Page Cache Activity | Bytes / Events | perf / eBPF | 文件缓存行为 |
+| | Disk I/O Read Volume | MB / GB | perf / eBPF | 模型加载及换页 |
+| **CPU / OS Trace** | CPU Utilization | % | perf / OS | CPU 压力 |
+| | CPU Cycles / Instructions | count | perf | CPU 执行开销 |
+| | IPC | ratio | perf | CPU 效率 |
+| | Context Switches | count | perf | 调度开销 |
+| | CPU Scheduling Latency | μs / ms | perf / eBPF | CPU 等待 |
+| | System Call Activity | count / duration | perf / eBPF | OS Overhead |
+| **Speculative Decoding** | Draft Tokens Generated | count | Runtime Statistics | Draft 工作量 |
+| | Accepted Draft Tokens | count | Runtime Statistics | Draft 效率 |
+| | Acceptance Rate | % | Runtime Statistics | **Speculative 效果** |
+| | Draft / Verify Time | ms | Runtime / Kernel Trace | 分阶段开销 |
+| | Effective Tokens per Verification | tokens/step | Runtime Statistics | 验证效率 |
+| | Speculative Speedup | ratio | No-Trace Analyzer | 相对 Standard 的真实收益 |
+| **Energy / Thermal** | GPU / APU Power | W | AMD SMI | 功率分析，注明测量域 |
+| | Energy per 100 Tokens | J/100 tokens | Power Integration | **能耗指标** |
+| | GPU Temperature | °C | AMD SMI | 热状态 |
+| | GPU Core Frequency | MHz | AMD SMI | DVFS 行为 |
+| | CPU Frequency | MHz | OS / perf | CPU DVFS |
+| | Sustained TPS | tokens/s over time | Runtime + AMD SMI | 10 分钟性能稳定性 |
+| | Thermal Throttling Indicators | Frequency / TPS Trend | Analyzer | 热降频分析 |
+| **Feedback Analysis** | Speed Ranking | rank | A2/A3 Analyzer | 配置选择 |
+| | Pass-Rate Gate | PASS / FAIL | Evaluator | 质量约束 |
+| | Bottleneck Category | Compute / Memory / Launch / CPU / I/O | Trace Analyzer | **Advisor 输入** |
+| | Bottleneck Evidence | Structured Summary + Trace Refs | A2 / F0 | 可追溯诊断依据 |
+| | Pareto Status | Dominated / Non-dominated | Configuration Archive | 多目标推荐 |
+| | Recommended Next Knobs | Parameter + Legal Values | Local Advisor | 下一轮 Config Generation |
 
-## E. Collection profiles
-
-| Profile | Enabled | Purpose | Directly compared for ranking? |
-|---|---|---|---|
-| `benchmark` | Native inference timings + minimal RAM observations | Fair speed comparison | **Yes** |
-| `telemetry` | Low-rate AMD SMI / energy counters / thermal sensors | Energy + thermal evidence | **Conditional:** overhead validated and domains comparable |
-| `deep_profile` | rocprofv3 / perf / BCC / ROCm Compute | Explain anomalies | **No**, separate run |
-
-Always save raw files, normalized metrics, tool version, sampling period, measured domain and collector overhead. Missing/unsupported is `null + reason`, never zero.
+**采集原则：** 每轮按照 `Config → No-Trace（速度＋通过率）→ Repeated Partial Trace（瓶颈）→ Advisor → New Config` 执行；硬件计数器与运行模式均由 CapabilityGate 检查，不支持的指标标记为 `UNSUPPORTED`，不以零值替代。

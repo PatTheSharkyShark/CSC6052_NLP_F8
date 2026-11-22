@@ -1,12 +1,15 @@
 import json
 import time
+from itertools import count
 from uuid import uuid4
 
-from edgellm.core.planner import fingerprint
+from edgellm.analysis.recommend import recommend
 from edgellm.core.capability import measure_host_policy, thermal_start_c
+from edgellm.core.planner import fingerprint
 from edgellm.core.runner import execute_run
 from edgellm.core.schema import CandidateProposal
 from edgellm.datasets.base import workload_samples
+from edgellm.explorer.map_elites import MapElitesAdvisor, with_parent
 from edgellm.storage.artifacts import write_atomic
 
 
@@ -37,7 +40,10 @@ class ExperimentScheduler:
                     name: dataset.model_dump(mode="json") for name, (dataset, _) in self.workloads.items()
                 }
             self.store.pin(self.spec, provenance)
-            space = self.planner.space()
+            full_space = self.planner.space()
+            map_search = isinstance(self.search, MapElitesAdvisor)
+            map_pool = {candidate.candidate_id: candidate for candidate in full_space if candidate.supported} if map_search else None
+            space = self._map_seeds(full_space, map_pool) if map_search else full_space
             legal = {candidate.candidate_id: candidate for candidate in space}
             for candidate in space:
                 self.store.register(candidate)
@@ -65,9 +71,11 @@ class ExperimentScheduler:
                 self._execute(candidate, verified, retry_failed=False)
                 seen.add(candidate_id)
                 feedback, recommendation, verified = self.archive.refresh()
-            if self.spec.followup_matrix:
+            if self.spec.followup_matrix or map_search:
                 feedback, recommendation, verified = self._diagnostics(feedback, recommendation, verified, legal, retry_failed)
-                feedback, recommendation, verified = self._feedback_rounds(feedback, recommendation, verified, set(legal), retry_failed)
+                feedback, recommendation, verified = self._feedback_rounds(
+                    feedback, recommendation, verified, set(legal), retry_failed, map_pool=map_pool,
+                )
             while recommendation.status == "PROVISIONAL":
                 finalists = {candidate.candidate_id: candidate for candidate in self.store.candidates()}
                 candidate = finalists[recommendation.selected_candidate_id]
@@ -75,6 +83,17 @@ class ExperimentScheduler:
                     break
                 feedback, recommendation, verified = self.archive.refresh()
             return feedback, recommendation
+
+    def _map_seeds(self, full_space, pool):
+        path = self.store.directory / "round0_selection.json"
+        if path.is_file():
+            selected = json.loads(path.read_text(encoding="utf-8"))
+            if any(candidate_id not in pool for candidate_id in selected):
+                raise ValueError("A pinned Round 0 configuration is no longer available")
+            return tuple(pool[candidate_id] for candidate_id in selected)
+        seeds = self.search.seeds(full_space, self.spec.matrix)
+        write_atomic(path, json.dumps([candidate.candidate_id for candidate in seeds], indent=2) + "\n")
+        return seeds
 
     def _diagnostics(self, feedback, recommendation, verified, legal, retry_failed):
         if not any(profile.schedule == "diagnostic" for profile in self.spec.profiles.values()):
@@ -99,44 +118,116 @@ class ExperimentScheduler:
             self._execute(legal[candidate_id], verified, retry_failed, schedule="diagnostic")
         return self.archive.refresh()
 
-    def _feedback_rounds(self, feedback, recommendation, verified, baseline, retry_failed):
+    def _feedback_rounds(self, feedback, recommendation, verified, baseline, retry_failed, *, map_pool=None):
         if not callable(getattr(self.search, "propose_round", None)):
             raise ValueError("The configured search policy does not support feedback rounds")
         folder = self.store.directory / "advisor_rounds"
         folder.mkdir(exist_ok=True)
+        candidate_rounds = dict.fromkeys(sorted(baseline), 0)
         seen = set(baseline)
-        remaining = self.search.settings.max_candidates
-        for number in range(1, self.search.settings.max_rounds + 1):
-            if remaining <= 0:
-                break
+        settings = self.search.settings
+        legacy_limit = settings.max_rounds is not None or settings.max_candidates is not None
+        winner, streak = None, 0
+        rounds = []
+        previous_round_ids = ()
+        axes = self.spec.matrix if map_pool is not None else self.spec.followup_matrix
+        for number in count(1):
             path = folder / f"{number:02}.json"
+            if not legacy_limit and streak >= settings.stable_winner_rounds and not path.exists():
+                stop_reason = "stable_winner"
+                break
+            limit = settings.round_size
+            if settings.max_candidates is not None:
+                limit = min(limit, settings.max_candidates - len(seen - baseline))
+            if limit <= 0 or (settings.max_rounds is not None and number > settings.max_rounds):
+                stop_reason = "legacy_budget"
+                break
             if path.is_file():
                 record = json.loads(path.read_text(encoding="utf-8"))
                 proposals = tuple(CandidateProposal.model_validate(item) for item in record["proposals"])
             else:
-                options = self.planner.followups(feedback.trials, seen)
+                if map_pool is None:
+                    options = self.planner.followups(feedback.trials, seen)
+                else:
+                    remaining = tuple(candidate for cid, candidate in map_pool.items() if cid not in seen)
+                    measured = feedback.model_copy(update={
+                        "trials": tuple(trial for trial in feedback.trials if trial.candidate_id in seen),
+                    })
+                    elites = self.search.elites(measured, self.spec.goal, simulated=self.spec.simulated)
+                    options = self.search.anchor_options(remaining, elites, axes)
                 if not options:
+                    stop_reason = "no_legal_candidates"
                     break
                 record, proposals = self.search.propose_round(
-                    self.spec.goal, feedback, options, self.spec.followup_matrix, number, remaining,
+                    self.spec.goal, feedback, options, axes, number, limit,
                     folder / f"{number:02}-{uuid4().hex}.log",
+                    previous_round_ids=previous_round_ids,
+                    candidate_rounds=candidate_rounds,
                 )
+                if map_pool is not None:
+                    record["advisor_anchors"] = [item.model_dump(mode="json") for item in proposals]
+                    legal_anchors = {candidate.candidate_id: candidate for candidate in options}
+                    anchors = tuple(self.planner.accept(proposal, legal_anchors) for proposal in proposals)
+                    proposals = tuple(candidate.proposal for candidate in self.search.expand(anchors, remaining, elites, axes))
                 record["proposals"] = [item.model_dump(mode="json") for item in proposals]
                 write_atomic(path, json.dumps(record, indent=2) + "\n")
             if not proposals:
+                stop_reason = "no_proposals"
                 break
-            if len(proposals) > min(remaining, self.search.settings.round_size) or not record["advisor_stopped"]:
+            batch_limit = limit if map_pool is None else self.search.batch_size
+            if len(proposals) > batch_limit or not record["advisor_stopped"]:
                 raise ValueError("Feedback record exceeded its budget or failed advisor isolation")
+            anchor_ids = {
+                f"c-{fingerprint(item['parameters'])}" for item in record.get("advisor_anchors", ())
+            }
+            if len(anchor_ids) > limit:
+                raise ValueError("Feedback record contains too many Advisor anchors")
+            measured_this_round = {}
             for proposal in proposals:
-                parent = tuple(trial for trial in feedback.trials if trial.candidate_id == proposal.parent_candidate_id)
-                legal = {item.candidate_id: item for item in self.planner.followups(parent, seen)}
+                if map_pool is None:
+                    parent = tuple(trial for trial in feedback.trials if trial.candidate_id == proposal.parent_candidate_id)
+                    legal = {item.candidate_id: item for item in self.planner.followups(parent, seen)}
+                else:
+                    cid = f"c-{fingerprint(proposal.parameters)}"
+                    if cid in seen or cid not in map_pool or proposal.parent_candidate_id not in seen | anchor_ids:
+                        raise ValueError("Invalid or duplicate MAP-Elites candidate")
+                    legal = {cid: with_parent(map_pool[cid], proposal.parent_candidate_id)}
                 candidate = self.planner.accept(proposal, legal)
                 self.store.register(candidate)
                 self.store.record_proposal(candidate)
                 self._execute(candidate, verified, retry_failed)
-                seen.add(f"c-{fingerprint(proposal.parameters)}")
-                remaining -= 1
+                seen.add(candidate.candidate_id)
+                candidate_rounds[candidate.candidate_id] = number
+                measured_this_round[candidate.candidate_id] = candidate
             feedback, recommendation, verified = self.archive.refresh()
+            if settings.trace_followups:
+                traced = False
+                for trial in feedback.trials:
+                    candidate = measured_this_round.get(trial.candidate_id)
+                    if candidate and trial.status == "COMPLETED" and "profiles" not in trial.missing:
+                        traced |= self._execute(candidate, verified, retry_failed, schedule="diagnostic")
+                if traced:
+                    feedback, recommendation, verified = self.archive.refresh()
+                previous_round_ids = tuple(measured_this_round)
+            # On resume, refresh can include later rounds. Rank only candidates reached so far.
+            trials = tuple(trial for trial in feedback.trials if trial.candidate_id in seen)
+            best = recommend(trials, self.spec.goal, simulated=self.spec.simulated).selected_candidate_id
+            has_new_evidence = any(
+                trial.candidate_id in measured_this_round and trial.status == "COMPLETED" for trial in trials
+            )
+            if best is None or not has_new_evidence:
+                streak = 0
+            else:
+                streak = streak + 1 if best == winner else 1
+            winner = best
+            rounds.append({"round": number, "winner_candidate_id": winner, "stable_winner_rounds": streak})
+        summary = {"stop_reason": stop_reason, "required_stable_winner_rounds": settings.stable_winner_rounds,
+                   "rounds": rounds}
+        write_atomic(self.store.analysis_dir / "feedback_stop.json", json.dumps(summary, indent=2) + "\n")
+        if map_pool is not None:
+            elites = self.search.elites(feedback, self.spec.goal, simulated=self.spec.simulated)
+            entries = [trial.model_dump(mode="json") for trial in elites.values()]
+            write_atomic(self.store.analysis_dir / "map_elites.json", json.dumps(entries, indent=2) + "\n")
         return feedback, recommendation, verified
 
     def _execute(self, candidate, verified, retry_failed, schedule="all"):
