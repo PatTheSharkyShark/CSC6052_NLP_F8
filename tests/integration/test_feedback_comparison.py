@@ -12,14 +12,41 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
     def propose(self, render_prompt, log_path, *, response_model):
         assert response_model is ParameterReply
         payload = json.loads(render_prompt(len, 100_000).split("\n", 1)[1])
-        assert "options" not in payload and payload["legal_pool_size"] == 9
+        number = payload["round"]
+        assert "options" not in payload and payload["legal_pool_size"] == 36 - 9 * number
         prompts.append(payload)
-        first, second = payload["measured_candidates"][:2]
-        parent = first if len(prompts) == 1 else second
-        threads = 16 if parent["parameters"]["threads"] == 4 else 4
-        suggestions = [{"parent": parent["parent"], "changes": {"threads": threads}, "rationale": "Test other threads"}]
+        parents = payload["measured_candidates"]
+        assert len(parents) == 9 * number
+        previous = set(payload["previous_round_candidate_ids"])
+        if number > 1:
+            assert len(previous) == 9
+            for parent in parents:
+                if parent["candidate_id"] in previous:
+                    assert parent["diagnostics"]["repeats"] == 1
+                    assert parent["diagnostics"]["evidence_run_ids"]
+
+        def configuration(parameters):
+            return parameters["quantization"], parameters["decoding"], parameters["threads"]
+
+        seen = {configuration(parent["parameters"]) for parent in parents}
+        tags = {parent["parent"]: parent["parameters"] for parent in parents}
+        for event in payload["prior_attempts"]:
+            if event["accepted"]:
+                seen.add(configuration({**tags[event["parent"]], **event["changes"]}))
+        suggestions = []
+        for parent in parents:
+            for threads in payload["allowed_axes"]["threads"]:
+                changed = configuration({**parent["parameters"], "threads": threads})
+                if changed not in seen:
+                    suggestions.append({"parent": parent["parent"], "changes": {"threads": threads},
+                                        "rationale": "Test other threads"})
+                    seen.add(changed)
+                    break
+            if len(suggestions) >= payload["max_proposals"]:
+                break
         if len(prompts) == 1:
-            suggestions.append({"parent": parent["parent"], "changes": {"max_output_tokens": 128}, "rationale": "Invalid"})
+            suggestions[1] = {"parent": parents[0]["parent"], "changes": {"max_output_tokens": 128},
+                              "rationale": "Invalid"}
         return ParameterReply.model_validate({"proposals": suggestions})
 
     monkeypatch.setattr(LocalAdvisor, "propose", propose)
@@ -31,7 +58,7 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
         "runtimes": {"mock": {"name": "mock"}}, "collectors": {"trace": {"name": "mock"}},
         "evaluators": [{"name": "tinymmlu"}], "analyzers": [{"name": "native_performance"}],
         "search": {"name": "llm_guided_search", "settings": {
-            "max_rounds": 1, "trace_followups": True,
+            "max_rounds": 3, "trace_followups": True,
             "advisor": {"binary": "/unused", "revision": "1" * 40, "model": {
                 "model_id": "fixture", "artifact_repo": "fixture", "revision": "fixture", "quantization": "fixture",
                 "path": "/unused", "sha256": "1" * 64,
@@ -39,7 +66,7 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
         }},
         "fixed": {"runtime": "mock", "backend": "rocm", "max_output_tokens": 256},
         "matrix": {"quantization": ["Q8_0", "Q4_K_M", "IQ2_XS"],
-                   "decoding": ["standard", "ngram_simple", "draft_simple"], "threads": [4, 16]},
+                   "decoding": ["standard", "ngram_simple", "draft_simple"], "threads": [4, 8, 12, 16]},
         "profiles": {
             "benchmark": {"workload": "speed", "contributes_to_comparison": True, "score_quality": False},
             "quality": {"contributes_to_quality": True},
@@ -49,15 +76,15 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
                  "constraints": [{"metric": "overall_pass_rate", "operator": ">=", "value": 0.9}]},
     }), encoding="utf-8")
     assert main(["compare-feedback", str(config)]) == 0, capsys.readouterr()
-    assert len(prompts) == 2
+    assert [prompt["round"] for prompt in prompts] == [1, 1, 2, 3]
     root = tmp_path / "results/comparison_fixture"
     report = json.loads((root / "comparison.json").read_text())
     arms = report["policies"]
     for arm in arms.values():
-        assert [row["evaluated"] for row in arm["trajectory"]] == [9, 18]
-        assert arm["accepted_anchors"] == 2
-    assert arms["llm_guided_search"]["proposed_anchors"] == 3
-    assert arms["heuristic_local_search"]["proposed_anchors"] == 2
+        assert [row["evaluated"] for row in arm["trajectory"]] == [9, 18, 27, 36]
+        assert arm["accepted_anchors"] == 6
+    assert arms["llm_guided_search"]["proposed_anchors"] == 7
+    assert arms["heuristic_local_search"]["proposed_anchors"] == 6
     baseline = json.loads((root / "round0_snapshot.json").read_text())
     histories = []
     for name in arms:
@@ -67,10 +94,10 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
     assert histories[0] & histories[1] == baseline["raw_runs"].keys()
     assert main(["compare-feedback", str(config)]) == 0
     assert main(["compare-feedback", str(config), "--report-only"]) == 0
-    assert len(prompts) == 2
+    assert len(prompts) == 4
 
     spec = yaml.safe_load(config.read_text())
     spec["search"]["name"] = "heuristic_local_search"
     config.write_text(yaml.safe_dump(spec), encoding="utf-8")
     assert main(["run", str(config)]) == 0
-    assert len(prompts) == 2
+    assert len(prompts) == 4

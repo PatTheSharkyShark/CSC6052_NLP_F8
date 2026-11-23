@@ -62,10 +62,12 @@ def _protocol_fingerprint(spec):
 
 def _baseline(spec, root, base, registry, retry_failed):
     seed_spec = _phase_spec(spec, root, "round0")
+    # The seed-only experiment keeps the same lock when branch round limits change.
+    seed_search = PluginSpec(name="round0", settings={**spec.search.settings, "max_rounds": 1})
     eligible = {name: item for name, item in spec.profiles.items() if item.schedule != "confirmation"}
     workloads = {key: item for key, item in spec.workloads.items()
                  if any(profile.workload == key for profile in eligible.values())}
-    seed_spec = seed_spec.model_copy(update={"profiles": eligible, "workloads": workloads})
+    seed_spec = seed_spec.model_copy(update={"search": seed_search, "profiles": eligible, "workloads": workloads})
     app = Experiment(seed_spec, base, registry)
     directory, feedback, _ = app.run(retry_failed=retry_failed)
     _, _, store, archive = app.components()

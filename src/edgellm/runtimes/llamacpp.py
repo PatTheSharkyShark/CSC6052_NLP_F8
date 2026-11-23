@@ -7,7 +7,9 @@ import signal
 import socket
 import subprocess
 import tempfile
+import threading
 import time
+from contextlib import suppress
 from pathlib import Path
 from typing import Literal
 
@@ -221,8 +223,21 @@ class LlamaCppRuntime:
         connection = UnixHTTPConnection(self._socket_path, self.spec.timeout_s)
         content = []
         timings, usage, finish, ttft = None, None, None, None
+        timed_out = threading.Event()
+        watchdog = None
         try:
             start = time.monotonic_ns()
+            connection.connect()
+            stream_socket = connection.sock
+
+            def interrupt_stream():
+                timed_out.set()
+                with suppress(OSError):
+                    stream_socket.shutdown(socket.SHUT_RDWR)
+
+            remaining = self.spec.timeout_s - (time.monotonic_ns() - start) / 1_000_000_000
+            watchdog = threading.Timer(max(0, remaining), interrupt_stream)
+            watchdog.start()
             connection.request("POST", "/v1/chat/completions", json.dumps(body), {"Content-Type": "application/json"})
             response = connection.getresponse()
             if response.status != 200:
@@ -248,8 +263,17 @@ class LlamaCppRuntime:
                             emit("FIRST_CONTENT_CHUNK", "llama_cpp_client", {"ttft_ms": ttft})
                         content.append(text)
                     finish = choice.get("finish_reason") or finish
+        except (OSError, http.client.HTTPException) as error:
+            if timed_out.is_set() or isinstance(error, TimeoutError):
+                raise TimeoutError(f"Generation exceeded {self.spec.timeout_s:g} s for {sample.sample_id}") from error
+            raise
         finally:
+            if watchdog is not None:
+                watchdog.cancel()
+                watchdog.join()
             connection.close()
+        if timed_out.is_set():
+            raise TimeoutError(f"Generation exceeded {self.spec.timeout_s:g} s for {sample.sample_id}")
         if not content or finish is None or not isinstance(timings, dict):
             raise RuntimeError("Incomplete llama-server stream (text, finish reason, or native timings missing)")
         target = sample.source.get("target_input_tokens")
@@ -364,6 +388,9 @@ class LlamaCppAdapter:
 
     def _build_metadata(self, binary: Path) -> dict:
         metadata = {"server_sha256": self._digest(binary)}
+        implementation = binary.with_name("libllama-server-impl.so")
+        if implementation.is_file():
+            metadata["server_implementation_sha256"] = self._digest(implementation)
         for backend in ("hip", "vulkan"):
             library = binary.with_name(f"libggml-{backend}.so")
             if library.is_file():

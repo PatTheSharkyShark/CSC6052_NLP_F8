@@ -3,7 +3,21 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 bench="$PWD/.venv/bin/bench"
-config="configs/experiments/feedback_09a.yaml"
+config="configs/experiments/feedback_09a_regression.yaml"
+
+case "${1:-}" in
+    --test)
+        shift
+        ;;
+    --formal)
+        config="configs/experiments/feedback_09a_formal.yaml"
+        shift
+        ;;
+    --phase1)
+        config="configs/experiments/feedback_09a.yaml"
+        shift
+        ;;
+esac
 
 if [[ ! -x "$bench" ]]; then
     printf 'Project CLI is missing. Install it with .venv/bin/python -m pip install -e .\n' >&2

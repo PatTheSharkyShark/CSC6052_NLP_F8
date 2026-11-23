@@ -1,0 +1,6 @@
+schema_version: "1.0"
+include: [feedback_09a.yaml, llama_replay_fix.yaml]
+experiment_id: amd_feedback_09a_regression_v1
+search:
+  settings:
+    max_rounds: 3

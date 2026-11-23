@@ -80,18 +80,36 @@ Results are stored under `results/amd_feedback_m108_n27_v1/`.
 
 ## Run the 09a feedback comparison
 
-Run `./boot.sh` from the repository root. The [09a plan](docs/09_a_feedback_policy_plan.md)
-defines the shared nine-candidate Round 0, one follow-up round, and the pinned
-Hardware Smoke measurement protocol. The two policies use separate result
-directories under `results/amd_feedback_09a_phase1/`. The paired run writes
-`comparison.md` and `comparison.json`.
+The [09a plan](docs/09_a_feedback_policy_plan.md) defines a shared nine-candidate
+Round 0 and separate search histories. Build the replay-fixed server alongside
+the pinned `build-feedback` Ninja build before running the regression or formal
+comparison.
 
-Use `./boot.sh --probe-only` to check readiness, `./boot.sh --retry-failed` to
-retry failed run slots, or `./boot.sh --report-only` to regenerate results from
-the completed archive. Set `F8_ROCM_VENV` if the ROCm tools are installed in a
-different virtual environment. To run one branch, set `search.name` in
-`configs/experiments/feedback_09a.yaml` to `llm_guided_search` or
-`heuristic_local_search`, then pass that file to `.venv/bin/bench run`.
+```bash
+.venv/bin/python scripts/build_llama_replay_fix.py
+.venv/bin/python scripts/verify_llama_replay_fix.py
+./boot.sh --test
+./boot.sh --formal
+```
+
+`./boot.sh` defaults to the hardware regression, which exercises three feedback
+rounds per policy using four development samples, one untraced measurement and
+one AMD SMI trace per diagnostic selection. `--formal` uses the full pinned
+development suite, five untraced measurements and three traces per diagnostic
+selection. Both formal policies run to their configured automatic stopping
+conditions. Each paired run writes `comparison.md` and `comparison.json` to
+its experiment directory under `results/`.
+To measure a fresh regression, set a new `experiment_id` in
+`configs/experiments/feedback_09a_regression.yaml`. The same ID resumes or
+replays the existing archive.
+
+Append `--probe-only` to check readiness, `--retry-failed` to retry failed run
+slots, or `--report-only` to regenerate the report from a completed archive.
+Use `--phase1` to select the original one-round smoke archive. Set
+`F8_ROCM_VENV` if your ROCm tools use a different virtual environment.
+For a single branch, set `search.name` to `llm_guided_search` or
+`heuristic_local_search` in the selected YAML and run `.venv/bin/bench run`
+with that file.
 
 ## Architecture schematic
 

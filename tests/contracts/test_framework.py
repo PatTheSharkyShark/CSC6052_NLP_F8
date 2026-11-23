@@ -1,3 +1,6 @@
+import socket
+import threading
+import time
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -14,9 +17,52 @@ from edgellm.core.schema import (
 )
 from edgellm.evaluation.tinymmlu import TinyMMLUEvaluator
 from edgellm.experiment import Experiment
-from edgellm.runtimes.llamacpp import verify_layer_offload
+from edgellm.runtimes.llamacpp import LlamaCppRuntime, LlamaLaunchSettings, verify_layer_offload
 
 ROOT = Path(__file__).resolve().parents[2]
+
+
+def test_stream_times_out_even_when_server_keeps_sending_events(tmp_path):
+    path = tmp_path / "server.sock"
+    sample = TaskSample(
+        sample_id="heartbeat", source={}, input={"messages": [{"role": "user", "content": "hello"}]}, reference={},
+    )
+    runtime = LlamaCppRuntime(LlamaLaunchSettings(
+        binary=Path("/unused"), revision="1" * 40, backend="cpu", context_capacity_tokens=512,
+        max_output_tokens=16, seed=42, timeout_s=0.15,
+    ))
+    runtime._socket_path = path
+    stopped = threading.Event()
+    emitted = []
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as server:
+        server.bind(str(path))
+        server.listen()
+
+        def serve():
+            connection, _ = server.accept()
+            with connection:
+                connection.recv(4096)
+                connection.sendall(b"HTTP/1.1 200 OK\r\nTransfer-Encoding: chunked\r\nConnection: close\r\n\r\n")
+                event = b'data: {"choices":[{"delta":{"content":"x"}}]}\n'
+                framed = f"{len(event):x}\r\n".encode() + event + b"\r\n"
+                while not stopped.is_set():
+                    try:
+                        connection.sendall(framed)
+                    except OSError:
+                        break
+                    stopped.wait(0.01)
+
+        worker = threading.Thread(target=serve)
+        worker.start()
+        start = time.monotonic()
+        try:
+            with pytest.raises(TimeoutError, match="Generation exceeded .*heartbeat"):
+                runtime.stream(sample, lambda event, *_: emitted.append(event))
+            assert emitted == ["FIRST_CONTENT_CHUNK"]
+            assert time.monotonic() - start < 1
+        finally:
+            stopped.set()
+            worker.join(timeout=1)
 
 
 def test_discover_plugin_with_own_configuration(monkeypatch):

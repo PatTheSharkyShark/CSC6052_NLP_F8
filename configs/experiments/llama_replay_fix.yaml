@@ -1,0 +1,5 @@
+schema_version: "1.0"
+runtimes:
+  llama_cpp:
+    settings:
+      binary: ../../third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server

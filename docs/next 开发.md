@@ -41,3 +41,28 @@
   with 50% pass rates in both branches. Accepted anchors were 1/3 and 2/2.
   An archive replay preserved 127 manifests, decisions, and reports.
   [Phase 1 comparison](../results/amd_feedback_09a_phase1/comparison.md)
+
+## 09a · Formal replay regression
+
+- [x] Reproduce the stalled CNN/DailyMail sample from a cold start and after
+  the same development prefix. The original greedy draft path repeatedly
+  accepted 3 of 4 tokens and restored its speculative checkpoint.
+- [x] Build and verify the isolated greedy replay fix. The formerly stalled
+  sample completed alone and at position 19 in the original prefix.
+- [x] Add a request wall-clock deadline and three-round integration coverage
+  for both policies, including prior-round trace references and replay.
+- [x] Complete the three-round ROCm regression with both policies. Each
+  measured 27 follow-ups from the same nine seeds and passed independent
+  confirmation. The archive check verified isolated histories and trace
+  handoff between rounds. `./boot.sh` and `./boot.sh --test` use this
+  three-round profile.
+  [Regression comparison](../results/amd_feedback_09a_regression_v1/comparison.md)
+- [x] Complete the formal paired run under the full measurement profile.
+  The formerly stalled configuration completed all 39 development samples.
+  LLM stopped after 3 feedback rounds and Basic after 5, both with a stable
+  winner and successful independent confirmation. At 36 evaluated
+  configurations each, best development TPS was 121.88 for LLM and 122.21
+  for Basic, with 69.2% development pass rates for both. Independent
+  confirmation measured 121.73 and 121.65 TPS with 60.0% held-out pass
+  rates. Report replay reproduced both report files byte for byte.
+  [Formal comparison](../results/amd_feedback_09a_formal_v2/comparison.md)
