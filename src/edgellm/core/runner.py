@@ -77,6 +77,9 @@ def execute_run(
             )
             if bool(runtime_info.get("simulated", False)) != simulated:
                 raise ValueError("Runtime evidence mode does not match the experiment simulation setting")
+            for collector in prepared:
+                if runtime_ready := getattr(collector, "runtime_ready", None):
+                    runtime_ready(runtime_info)
             for index in range(spec.warmups):
                 runtime.infer(requests[index % len(requests)], lambda *_: None)
             with ExitStack() as collection:

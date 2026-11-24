@@ -91,7 +91,13 @@ class ExperimentScheduler:
             if any(candidate_id not in pool for candidate_id in selected):
                 raise ValueError("A pinned Round 0 configuration is no longer available")
             return tuple(pool[candidate_id] for candidate_id in selected)
-        seeds = self.search.seeds(full_space, self.spec.matrix)
+        if self.search.settings.corner_center_seeds:
+            selection = self.search.seed_strata(full_space, self.spec.matrix)
+            seeds = tuple(candidate for candidate, _ in selection)
+            write_atomic(self.store.directory / "round0_sampling.json",
+                         json.dumps([record for _, record in selection], indent=2) + "\n")
+        else:
+            seeds = self.search.seeds(full_space, self.spec.matrix)
         write_atomic(path, json.dumps([candidate.candidate_id for candidate in seeds], indent=2) + "\n")
         return seeds
 
@@ -173,7 +179,7 @@ class ExperimentScheduler:
                 record["proposals"] = [item.model_dump(mode="json") for item in proposals]
                 write_atomic(path, json.dumps(record, indent=2) + "\n")
             if not proposals:
-                stop_reason = "no_proposals"
+                stop_reason = "duplicate_retry_exhausted" if record.get("retry_exhausted") else "no_proposals"
                 break
             batch_limit = limit if map_pool is None else self.search.batch_size
             if len(proposals) > batch_limit or not record["advisor_stopped"]:

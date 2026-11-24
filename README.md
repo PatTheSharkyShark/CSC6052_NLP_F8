@@ -78,10 +78,10 @@ build and a separately verified Qwen3.5-0.8B Q4_K_M draft artifact.
 `plan` prints the legal pool size and the nine reproducible Round 0 candidates.
 Results are stored under `results/amd_feedback_m108_n27_v1/`.
 
-## Run the 09a feedback comparison
+## Run the feedback comparison
 
-The [09a plan](docs/09_a_feedback_policy_plan.md) defines a shared nine-candidate
-Round 0 and separate search histories. Build the replay-fixed server alongside
+The [stage 10 plan](docs/10_next_search_development_plan.md) defines a shared
+nine-candidate Round 0, separate histories, and quality-first ranking. Build the replay-fixed server alongside
 the pinned `build-feedback` Ninja build before running the regression or formal
 comparison.
 
@@ -93,19 +93,26 @@ comparison.
 ```
 
 `./boot.sh` defaults to the hardware regression, which exercises three feedback
-rounds per policy using four development samples, one untraced measurement and
-one AMD SMI trace per diagnostic selection. `--formal` uses the full pinned
-development suite, five untraced measurements and three traces per diagnostic
-selection. Both formal policies run to their configured automatic stopping
-conditions. Each paired run writes `comparison.md` and `comparison.json` to
-its experiment directory under `results/`.
+rounds per policy using four development samples, one untraced measurement,
+one energy sample run and one diagnostic repetition. `--formal` uses the full
+pinned development suite, five untraced measurements, three separate package
+energy runs and three repetitions per diagnostic selection. The package power
+source is the configured APU's amdgpu hwmon PPT sensor. [Linux amdgpu power sensors](https://docs.kernel.org/gpu/amdgpu/thermal.html)
+
+Both formal policies run to their configured automatic stopping conditions.
+The paired run writes `comparison.md` and `comparison.json` under `results/`.
+After both branches finish independent confirmation, the local Advisor writes
+`configuration_impact_report.md` with links to the measured single-axis pairs.
+The report evidence and Advisor requests and replies are kept in the same
+experiment directory.
+
 To measure a fresh regression, set a new `experiment_id` in
-`configs/experiments/feedback_09a_regression.yaml`. The same ID resumes or
+`configs/experiments/feedback_10_regression.yaml`. The same ID resumes or
 replays the existing archive.
 
 Append `--probe-only` to check readiness, `--retry-failed` to retry failed run
 slots, or `--report-only` to regenerate the report from a completed archive.
-Use `--phase1` to select the original one-round smoke archive. Set
+Use `--formal-09a`, `--test-09a` or `--phase1` to select an earlier protocol. Set
 `F8_ROCM_VENV` if your ROCm tools use a different virtual environment.
 For a single branch, set `search.name` to `llm_guided_search` or
 `heuristic_local_search` in the selected YAML and run `.venv/bin/bench run`

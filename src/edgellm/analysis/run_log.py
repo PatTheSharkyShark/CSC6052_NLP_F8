@@ -77,7 +77,8 @@ def _matrix(modes, baselines, axes, current_round=None, *, confirmation=False):
             for mode in modes
         ])
     yield _row("Status", [mode.status.capitalize() for mode in modes])
-    for key, label in (("decode_tps", "Decode TPS"), ("prefill_tps", "Prefill TPS"), ("ttft_ms", "TTFT (ms)")):
+    for key, label in (("decode_tps", "Decode TPS"), ("prefill_tps", "Prefill TPS"), ("ttft_ms", "TTFT (ms)"),
+                       ("tpot_ms", "TPOT (ms/token)"), ("package_j_per_100_tokens", "Package J/100 tokens")):
         yield _row(label, [f"{mode.metrics[key]:.2f}" if key in mode.metrics else None for mode in modes])
     if any("overall_pass_rate" in mode.metrics for mode in modes):
         yield _row("Held-out pass rate" if confirmation else "Development pass rate", [

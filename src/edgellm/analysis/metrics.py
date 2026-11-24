@@ -58,6 +58,7 @@ class NativePerformance:
             server_metrics = []
             if timings and not benchmark.is_file():
                 server_metrics.append(("prefill_tps", timings.get("prompt_per_second"), "token/s"))
+                server_metrics.append(("tpot_ms", timings.get("predicted_per_token_ms"), "ms/token"))
             if evidence.manifest.runtime.get("speculative"):
                 drafted, accepted = timings.get("draft_n", 0), timings.get("draft_n_accepted", 0)
                 if type(drafted) is not int or type(accepted) is not int or not 0 <= accepted <= drafted:

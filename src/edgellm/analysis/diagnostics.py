@@ -1,10 +1,13 @@
 import csv
 import json
+import re
 import sqlite3
 from collections import defaultdict
 from contextlib import closing
 from pathlib import Path
 from statistics import median, stdev
+
+from edgellm.analysis.speculative_trace import native_requests, request_windows, window_summary
 
 
 def _records(path: Path):
@@ -25,12 +28,16 @@ def summarize_diagnostics(root: Path, diagnostic_ids: list[str], benchmark_ids: 
     observed = {}
     availability = {}
     elapsed = []
+    requests = []
 
     def measure(name, value, run_id):
         observed.setdefault(name, []).append((value, run_id))
 
     for run_id in diagnostic_ids:
         directory = root / run_id
+        events = [json.loads(line) for line in (directory / "events.jsonl").read_text().splitlines()]
+        windows = request_windows(events)
+        stages = native_requests(directory, windows)
         if (span := _elapsed_ms(directory)) is not None:
             elapsed.append(span)
         native = directory / "traces/native"
@@ -46,10 +53,21 @@ def summarize_diagnostics(root: Path, diagnostic_ids: list[str], benchmark_ids: 
             if not files:
                 continue
             records = [row for path in files for row in _records(path)]
+            intervals = [(int(row["Start_Timestamp"]), int(row["End_Timestamp"])) for row in records]
             measure(f"{label}_count", len(records), run_id)
-            measure(f"{label}_duration_ms", sum(
-                int(row["End_Timestamp"]) - int(row["Start_Timestamp"]) for row in records
-            ) / 1_000_000, run_id)
+            measure(f"{label}_duration_ms", sum(end - start for start, end in intervals) / 1e6, run_id)
+            if label == "hip_api":
+                sync = [span for row, span in zip(records, intervals, strict=True)
+                        if "Synchronize" in row.get("Function", "")]
+            for sample, stage in stages.items():
+                start, first_token, end = windows[sample]
+                if window := window_summary(intervals, start, end):
+                    aligned = stage.setdefault("rocprof_windows", {})
+                    aligned[label] = {"request": window, "post_first_token":
+                                      window_summary(intervals, first_token, end) if first_token else None}
+                    if label == "hip_api":
+                        aligned["hip_sync"] = {"request": window_summary(sync, start, end), "post_first_token":
+                                               window_summary(sync, first_token, end) if first_token else None}
             if label == "kernel":
                 queues = defaultdict(list)
                 for row in records:
@@ -77,14 +95,34 @@ def summarize_diagnostics(root: Path, diagnostic_ids: list[str], benchmark_ids: 
                 for row in csv.reader(stream):
                     if len(row) >= 3 and row[2] in {"cycles", "page-faults", "context-switches"} and row[0].isdigit():
                         measure("perf_" + row[2].replace("-", "_"), int(row[0]), run_id)
+        for path in native.rglob("perf_samples.txt"):
+            metadata = json.loads(path.with_name("collector.json").read_text())
+            if metadata.get("sample_clock") != "monotonic":
+                continue
+            samples_ns = []
+            for line in path.read_text().splitlines():
+                match = re.search(r"\bllama-server\s+\d+/\d+\s+(\d+)\.(\d{9}):", line)
+                if match:
+                    samples_ns.append(int(match[1]) * 1_000_000_000 + int(match[2]))
+            for stage in stages.values():
+                start, first, end = stage["request_window_ns"]
+                stage["perf_cpu_clock_samples"] = {
+                    "request": sum(start <= sample <= end for sample in samples_ns),
+                    "post_first_token": sum(first <= sample <= end for sample in samples_ns) if first else None,
+                }
         samples = [json.loads(line) for line in (directory / "telemetry.jsonl").read_text().splitlines()]
         activity = [sample["value"] for sample in samples if sample["name"] == "gpu_activity"]
         if activity:
             measure("gpu_activity_peak_pct", max(activity), run_id)
+        for sample, stage in stages.items():
+            if draft := stage.get("draft_side_log"):
+                measure("native_draft_generation_ms", draft["delta"]["draft_generation_ms"], run_id)
+            requests.append({"run_id": run_id, "sample_id": sample, **stage})
     benchmark = [value for run_id in benchmark_ids if (value := _elapsed_ms(root / run_id)) is not None]
     return {
-        "status": "COLLECTED", "repeats": len(diagnostic_ids), "evidence_run_ids": diagnostic_ids,
+        "status": "COLLECTED", "repeats": len(diagnostic_ids), "evidence_run_ids": list(diagnostic_ids),
         "trace_availability": availability,
+        "requests": requests,
         "stream_overhead_ratio": median(elapsed) / median(benchmark) if elapsed and benchmark else None,
         "features": [{
             "signal": name, "median": median(value for value, _ in values),

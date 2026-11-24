@@ -37,6 +37,8 @@ class LlamaLaunchSettings(Record):
     draft_path: Path | None = None
     ngram_lookup_tokens: int = Field(default=3, ge=1, le=1024)
     ngram_draft_tokens: int = Field(default=4, ge=1, le=1024)
+    diagnostic_metrics: bool = False
+    diagnostic_debug: bool = False
 
 
 def verify_layer_offload(log: str, device: str, expected: int | Literal["all"] = "all", *, draft=False) -> tuple[int, int] | None:
@@ -117,6 +119,13 @@ class LlamaCppRuntime:
             "--ctx-size", str(config.context_capacity_tokens), "--parallel", "1",
             "--no-warmup", "--reasoning", "off", "--log-verbosity", "4", *backend,
         ]
+        env = None
+        self._metric_counters = {}
+        if config.diagnostic_metrics:
+            command.extend(("--metrics", "--log-timestamps"))
+        if config.diagnostic_debug:
+            command.extend(("--log-verbosity", "5"))
+            env = {**os.environ, "LLAMA_TRACE": "1"}
         if config.decoding == "ngram_simple":
             command.extend(("--spec-type", "ngram-simple",
                             "--spec-ngram-simple-size-n", str(config.ngram_lookup_tokens),
@@ -138,7 +147,7 @@ class LlamaCppRuntime:
         with log_path.open("x", encoding="utf-8") as log:
             self._wrapped = bool(launcher)
             self._process = subprocess.Popen(
-                [*launcher, *command], stdout=log, stderr=subprocess.STDOUT, start_new_session=self._wrapped,
+                [*launcher, *command], stdout=log, stderr=subprocess.STDOUT, start_new_session=self._wrapped, env=env,
             )
         deadline = time.monotonic() + config.timeout_s
         while time.monotonic() < deadline:
@@ -153,13 +162,14 @@ class LlamaCppRuntime:
             time.sleep(0.1)
         raise TimeoutError(f"llama-server startup timed out. See {log_path}")
 
-    def _request(self, method: str, path: str, body=None, *, timeout: float):
+    def _request(self, method: str, path: str, body=None, *, timeout: float, raw=False):
         connection = UnixHTTPConnection(self._socket_path, timeout)
         try:
             payload = json.dumps(body) if body is not None else None
             connection.request(method, path, payload, {"Content-Type": "application/json"})
             response = connection.getresponse()
-            return response.status, json.loads(response.read())
+            content = response.read()
+            return response.status, content if raw else json.loads(content)
         finally:
             connection.close()
 
@@ -194,11 +204,37 @@ class LlamaCppRuntime:
             raise RuntimeError(f"Structured completion failed with HTTP {status}: {body}")
         return body["choices"][0]["message"]["content"]
 
+    def diagnostic_counters(self):
+        try:
+            status, body = self._request("GET", "/metrics", timeout=2, raw=True)
+            if status != 200:
+                return {"status": "UNAVAILABLE", "reason": f"HTTP {status}"}
+            counters = {}
+            for line in body.decode().splitlines():
+                if not line.startswith(("llamacpp:n_decode_total ", "llamacpp:spec_decode_num_")):
+                    continue
+                name, value = line.split()
+                counters[name.removeprefix("llamacpp:")] = int(float(value))
+            if "n_decode_total" not in counters:
+                return {"status": "UNAVAILABLE", "reason": "Native decode counter missing"}
+            previous = self._metric_counters
+            self._metric_counters = counters
+            return {"status": "COLLECTED", "total": counters,
+                    "request_delta": {name: count - previous.get(name, 0) for name, count in counters.items()}}
+        except (OSError, ValueError, http.client.HTTPException) as error:
+            self._metric_counters = {}
+            return {"status": "UNAVAILABLE", "reason": str(error)}
+
     def unload(self) -> None:
         try:
             if self._process is not None and self._process.poll() is None:
                 if self._wrapped:
-                    os.killpg(self._process.pid, signal.SIGINT)
+                    target = self._profiled_server_pid()
+                    if target is not None:
+                        with suppress(ProcessLookupError):
+                            os.kill(target, signal.SIGINT)
+                    else:
+                        os.killpg(self._process.pid, signal.SIGINT)
                 else:
                     self._process.terminate()
                 try:
@@ -213,6 +249,23 @@ class LlamaCppRuntime:
             if self._socket_dir is not None:
                 self._socket_dir.cleanup()
             self._process = self._socket_dir = None
+
+    def _profiled_server_pid(self):
+        # Signal the inference process first so profiler parents can flush and
+        # wait for their child normally, especially when perf wraps rocprofv3.
+        binary = self.spec.binary.resolve()
+        remaining = [self._process.pid]
+        while remaining:
+            pid = remaining.pop()
+            process = Path("/proc") / str(pid)
+            try:
+                if (process / "exe").resolve(strict=True) == binary:
+                    return pid
+                children = (process / "task" / str(pid) / "children").read_text()
+                remaining.extend(int(child) for child in children.split())
+            except (OSError, ValueError):
+                continue
+        return None
 
     def stream(self, sample: TaskSample, emit: EventSink) -> InferenceOutput:
         body = {
@@ -280,10 +333,13 @@ class LlamaCppRuntime:
         if target is not None and (usage or {}).get("prompt_tokens") != int(target):
             raise ValueError(f"Observed prompt tokens {(usage or {}).get('prompt_tokens')} differ from target {target}")
         emit("NATIVE_TIMING", "llama_cpp", timings)
-        return InferenceOutput(sample_id=sample.sample_id, text="".join(content), native={
+        native = {
             "source": "llama_cpp", "ttft_ms": ttft, "decode_tps": timings.get("predicted_per_second"),
             "timings": timings, "usage": usage, "finish_reason": finish,
-        })
+        }
+        if self.spec.diagnostic_metrics:
+            native["server_counters"] = self.diagnostic_counters()
+        return InferenceOutput(sample_id=sample.sample_id, text="".join(content), native=native)
 
 
 class LlamaSettings(Record):
@@ -298,6 +354,8 @@ class LlamaSettings(Record):
     ngram_lookup_tokens: int = Field(default=3, ge=1, le=1024)
     ngram_draft_tokens: int = Field(default=4, ge=1, le=1024)
     draft_model: ModelSpec | None = None
+    diagnostic_metrics: bool = False
+    diagnostic_debug: bool = False
 
 
 class LlamaCppAdapter:
@@ -456,6 +514,9 @@ class LlamaCppAdapter:
 
     def load_candidate(self, run: RunSpec, artifacts: Path, *, launcher: tuple[str, ...] = ()) -> dict:
         model, spec = self._inputs(run.parameters)
+        if run.profile == "deep_profile" and self.settings.diagnostic_metrics:
+            spec = spec.model_copy(update={"diagnostic_metrics": True,
+                                           "diagnostic_debug": self.settings.diagnostic_debug})
         self._verify_model(model)
         if spec.draft_path:
             self._verify_model(self._draft())
@@ -481,6 +542,7 @@ class LlamaCppAdapter:
                 speculative["speculative"]["lookup_tokens"] = spec.ngram_lookup_tokens
         return {
             **capabilities, "pid": self._runtime._process.pid, "build": build,
+            **({"server_pid": self._runtime._profiled_server_pid()} if spec.diagnostic_metrics else {}),
             "model_id": model.model_id, "model_revision": model.revision,
             "offloaded_layers": list(offload) if offload else None,
             "model_artifact": model.model_dump(mode="json"), "protocol": "single_stream_chat_no_prompt_cache_v1",

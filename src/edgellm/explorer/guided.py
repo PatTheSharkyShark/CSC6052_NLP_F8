@@ -2,11 +2,12 @@ import subprocess
 from copy import deepcopy
 from time import monotonic
 
+from edgellm.analysis.recommend import PACKAGE_ENERGY, rank_feasible, rank_trials
 from edgellm.core.planner import fingerprint
 from edgellm.explorer.heuristic import DirectAnchorPolicy
 from edgellm.explorer.local_advisor import ParameterReply
 from edgellm.explorer.map_elites import with_parent
-from edgellm.explorer.search import fit_advisor_prompt
+from edgellm.explorer.search import fit_advisor_prompt, fit_ranked_prompt
 
 
 class LLMGuidedSearch(DirectAnchorPolicy):
@@ -31,24 +32,50 @@ class LLMGuidedSearch(DirectAnchorPolicy):
             "Provide up to max_proposals different configurations. Include only changed parameters."
         )
         legal = {item.candidate_id: item for item in candidates if item.supported}
+        by_id = {trial.candidate_id: trial for trial in history}
+        ranked = []
+        recent = list(candidate_rounds)
+        if self.settings.ranked_context:
+            instruction += (
+                " Prefer improving development pass count first. Among equal pass counts minimize decode TPOT. "
+                "Within the configured TPOT tie band prefer lower comparable package joules per 100 output tokens. "
+                "Respect hard constraints. Prefer high-quality measured parents and use lower-quality evidence "
+                "to identify regressions. Treat missing package measurements as unknown. "
+                "Do not repeat any configuration already evaluated, including duplicate_results."
+            )
+            feasible = rank_feasible(history, goal)
+            comparable = [trial for trial in history if all(o.metric in trial.metrics for o in goal.objectives)]
+            ordered = feasible + [trial for trial in rank_trials(comparable, goal) if trial not in feasible]
+            ranked = [trial.candidate_id for trial in ordered]
+            base_payload["ranking"] = {"best_first": goal.tpot_tie_ms is not None,
+                                       "energy_tiebreak": PACKAGE_ENERGY}
+            for detail in base_payload["measured_candidates"]:
+                trial = by_id[detail["candidate_id"]]
+                detail["quality"] = trial.quality
+                detail["metrics"] = trial.metrics
+                detail["diagnostics"] = trial.diagnostics
         proposals, events, errors, requests = [], [], [], []
-        used = set()
+        used, duplicates = set(), {}
 
-        for attempt in range(2):
+        for attempt in range(self.settings.max_duplicate_retries + 1):
             if len(proposals) >= limit or not parents:
                 break
             payload = deepcopy(base_payload)
             payload["max_proposals"] = limit - len(proposals)
             payload["prior_attempts"] = events.copy()
+            if self.settings.ranked_context:
+                payload["duplicate_results"] = list(duplicates.values())
             budget = {}
-            attempt_log = log_path if attempt == 0 else log_path.with_name(log_path.stem + "-retry.log")
+            attempt_log = log_path if attempt == 0 else log_path.with_name(f"{log_path.stem}-retry-{attempt}.log")
             request = {"feedback": payload, "instruction": instruction, "prompt_budget": budget, "log": attempt_log.name}
             requests.append(request)
             try:
-                reply = self.advisor.propose(
-                    lambda count, cap: fit_advisor_prompt(instruction, payload, count, cap, budget),
-                    attempt_log, response_model=ParameterReply,
-                )
+                def render(count, cap):
+                    if self.settings.ranked_context:
+                        return fit_ranked_prompt(instruction, payload, count, cap, budget, ranked=ranked, recent=recent)
+                    return fit_advisor_prompt(instruction, payload, count, cap, budget)
+
+                reply = self.advisor.propose(render, attempt_log, response_model=ParameterReply)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError) as error:
                 errors.append(f"{type(error).__name__}: {error}")
                 continue
@@ -66,7 +93,13 @@ class LLMGuidedSearch(DirectAnchorPolicy):
                 else:
                     key = f"c-{fingerprint({**parent.parameters, **changes})}"
                     event.update(parent_candidate_id=parent.candidate_id, candidate_id=key)
-                    if key not in legal or key in used:
+                    if self.settings.ranked_context and key in by_id:
+                        previous = by_id[key]
+                        event["reason"] = "already_measured"
+                        duplicates[key] = {"candidate_id": key, "parameters": previous.parameters,
+                                           "metrics": previous.metrics, "diagnostics": previous.diagnostics,
+                                           "run_ids": previous.run_ids}
+                    elif key not in legal or key in used:
                         event["reason"] = "tested_duplicate_or_unsupported"
                     elif len(proposals) >= limit:
                         event["reason"] = "limit"
@@ -82,4 +115,7 @@ class LLMGuidedSearch(DirectAnchorPolicy):
             "feedback": base_payload, "source": "llm_guided_search", "advisor_pid": self.advisor.pid,
             "advisor_stopped": True, "rejected": errors + [event["reason"] for event in events if not event["accepted"]],
             "proposal_events": events, "requests": requests, "feedback_elapsed_s": monotonic() - start,
+            **({"retry_attempts": max(0, len(requests) - 1),
+                "retry_exhausted": not proposals and len(requests) > self.settings.max_duplicate_retries
+                and bool(duplicates)} if self.settings.ranked_context else {}),
         }, tuple(proposals)

@@ -64,12 +64,15 @@ class Experiment:
                 checks.append({**item, "ready": False, "reason": str(error)})
         collectors = {}
         for name, registration in self.spec.collectors.items():
+            collector = self._create("collector", registration)
             try:
-                collectors[name] = {"ready": True, **self._create("collector", registration).probe()}
+                collectors[name] = {"ready": True, **collector.probe()}
             except (OSError, ValueError, RuntimeError, SubprocessError) as error:
-                collectors[name] = {"ready": False, "reason": str(error)}
+                collectors[name] = {"ready": False, "reason": str(error),
+                                    **({"optional": True} if getattr(collector, "optional", False) else {})}
         return {
-            "ready": data["ready"] and bool(checks) and all(item["ready"] for item in (*checks, *collectors.values())),
+            "ready": data["ready"] and bool(checks)
+            and all(item["ready"] or item.get("optional", False) for item in (*checks, *collectors.values())),
             "hardware": hardware_info(), "dataset": data, "candidates": checks, "collectors": collectors,
         }
 

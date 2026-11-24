@@ -10,6 +10,10 @@ from edgellm.explorer.search import FeedbackSearchSettings, GridThenAdvisor
 
 class MapElitesSettings(FeedbackSearchSettings):
     seed: int = Field(default=42, ge=0)
+    corner_center_seeds: bool = False
+    ranked_context: bool = False
+    max_duplicate_retries: int = Field(default=1, ge=0)
+    impact_report: bool = False
 
 
 def niche(parameters):
@@ -38,6 +42,8 @@ class MapElitesAdvisor(GridThenAdvisor):
         )
 
     def seeds(self, candidates, axes):
+        if self.settings.corner_center_seeds:
+            return tuple(candidate for candidate, _ in self.seed_strata(candidates, axes))
         pool = sorted((item for item in candidates if item.supported), key=lambda item: item.candidate_id)
         Random(self.settings.seed).shuffle(pool)
         groups = self._groups(pool)
@@ -58,6 +64,44 @@ class MapElitesAdvisor(GridThenAdvisor):
             candidate = max((item for item in pool if item.candidate_id not in used), key=score)
             picked.append(candidate)
             used.add(candidate.candidate_id)
+        return tuple(picked)
+
+    def seed_strata(self, candidates, axes):
+        rng = Random(self.settings.seed)
+        pool = sorted((candidate for candidate in candidates if candidate.supported),
+                      key=lambda candidate: candidate.candidate_id)
+        groups = list(self._groups(pool).values())
+        rng.shuffle(groups)
+        rng.shuffle(pool)
+        tie_order = {candidate.candidate_id: index for index, candidate in enumerate(pool)}
+        ordered_axes = {name: values for name, values in axes.items()
+                        if name not in {"quantization", "decoding", "flash_attention"} and len(values) > 1}
+        used = set()
+        picked = []
+
+        def distance(candidate, region):
+            parameters = candidate.proposal.parameters
+            positions = [values.index(parameters[name]) / (len(values) - 1)
+                         for name, values in ordered_axes.items()]
+            return sum(abs(position - 0.5) if region == "center" else min(position, 1 - position)
+                       for position in positions)
+
+        for index in range(min(self.batch_size, len(pool))):
+            region = "corner" if index % 2 == 0 else "center"
+            group = groups[index] if index < len(groups) else pool
+
+            def score(candidate):
+                nearest = min((self._distance(candidate.proposal.parameters, prior.proposal.parameters, axes)
+                               for prior, _ in picked), default=0)
+                return distance(candidate, region), -nearest, tie_order[candidate.candidate_id]
+
+            chosen = min((candidate for candidate in group if candidate.candidate_id not in used), key=score)
+            nominal = sum(0.5 / (len(values) - 1) for values in ordered_axes.values() if len(values) % 2 == 0)
+            requested_distance = nominal if region == "center" else 0
+            picked.append((chosen, {"candidate_id": chosen.candidate_id, "region": region,
+                                    "distance": distance(chosen, region),
+                                    "fallback": distance(chosen, region) > requested_distance + 1e-9}))
+            used.add(chosen.candidate_id)
         return tuple(picked)
 
     def elites(self, feedback, goal, *, simulated):

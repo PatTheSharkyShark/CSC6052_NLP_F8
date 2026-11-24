@@ -97,6 +97,15 @@ class MetricConstraint(Record):
 class ResearchGoal(Record):
     objectives: tuple[Objective, ...] = Field(min_length=1)
     constraints: tuple[MetricConstraint, ...] = ()
+    tpot_tie_ms: FiniteFloat | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+
+    @model_validator(mode="after")
+    def check_tpot_ranking(self):
+        if self.tpot_tie_ms is not None and [(item.metric, item.direction) for item in self.objectives] != [
+            ("overall_pass_rate", "max"), ("tpot_ms", "min"),
+        ]:
+            raise ValueError("TPOT tie ranking requires overall pass rate followed by TPOT")
+        return self
 
 
 class ExperimentSpec(Contract):

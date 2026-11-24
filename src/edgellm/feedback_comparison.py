@@ -7,7 +7,7 @@ from fcntl import LOCK_EX, flock
 from pathlib import Path
 from uuid import uuid4
 
-from edgellm.analysis.recommend import recommend
+from edgellm.analysis.recommend import PACKAGE_ENERGY, recommend
 from edgellm.core.planner import fingerprint
 from edgellm.core.schema import ExperimentSpec, FeedbackSummary, PluginSpec
 from edgellm.experiment import Experiment
@@ -95,6 +95,9 @@ def _baseline(spec, root, base, registry, retry_failed):
         "configuration_sha256": _protocol_fingerprint(spec),
         "baseline_lock_sha256": _digest(directory / "experiment.yaml"),
     }
+    sampling = directory / "round0_sampling.json"
+    if sampling.is_file():
+        snapshot["sampling"] = _json(sampling)
     path = root / "round0_snapshot.json"
     if path.exists() and _json(path) != snapshot:
         raise ValueError("Shared Round 0 evidence changed after the snapshot was pinned")
@@ -157,8 +160,13 @@ def _result(spec, directory, snapshot):
         winner = recommend(candidates, spec.goal, simulated=spec.simulated).selected_candidate_id
         best = trials[winner].metrics if winner else {}
         valid = sum(trial.status == "COMPLETED" and not trial.missing.get("profiles") for trial in candidates)
-        return {"round": number, "candidate_id": winner, "evaluated": valid,
-                "tps": best.get("decode_tps"), "pass_rate": best.get("overall_pass_rate")}
+        result = {"round": number, "candidate_id": winner, "evaluated": valid,
+                  "tps": best.get("decode_tps"), "pass_rate": best.get("overall_pass_rate")}
+        if spec.goal.tpot_tie_ms is not None:
+            quality = trials[winner].quality if winner else {}
+            result.update(tpot_ms=best.get("tpot_ms"), package_energy=best.get(PACKAGE_ENERGY),
+                          passed_count=quality.get("passed_count"), eligible_count=quality.get("eligible_count"))
+        return result
 
     seen = set(start)
     trajectory = [row(0, seen)]
@@ -197,16 +205,20 @@ def _report(root, spec, snapshot):
     if _protocol_fingerprint(spec) != snapshot["configuration_sha256"]:
         raise ValueError("Comparison report configuration differs from shared Round 0")
     results = {name: _result(spec, root / name / spec.experiment_id, snapshot) for name in POLICIES}
+    quality_first = spec.goal.tpot_tie_ms is not None
+    title = "10" if quality_first else "09a"
     lines = [
-        "# 09a · LLM vs. Basic Feedback", "",
+        f"# {title} · LLM vs. Basic Feedback", "",
         f"Shared Round 0: {len(snapshot['seed_ids'])} seeds · {len(snapshot['raw_runs'])} runs · "
         f"{snapshot['legal_pool_size']:,} legal configurations.", "",
         "| Metric | LLM Feedback | Basic Feedback |", "|---|---:|---:|",
     ]
     metrics = (
-        ("Best Valid TPS (development)", "best_valid_tps", ".2f"),
+        ("Selected Decode TPS (development)" if quality_first else "Best Valid TPS (development)",
+         "best_valid_tps", ".2f"),
         ("Dataset Pass Rate (development)", "dataset_pass_rate", ".1%"),
-        ("Improvement over Round 0", "improvement_over_round0", "+.1%"),
+        ("Selected TPS change relative to Round 0" if quality_first else "Improvement over Round 0",
+         "improvement_over_round0", "+.1%"),
         ("Candidates Evaluated", "candidates_evaluated", "d"),
         ("Follow-ups Evaluated", "followups_evaluated", "d"),
         ("Feedback Overhead (s)", "feedback_elapsed_s", ".6f"),
@@ -220,14 +232,33 @@ def _report(root, spec, snapshot):
         numerator, denominator = result["accepted_anchors"], result["proposed_anchors"]
         ratios.append(f"{numerator}/{denominator} ({numerator / denominator:.1%})" if denominator else "—")
     lines.append("| Valid Proposal Rate | " + " | ".join(ratios) + " |")
+    tail = " TPOT (ms/token) | Package energy (J/100 tokens) |" if quality_first else ""
+    speed_heading = "Selected TPS" if quality_first else "Best valid TPS"
     lines += ["", "## Search trajectory", "",
-              "| Policy | Round | Cumulative evaluated | Best valid TPS | Development pass rate |",
-              "|---|---:|---:|---:|---:|"]
+              f"| Policy | Round | Cumulative evaluated | {speed_heading} | Development pass rate |{tail}",
+              "|---|---:|---:|---:|---:|" + ("---:|---:|" if quality_first else "")]
     for name, result in results.items():
         for item in result["trajectory"]:
             speed = f"{item['tps']:.2f}" if item["tps"] is not None else "—"
             quality = f"{item['pass_rate']:.1%}" if item["pass_rate"] is not None else "—"
-            lines.append(f"| {name} | {item['round']} | {item['evaluated']} | {speed} | {quality} |")
+            extended = ""
+            if quality_first:
+                if item["passed_count"] is not None:
+                    quality += f" ({item['passed_count']}/{item['eligible_count']})"
+                extended = " " + " | ".join(f"{item[key]:.3f}" if item[key] is not None else "—"
+                                           for key in ("tpot_ms", "package_energy")) + " |"
+            lines.append(f"| {name} | {item['round']} | {item['evaluated']} | {speed} | {quality} |{extended}")
+    if quality_first:
+        first, second = ({row["evaluated"]: row for row in branch["trajectory"]} for branch in results.values())
+        matched = sorted(first.keys() & second.keys())
+        lines += ["", "## Matched measurement budget", "",
+                  "| Evaluated per strategy | Pass rate LLM / Basic | TPOT LLM / Basic | Package energy LLM / Basic |",
+                  "|---:|---:|---:|---:|"]
+        for count in matched:
+            fields = [" / ".join(format(row[key], fmt) if row[key] is not None else "—"
+                                 for row in (first[count], second[count]))
+                      for key, fmt in (("pass_rate", ".1%"), ("tpot_ms", ".3f"), ("package_energy", ".3f"))]
+            lines.append(f"| {count} | " + " | ".join(fields) + " |")
     lines += ["", "## Independent confirmation", "",
               "| Policy | Status | Decode TPS | Held-out pass rate |",
               "|---|---|---:|---:|"]
@@ -254,7 +285,12 @@ def compare_feedback(config: Path, *, policy=None, report_only=False, retry_fail
     results = (base / spec.results_dir).resolve()
     root = results / spec.experiment_id
     if report_only:
-        return _report(root, spec, _json(root / "round0_snapshot.json"))
+        snapshot = _json(root / "round0_snapshot.json")
+        report = _report(root, spec, snapshot)
+        if spec.search.settings.get("impact_report"):
+            from edgellm.analysis.configuration_impact import impact_report
+            impact_report(root, spec, base, snapshot, report, replay=True)
+        return report
     registry = default_registry()
     registry.register("search", "round0", MapElitesSettings, RoundZeroPolicy)
     with _hardware_lock(results):
@@ -273,4 +309,8 @@ def compare_feedback(config: Path, *, policy=None, report_only=False, retry_fail
             directory = root / policy / spec.experiment_id
             return {"experiment_dir": str(directory), "run_log": str(directory / "run.log.md"),
                     **_result(spec, directory, snapshot)}
-        return _report(root, spec, snapshot)
+        report = _report(root, spec, snapshot)
+        if spec.search.settings.get("impact_report"):
+            from edgellm.analysis.configuration_impact import impact_report
+            impact_report(root, spec, base, snapshot, report)
+        return report

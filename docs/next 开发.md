@@ -54,8 +54,7 @@
 - [x] Complete the three-round ROCm regression with both policies. Each
   measured 27 follow-ups from the same nine seeds and passed independent
   confirmation. The archive check verified isolated histories and trace
-  handoff between rounds. `./boot.sh` and `./boot.sh --test` use this
-  three-round profile.
+  handoff between rounds. `./boot.sh --test-09a` selects this profile.
   [Regression comparison](../results/amd_feedback_09a_regression_v1/comparison.md)
 - [x] Complete the formal paired run under the full measurement profile.
   The formerly stalled configuration completed all 39 development samples.
@@ -66,3 +65,33 @@
   confirmation measured 121.73 and 121.65 TPS with 60.0% held-out pass
   rates. Report replay reproduced both report files byte for byte.
   [Formal comparison](../results/amd_feedback_09a_formal_v2/comparison.md)
+
+## 10 · Quality-first search and configuration impact
+
+- [x] Share the quality, TPOT and comparable package-energy order across
+  search and recommendation. Set the formal TPOT tie band to 0.08 ms/token
+  after measuring a median five-repeat range of 0.072 ms/token in the
+  preceding formal archive.
+- [x] Fit full Advisor feedback to the native context budget, with ranked,
+  recent and lowest-ranked evidence for overflow. Return archived results
+  for duplicate proposals and bound the retry count.
+- [x] Sample five corner and four center seeds across the nine quantization
+  and decoding groups. Pin placement and fallback evidence in the archive.
+- [x] Verify partial-offload diagnostics on ROCm for Standard, n-gram and
+  draft-model decoding. The hardware check collected the package sensor,
+  CPU perf, native server counters and GPU events in aligned request windows.
+  A separate CPU-only run also produced both perf files and aligned samples.
+  [CPU manifest](../results/amd_feedback_10_formal_v1/hardware_validation/cpu_perf/manifest.json)
+- [x] Verify automatic configuration-impact reporting and archive replay
+  in the paired integration test.
+- [x] Verify and record the completed formal paired run. Both strategies
+  stopped after three feedback rounds and 36 evaluated configurations.
+  Both kept the same Round 0 winner, with 31/39 development passes,
+  17.289 ms/token and 163.382 J/100 tokens. Both independent confirmations
+  passed with 5/10 on the held-out set.
+  [Formal comparison](../results/amd_feedback_10_formal_v1/comparison.md)
+- [x] Verify the local Qwen3-30B-A3B impact report. It covers all eight axes,
+  includes the Advisor's selections from 104 single-axis pairs, and marks
+  ubatch and Flash Attention as lacking isolated evidence. All 50 report
+  links resolve, and replay preserves the four primary artifacts byte for byte.
+  [Configuration impact report](../results/amd_feedback_10_formal_v1/configuration_impact_report.md)

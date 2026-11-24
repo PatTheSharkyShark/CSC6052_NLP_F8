@@ -5,6 +5,9 @@ class RocprofTrace(PerfTrace):
     executable = "rocprofv3"
     backend = "rocm"
 
+    def applies(self, parameters):
+        return parameters.get("backend") == self.backend
+
     def launch_prefix(self) -> tuple[str, ...]:
         if not self.enabled:
             return ()

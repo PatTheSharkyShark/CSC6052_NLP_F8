@@ -1,7 +1,7 @@
 from random import Random
 from time import monotonic
 
-from edgellm.analysis.pareto import comparable_groups, objective_values
+from edgellm.analysis.recommend import rank_feasible
 from edgellm.core.planner import fingerprint
 from edgellm.explorer.map_elites import MapElitesAdvisor, with_parent
 
@@ -30,14 +30,7 @@ class HeuristicSearchPolicy(DirectAnchorPolicy):
                       previous_round_ids, candidate_rounds):
         start = monotonic()
         history = self.measured(feedback, candidate_rounds)
-        metrics = tuple(dict.fromkeys(item.metric for item in (*goal.objectives, *goal.constraints)))
-        groups = comparable_groups(history, metrics)
-        feasible = [
-            trial for trials in groups.values() for trial in trials
-            if len(groups) == 1 and all(rule.accepts(trial.metrics[rule.metric]) for rule in goal.constraints)
-        ]
-        parents = sorted(sorted(feasible, key=lambda trial: trial.candidate_id),
-                         key=lambda trial: objective_values(trial, goal.objectives), reverse=True)
+        parents = rank_feasible(history, goal)
         available = {candidate.candidate_id: candidate for candidate in candidates if candidate.supported}
         events = []
         proposals = []

@@ -1,0 +1,13 @@
+schema_version: "1.0"
+include: [feedback_10_formal.yaml]
+experiment_id: amd_feedback_10_regression_v1
+search:
+  settings: {max_rounds: 3}
+dataset:
+  settings:
+    sample_ids: [tinymmlu/0, tinymmlu/1, tinymmlu/2, tinymmlu/3]
+profiles:
+  benchmark: {warmups: 0, repeats: 1}
+  deep_profile: {repeats: 1}
+  package_energy: {repeats: 1}
+  confirmation_benchmark: {warmups: 0, repeats: 1}

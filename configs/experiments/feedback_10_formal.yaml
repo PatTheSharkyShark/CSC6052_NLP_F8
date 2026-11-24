@@ -1,0 +1,29 @@
+schema_version: "1.0"
+include: [feedback_09a_formal.yaml]
+experiment_id: amd_feedback_10_formal_v1
+search:
+  settings:
+    corner_center_seeds: true
+    ranked_context: true
+    max_duplicate_retries: 2
+    impact_report: true
+runtimes:
+  llama_cpp:
+    settings:
+      diagnostic_metrics: true
+collectors:
+  cpu_trace: {name: perf, settings: {partial_offload: true}}
+  package_power:
+    name: package_power
+    settings: {apu_pci_address: "0000:c5:00.0", interval_s: 0.05}
+profiles:
+  package_energy:
+    workload: speed
+    repeats: 3
+    collectors: [package_power]
+    score_quality: false
+goal:
+  objectives:
+    - {metric: overall_pass_rate, direction: max}
+    - {metric: tpot_ms, direction: min}
+  tpot_tie_ms: 0.08

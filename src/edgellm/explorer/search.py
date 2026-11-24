@@ -51,6 +51,60 @@ def fit_advisor_prompt(instruction, payload, count_tokens, input_limit, budget):
     return prompt
 
 
+def fit_ranked_prompt(instruction, payload, count_tokens, input_limit, budget, *, ranked, recent):
+    def render():
+        prompt = instruction + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+        return prompt, count_tokens(prompt)
+
+    prompt, tokens = render()
+    if tokens <= input_limit:
+        budget.update(input_tokens=tokens, input_token_limit=input_limit, mode="full")
+        return prompt
+
+    history = payload["test_history"]
+    rows = dict(zip(recent, history["rows"], strict=True))
+    details = {item["candidate_id"]: item for item in payload["measured_candidates"]}
+    seen = set()
+    chosen = {}
+
+    def select(ids):
+        kept = seen | set(ids)
+        kept_order = [candidate_id for candidate_id in recent if candidate_id in kept]
+        history.update(rows=[rows[candidate_id] for candidate_id in kept_order],
+                       row_candidate_ids=kept_order, total_rows=len(rows))
+        payload["measured_candidates"] = [details[candidate_id] for candidate_id in kept_order
+                                          if candidate_id in details]
+        return render()
+
+    _, fixed_tokens = select(())
+    if fixed_tokens > input_limit:
+        raise ValueError(f"Advisor fixed prompt needs {fixed_tokens} tokens, {input_limit} available")
+    free = input_limit - fixed_tokens
+    current = fixed_tokens
+    for name, order, divisor in (("best", ranked, 3), ("recent", reversed(recent), 3),
+                                 ("worst", reversed(ranked), 6)):
+        options = [candidate_id for candidate_id in order if candidate_id not in seen]
+        cap = min(input_limit, current + free // divisor)
+        low, high = 0, len(options) + 1
+        while high - low > 1:
+            midpoint = (low + high) // 2
+            _, test_tokens = select(options[:midpoint])
+            if test_tokens <= cap:
+                low = midpoint
+            else:
+                high = midpoint
+        picked = options[:low]
+        _, current = select(picked)
+        seen.update(picked)
+        chosen[name] = {"candidate_ids": picked, "token_budget": free // divisor}
+    prompt, tokens = select(())
+    if tokens > input_limit:
+        raise ValueError(f"Ranked Advisor prompt needs {tokens} tokens, {input_limit} available")
+    budget.update(input_tokens=tokens, input_token_limit=input_limit, mode="ranked",
+                  fixed_tokens=fixed_tokens, groups=chosen, reserved_tokens=free // 6)
+    return prompt
+
+
 class FeedbackSearchSettings(Record):
     advisor: AdvisorSettings
     stable_winner_rounds: int = Field(default=3, ge=1)
@@ -89,6 +143,9 @@ class GridThenAdvisor(GridSearch):
                   for name in metrics}
         if "decode_tps" in scales:
             scales["decode_tps"] = 10
+        for name in ("tpot_ms", "package_j_per_100_tokens"):
+            if name in scales:
+                scales[name] = 1000
         rows = []
         for candidate_id, number in candidate_rounds.items():
             trial = trials[candidate_id]

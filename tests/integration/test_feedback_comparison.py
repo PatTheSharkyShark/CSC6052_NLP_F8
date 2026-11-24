@@ -1,17 +1,27 @@
 import json
 
+import pytest
 import yaml
 
+from edgellm.analysis.configuration_impact import AxisInterpretation
 from edgellm.cli import main
 from edgellm.explorer.local_advisor import LocalAdvisor, ParameterReply
 
 
-def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkeypatch, capsys):
+@pytest.mark.parametrize("with_impact", (False, True))
+def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkeypatch, capsys, with_impact):
     prompts = []
+    interpretations = []
 
     def propose(self, render_prompt, log_path, *, response_model):
-        assert response_model is ParameterReply
         payload = json.loads(render_prompt(len, 100_000).split("\n", 1)[1])
+        if response_model is AxisInterpretation:
+            assert all((tmp_path / f"results/comparison_fixture/{arm}/comparison_fixture/analysis/feedback_stop.json").is_file()
+                       for arm in ("llm_guided_search", "heuristic_local_search"))
+            interpretations.append(payload["axis"])
+            pair = payload["pairs"][0]
+            return AxisInterpretation(claims=(f"{pair['id']}/{next(iter(pair['effects']))}",))
+        assert response_model is ParameterReply
         number = payload["round"]
         assert "options" not in payload and payload["legal_pool_size"] == 36 - 9 * number
         prompts.append(payload)
@@ -58,7 +68,7 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
         "runtimes": {"mock": {"name": "mock"}}, "collectors": {"trace": {"name": "mock"}},
         "evaluators": [{"name": "tinymmlu"}], "analyzers": [{"name": "native_performance"}],
         "search": {"name": "llm_guided_search", "settings": {
-            "max_rounds": 3, "trace_followups": True,
+            "max_rounds": 3, "trace_followups": True, "impact_report": with_impact,
             "advisor": {"binary": "/unused", "revision": "1" * 40, "model": {
                 "model_id": "fixture", "artifact_repo": "fixture", "revision": "fixture", "quantization": "fixture",
                 "path": "/unused", "sha256": "1" * 64,
@@ -92,8 +102,17 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
         assert json.loads((directory / "round0_snapshot.json").read_text()) == baseline
         histories.append({p.parent.name for p in (directory / "runs").glob("*/manifest.json")})
     assert histories[0] & histories[1] == baseline["raw_runs"].keys()
+    if with_impact:
+        assert set(interpretations) == {"quantization", "decoding", "threads"}
+        impact = root / "configuration_impact_report.md"
+        assert (root / "configuration_impact_evidence.json").is_file()
+        initial_report = impact.read_bytes()
+    initial_calls = len(interpretations)
     assert main(["compare-feedback", str(config)]) == 0
     assert main(["compare-feedback", str(config), "--report-only"]) == 0
+    assert len(interpretations) == initial_calls
+    if with_impact:
+        assert impact.read_bytes() == initial_report
     assert len(prompts) == 4
 
     spec = yaml.safe_load(config.read_text())

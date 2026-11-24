@@ -10,6 +10,7 @@ import pyarrow.parquet as parquet
 
 from edgellm.analysis.normalize import load_evidence, normalize
 from edgellm.analysis.diagnostics import summarize_diagnostics
+from edgellm.analysis.energy import package_energy_observations
 from edgellm.analysis.pareto import frontier
 from edgellm.analysis.recommend import recommend
 from edgellm.analysis.run_log import RUN_LOG_FILENAME, render_run_log
@@ -55,6 +56,7 @@ class ConfigurationArchive:
         } - self.evaluators.keys():
             raise ValueError(f"No evaluator configured for: {', '.join(sorted(missing))}")
         self.analyzers = analyzers
+        self._diagnostics_cache = {}
 
     def observations(self, manifest):
         run = manifest.spec
@@ -75,6 +77,7 @@ class ConfigurationArchive:
         evidence = load_evidence(self.store, manifest)
         validate_evidence(evidence)
         values = [normalize(item) for plugin in self.analyzers for item in plugin.analyze(evidence)]
+        values.extend(package_energy_observations(evidence))
         scores = []
         for output in evidence.outputs if profile.score_quality else ():
             sample = samples[output.sample_id]
@@ -166,7 +169,32 @@ class ConfigurationArchive:
             run for run in manifests
             if self.spec.profiles[run.spec.profile].schedule == "diagnostic" and run.run_id in observed
         ]
-        diagnostics = summarize_diagnostics(self.store.runs_dir, [run.run_id for run in diagnostic_runs], run_ids)
+        diagnostic_ids = tuple(run.run_id for run in diagnostic_runs)
+        diagnostic_key = (diagnostic_ids, run_ids)
+        if diagnostic_key not in self._diagnostics_cache:
+            self._diagnostics_cache[diagnostic_key] = summarize_diagnostics(self.store.runs_dir, diagnostic_ids, run_ids)
+        diagnostics = self._diagnostics_cache[diagnostic_key].copy()
+        if energy_profile := self.spec.profiles.get("package_energy"):
+            energy_runs = [run for run in manifests if run.spec.profile == "package_energy" and run.run_id in observed]
+            energy_values = defaultdict(list)
+            for run in energy_runs:
+                for item in observed[run.run_id][1]:
+                    if item.domain == "apu_package":
+                        energy_values[item.metric].append(item)
+            for name, values in energy_values.items():
+                variants = {signature(item) for item in values}
+                if (len(energy_runs) == energy_profile.repeats and len(variants) == 1
+                        and all(item.value is not None for item in values)):
+                    metrics[name] = median(item.value for item in values)
+                    signatures[name], = variants
+                else:
+                    missing[name] = next((item.reason for item in values if item.reason),
+                                         "Incomplete or incompatible package-energy measurements")
+            diagnostics["energy"] = {
+                "status": "COLLECTED" if "package_j_per_100_tokens" in metrics else "UNAVAILABLE",
+                "evidence_run_ids": [run.run_id for run in energy_runs],
+                "reason": missing.get("package_j_per_100_tokens"),
+            }
         return TrialSummary(
             **base, status="COMPLETED", run_ids=run_ids, partition=next(iter(partitions)),
             metrics=metrics, metric_signatures=signatures, missing=missing,
@@ -185,6 +213,7 @@ class ConfigurationArchive:
             raise ValueError("No eligible quality outcomes")
         return {
             "split": dataset.split, "split_hash": dataset.fingerprint, "eligible_count": len(outcomes),
+            "passed_count": sum(outcomes),
             "scorer_hash": fingerprint(sorted({(score.metric, score.method) for score in scores})),
             "unavailable": dataset.unavailable, "evidence_run_id": manifest.run_id,
             "overall_pass_rate": mean(outcomes),
