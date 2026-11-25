@@ -1,0 +1,13 @@
+schema_version: "1.0"
+include: [feedback_10_formal.yaml]
+experiment_id: amd_feedback_10_weighted_v1
+goal:
+  tpot_tie_ms: null
+  weighted_ranking:
+    pass_rate_weight: 0.70
+    tpot_weight: 0.15
+    ttft_weight: 0.05
+    energy_weight: 0.10
+    tpot_scale_ms: 40
+    ttft_scale_ms: 500
+    energy_scale_j_per_100_tokens: 300

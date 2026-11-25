@@ -3,13 +3,17 @@ set -euo pipefail
 
 cd -- "$(dirname -- "${BASH_SOURCE[0]}")"
 bench="$PWD/.venv/bin/bench"
-config="configs/experiments/feedback_10_regression.yaml"
+config="configs/experiments/feedback_10_weighted_regression.yaml"
 
 case "${1:-}" in
     --test)
         shift
         ;;
     --formal)
+        config="configs/experiments/feedback_10_weighted.yaml"
+        shift
+        ;;
+    --formal-stage10)
         config="configs/experiments/feedback_10_formal.yaml"
         shift
         ;;

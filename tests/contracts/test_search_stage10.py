@@ -1,8 +1,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
 from edgellm.analysis.energy import integrate_power
-from edgellm.analysis.recommend import PACKAGE_ENERGY, rank_trials
+from edgellm.analysis.recommend import PACKAGE_ENERGY, rank_trials, recommend, weighted_scores
 from edgellm.analysis.speculative_trace import draft_snapshots, window_summary
 from edgellm.core.planner import fingerprint
 from edgellm.core.schema import Candidate, CandidateProposal, ExperimentSpec, FeedbackSummary, ResearchGoal, TrialSummary
@@ -41,6 +43,46 @@ def test_quality_and_tpot_bands_take_priority_over_energy():
         "efficient", "fast", "outside", "low-quality",
     ]
     assert rank_trials([best_tpot, _trial("missing", 0.8, 7.05)], _goal())[0] == best_tpot
+
+
+def test_weighted_ranking_enforces_quality_gate_and_selects_highest_score():
+    goal = ResearchGoal.model_validate({
+        "objectives": [{"metric": "overall_pass_rate", "direction": "max"},
+                       {"metric": "tpot_ms", "direction": "min"}],
+        "constraints": [{"metric": "overall_pass_rate", "operator": ">=", "value": 0.70}],
+        "weighted_ranking": {},
+    })
+    signatures = {
+        "overall_pass_rate": ("ratio", "dataset", "quality", "fixture"),
+        "tpot_ms": ("ms/token", "request", "inference", "fixture"),
+        "ttft_ms": ("ms", "request", "inference", "fixture"),
+    }
+    entries = [
+        _trial("quality", 31 / 39, 17.29, 163.38),
+        _trial("tradeoff", 30 / 39, 11.69, 99.58),
+        _trial("below-gate", 0.699, 0.1, 1),
+    ]
+    trials = tuple(row.model_copy(update={"partition": "fixture", "metrics": {**row.metrics, "ttft_ms": 100},
+                                         "metric_signatures": {**row.metric_signatures, **signatures}})
+                   for row in entries)
+    assert rank_trials(trials, goal)[0].candidate_id == "below-gate"
+    winner = recommend(trials, goal, simulated=False)
+    assert winner.selected_candidate_id == "tradeoff"
+    assert winner.weighted_score == pytest.approx(75.143, abs=0.001)
+
+    missing = trials[0].model_copy(update={
+        "candidate_id": "missing", "metrics": {key: value for key, value in trials[0].metrics.items()
+                                               if key != PACKAGE_ENERGY},
+    })
+    scores = weighted_scores([trials[0], missing], goal.weighted_ranking)
+    assert scores["quality"] == scores["missing"]
+    faster_first_token = trials[0].model_copy(update={
+        "candidate_id": "fast-ttft", "metrics": {**trials[0].metrics, "ttft_ms": 50},
+    })
+    scores = weighted_scores([trials[0], faster_first_token], goal.weighted_ranking)
+    assert scores["fast-ttft"] - scores["quality"] == pytest.approx(0.5)
+    with pytest.raises(ValueError, match="pass_rate_weight"):
+        type(goal.weighted_ranking)(pass_rate_weight=0.65, tpot_weight=0.25, energy_weight=0.05)
 
 
 def test_ranked_prompt_preserves_full_and_reserves_three_overflow_groups():

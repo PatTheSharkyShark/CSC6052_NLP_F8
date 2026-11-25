@@ -101,18 +101,25 @@ source is the configured APU's amdgpu hwmon PPT sensor. [Linux amdgpu power sens
 
 Both formal policies run to their configured automatic stopping conditions.
 The paired run writes `comparison.md` and `comparison.json` under `results/`.
+New runs select the highest weighted score among candidates that meet the
+quality and TTFT constraints. The defaults give 70% to development pass rate,
+15% to TPOT, 5% to TTFT and 10% to package energy. Pass rate is already a
+fraction. TPOT, TTFT and energy use `clamp(1 - value / scale, 0, 1)`, with
+scales of 40 ms/token, 500 ms and 300 J/100 tokens. If energy is unavailable or incomparable across eligible
+candidates, the remaining weights are rescaled for the whole comparison.
 After both branches finish independent confirmation, the local Advisor writes
 `configuration_impact_report.md` with links to the measured single-axis pairs.
 The report evidence and Advisor requests and replies are kept in the same
 experiment directory.
 
 To measure a fresh regression, set a new `experiment_id` in
-`configs/experiments/feedback_10_regression.yaml`. The same ID resumes or
+`configs/experiments/feedback_10_weighted_regression.yaml`. The same ID resumes or
 replays the existing archive.
 
 Append `--probe-only` to check readiness, `--retry-failed` to retry failed run
 slots, or `--report-only` to regenerate the report from a completed archive.
-Use `--formal-09a`, `--test-09a` or `--phase1` to select an earlier protocol. Set
+Use `--formal-stage10 --report-only` to replay the previous Stage 10 run.
+`--formal-09a`, `--test-09a` and `--phase1` select earlier protocols. Set
 `F8_ROCM_VENV` if your ROCm tools use a different virtual environment.
 For a single branch, set `search.name` to `llm_guided_search` or
 `heuristic_local_search` in the selected YAML and run `.venv/bin/bench run`

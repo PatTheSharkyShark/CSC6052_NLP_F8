@@ -157,15 +157,19 @@ def _result(spec, directory, snapshot):
 
     def row(number, seen):
         candidates = tuple(trials[key] for key in seen)
-        winner = recommend(candidates, spec.goal, simulated=spec.simulated).selected_candidate_id
+        selection = recommend(candidates, spec.goal, simulated=spec.simulated)
+        winner = selection.selected_candidate_id
         best = trials[winner].metrics if winner else {}
         valid = sum(trial.status == "COMPLETED" and not trial.missing.get("profiles") for trial in candidates)
         result = {"round": number, "candidate_id": winner, "evaluated": valid,
                   "tps": best.get("decode_tps"), "pass_rate": best.get("overall_pass_rate")}
-        if spec.goal.tpot_tie_ms is not None:
+        if spec.goal.tpot_tie_ms is not None or spec.goal.weighted_ranking is not None:
             quality = trials[winner].quality if winner else {}
             result.update(tpot_ms=best.get("tpot_ms"), package_energy=best.get(PACKAGE_ENERGY),
                           passed_count=quality.get("passed_count"), eligible_count=quality.get("eligible_count"))
+        if spec.goal.weighted_ranking is not None:
+            result["weighted_score"] = selection.weighted_score
+            result["ttft_ms"] = best.get("ttft_ms")
         return result
 
     seen = set(start)
@@ -205,7 +209,8 @@ def _report(root, spec, snapshot):
     if _protocol_fingerprint(spec) != snapshot["configuration_sha256"]:
         raise ValueError("Comparison report configuration differs from shared Round 0")
     results = {name: _result(spec, root / name / spec.experiment_id, snapshot) for name in POLICIES}
-    quality_first = spec.goal.tpot_tie_ms is not None
+    weighted = spec.goal.weighted_ranking is not None
+    quality_first = spec.goal.tpot_tie_ms is not None or weighted
     title = "10" if quality_first else "09a"
     lines = [
         f"# {title} · LLM vs. Basic Feedback", "",
@@ -227,16 +232,22 @@ def _report(root, spec, snapshot):
     for label, key, fmt in metrics:
         values = [format(result[key], fmt) if result[key] is not None else "—" for result in results.values()]
         lines.append(f"| {label} | " + " | ".join(values) + " |")
+    if weighted:
+        points = [result["trajectory"][-1]["weighted_score"] for result in results.values()]
+        lines.append("| Weighted development score / 100 | "
+                     + " | ".join(f"{value:.3f}" if value is not None else "—" for value in points) + " |")
     ratios = []
     for result in results.values():
         numerator, denominator = result["accepted_anchors"], result["proposed_anchors"]
         ratios.append(f"{numerator}/{denominator} ({numerator / denominator:.1%})" if denominator else "—")
     lines.append("| Valid Proposal Rate | " + " | ".join(ratios) + " |")
     tail = " TPOT (ms/token) | Package energy (J/100 tokens) |" if quality_first else ""
+    if weighted:
+        tail += " TTFT (ms) | Weighted score / 100 |"
     speed_heading = "Selected TPS" if quality_first else "Best valid TPS"
     lines += ["", "## Search trajectory", "",
               f"| Policy | Round | Cumulative evaluated | {speed_heading} | Development pass rate |{tail}",
-              "|---|---:|---:|---:|---:|" + ("---:|---:|" if quality_first else "")]
+              "|---|---:|---:|---:|---:|" + ("---:|---:|" if quality_first else "") + ("---:|---:|" if weighted else "")]
     for name, result in results.items():
         for item in result["trajectory"]:
             speed = f"{item['tps']:.2f}" if item["tps"] is not None else "—"
@@ -245,8 +256,8 @@ def _report(root, spec, snapshot):
             if quality_first:
                 if item["passed_count"] is not None:
                     quality += f" ({item['passed_count']}/{item['eligible_count']})"
-                extended = " " + " | ".join(f"{item[key]:.3f}" if item[key] is not None else "—"
-                                           for key in ("tpot_ms", "package_energy")) + " |"
+                keys = ("tpot_ms", "package_energy", "ttft_ms", "weighted_score") if weighted else ("tpot_ms", "package_energy")
+                extended = " " + " | ".join(f"{item[key]:.3f}" if item[key] is not None else "—" for key in keys) + " |"
             lines.append(f"| {name} | {item['round']} | {item['evaluated']} | {speed} | {quality} |{extended}")
     if quality_first:
         first, second = ({row["evaluated"]: row for row in branch["trajectory"]} for branch in results.values())

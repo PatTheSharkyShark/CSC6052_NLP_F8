@@ -1,3 +1,4 @@
+from math import isclose
 from pathlib import Path
 from typing import Annotated, Literal
 
@@ -94,17 +95,39 @@ class MetricConstraint(Record):
         return observed <= self.value if self.operator == "<=" else observed >= self.value
 
 
+class WeightedRanking(Record):
+    pass_rate_weight: FiniteFloat = Field(default=0.7, ge=0.7, le=1)
+    tpot_weight: FiniteFloat = Field(default=0.15, gt=0, le=1)
+    ttft_weight: FiniteFloat = Field(default=0.05, ge=0, le=1)
+    energy_weight: FiniteFloat = Field(default=0.10, ge=0, le=1)
+    tpot_scale_ms: FiniteFloat = Field(default=40, gt=0)
+    ttft_scale_ms: FiniteFloat = Field(default=500, gt=0)
+    energy_scale_j_per_100_tokens: FiniteFloat = Field(default=300, gt=0)
+
+    @model_validator(mode="after")
+    def check_weights(self):
+        total = self.pass_rate_weight + self.tpot_weight + self.ttft_weight + self.energy_weight
+        if not isclose(total, 1.0, abs_tol=1e-9):
+            raise ValueError("Ranking weights must add up to 1")
+        return self
+
+
 class ResearchGoal(Record):
     objectives: tuple[Objective, ...] = Field(min_length=1)
     constraints: tuple[MetricConstraint, ...] = ()
     tpot_tie_ms: FiniteFloat | None = Field(default=None, ge=0, exclude_if=lambda value: value is None)
+    weighted_ranking: WeightedRanking | None = Field(default=None, exclude_if=lambda value: value is None)
 
     @model_validator(mode="after")
     def check_tpot_ranking(self):
-        if self.tpot_tie_ms is not None and [(item.metric, item.direction) for item in self.objectives] != [
+        if self.tpot_tie_ms is not None and self.weighted_ranking is not None:
+            raise ValueError("Weighted ranking and TPOT tie ranking are mutually exclusive")
+        if (self.tpot_tie_ms is not None or self.weighted_ranking is not None) and [
+            (item.metric, item.direction) for item in self.objectives
+        ] != [
             ("overall_pass_rate", "max"), ("tpot_ms", "min"),
         ]:
-            raise ValueError("TPOT tie ranking requires overall pass rate followed by TPOT")
+            raise ValueError("Ranking requires overall pass rate and TPOT objectives")
         return self
 
 
@@ -296,4 +319,5 @@ class Recommendation(Contract):
     evidence_run_ids: tuple[Identifier, ...] = ()
     confirmation_run_ids: tuple[Identifier, ...] = ()
     confirmation_metrics: dict[str, FiniteFloat] = Field(default_factory=dict)
+    weighted_score: FiniteFloat | None = Field(default=None, exclude_if=lambda value: value is None)
     goal: ResearchGoal

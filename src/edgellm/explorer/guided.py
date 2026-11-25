@@ -2,7 +2,7 @@ import subprocess
 from copy import deepcopy
 from time import monotonic
 
-from edgellm.analysis.recommend import PACKAGE_ENERGY, rank_feasible, rank_trials
+from edgellm.analysis.recommend import PACKAGE_ENERGY, rank_feasible, rank_trials, scoring_metrics, weighted_scores
 from edgellm.core.planner import fingerprint
 from edgellm.explorer.heuristic import DirectAnchorPolicy
 from edgellm.explorer.local_advisor import ParameterReply
@@ -37,23 +37,39 @@ class LLMGuidedSearch(DirectAnchorPolicy):
         recent = list(candidate_rounds)
         if self.settings.ranked_context:
             instruction += (
-                " Prefer improving development pass count first. Among equal pass counts minimize decode TPOT. "
-                "Within the configured TPOT tie band prefer lower comparable package joules per 100 output tokens. "
                 "Respect hard constraints. Prefer high-quality measured parents and use lower-quality evidence "
                 "to identify regressions. Treat missing package measurements as unknown. "
                 "Do not repeat any configuration already evaluated, including duplicate_results."
             )
             feasible = rank_feasible(history, goal)
-            comparable = [trial for trial in history if all(o.metric in trial.metrics for o in goal.objectives)]
+            scores = {}
+            if weights := goal.weighted_ranking:
+                instruction += (
+                    " Maximize the configured weighted score out of 100 among candidates that meet hard constraints. "
+                    "Pass rate is already a fraction. Normalize TPOT, TTFT and energy as clamp(1 - value / scale, 0, 1). "
+                    "Use energy only when comparable across the eligible cohort, otherwise rescale the remaining weights. "
+                    "Use the archived scores as evidence, and propose changes likely to raise the weighted score."
+                )
+                scores = weighted_scores(feasible, weights)
+                base_payload["ranking"] = {"mode": "weighted", **weights.model_dump(mode="json")}
+            else:
+                instruction += (
+                    " Prefer improving development pass count first. Among equal pass counts minimize decode TPOT. "
+                    "Within the configured TPOT tie band prefer lower comparable package joules per 100 output tokens."
+                )
+                base_payload["ranking"] = {"best_first": goal.tpot_tie_ms is not None,
+                                           "energy_tiebreak": PACKAGE_ENERGY}
+            required = scoring_metrics(goal)
+            comparable = [trial for trial in history if all(metric in trial.metrics for metric in required)]
             ordered = feasible + [trial for trial in rank_trials(comparable, goal) if trial not in feasible]
             ranked = [trial.candidate_id for trial in ordered]
-            base_payload["ranking"] = {"best_first": goal.tpot_tie_ms is not None,
-                                       "energy_tiebreak": PACKAGE_ENERGY}
             for detail in base_payload["measured_candidates"]:
                 trial = by_id[detail["candidate_id"]]
                 detail["quality"] = trial.quality
                 detail["metrics"] = trial.metrics
                 detail["diagnostics"] = trial.diagnostics
+                if goal.weighted_ranking is not None:
+                    detail["weighted_score"] = scores.get(trial.candidate_id)
         proposals, events, errors, requests = [], [], [], []
         used, duplicates = set(), {}
 

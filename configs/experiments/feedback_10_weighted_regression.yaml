@@ -1,0 +1,5 @@
+schema_version: "1.0"
+include: [feedback_10_weighted.yaml, feedback_10_regression.yaml]
+experiment_id: amd_feedback_10_weighted_regression_v1
+goal:
+  tpot_tie_ms: null
