@@ -1,6 +1,7 @@
 import time
 from contextlib import ExitStack
 from datetime import datetime, timezone
+from itertools import cycle
 from uuid import uuid4
 
 from edgellm.collectors.base import CollectorAdapter
@@ -21,7 +22,10 @@ def execute_run(
     simulated: bool,
     advisor_active: bool | None = None,
     start_conditions: dict | None = None,
+    request_duration_s: int | None = None,
 ) -> RunManifest:
+    if request_duration_s is not None and (request_duration_s <= 0 or spec.contributes_to_comparison):
+        raise ValueError("A sustained run requires positive duration and a diagnostic profile")
     run_id = f"r-{uuid4().hex}"
     started = datetime.now(timezone.utc).isoformat()
     hardware = hardware_info()
@@ -87,7 +91,20 @@ def execute_run(
                     collection.callback(stop_collector, collector)
                     collector.start()
 
-                for sample in requests:
+                deadline = None
+                scheduled = requests
+                if request_duration_s is not None:
+                    window_start = time.monotonic_ns()
+                    deadline = window_start + request_duration_s * 1_000_000_000
+                    emit("SUSTAINED_START", "runner", {"start_ns": window_start, "deadline_ns": deadline})
+                    scheduled = cycle(requests)
+                for ordinal, sample in enumerate(scheduled):
+                    if deadline is not None:
+                        if time.monotonic_ns() >= deadline:
+                            break
+                        sample_id = f"{sample.sample_id}.repeat-{ordinal}"
+                        emit("SUSTAINED_SAMPLE", "runner", {"sample_id": sample.sample_id})
+                        sample = sample.model_copy(update={"sample_id": sample_id})
                     sample_id = sample.sample_id
                     emit("REQUEST_START", "runner", {})
                     output = runtime.infer(sample, emit)
@@ -97,6 +114,9 @@ def execute_run(
                     raw.append("outputs.jsonl", output.model_dump(mode="json"))
                     for collector in prepared:
                         collector.observe(output)
+                if deadline is not None:
+                    sample_id = None
+                    emit("SUSTAINED_END", "runner", {})
         for collector in prepared:
             validate = getattr(collector, "validate_artifacts", None)
             if validate is not None:

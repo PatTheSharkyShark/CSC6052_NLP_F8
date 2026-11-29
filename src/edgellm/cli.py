@@ -66,6 +66,18 @@ def main(argv: list[str] | None = None) -> int:
     comparison_cmd.add_argument("--report-only", action="store_true")
     plan_cmd = commands.add_parser("plan", help="Expand and check an experiment matrix")
     plan_cmd.add_argument("config", type=Path)
+    observatory = commands.add_parser("observatory", help="Export a read-only offline dashboard from an existing archive")
+    observatory.add_argument("archive", type=Path)
+    observatory.add_argument("--output", type=Path)
+    observatory.add_argument("--run", help="Export one bounded timeline window from this run")
+    observatory.add_argument("--branch", choices=(*POLICIES, "archive"))
+    observatory.add_argument("--request", help="Select an archived request by sample ID")
+    observatory.add_argument("--start-ms", type=float, default=0)
+    observatory.add_argument("--duration-ms", type=float, default=30)
+    sustained_cmd = commands.add_parser("sustained", help="Prepare an independent sustained assessment from an archived winner")
+    sustained_cmd.add_argument("archive", type=Path)
+    sustained_cmd.add_argument("--branch", choices=POLICIES, required=True)
+    sustained_cmd.add_argument("--execute", action="store_true", help="Run the 10-minute assessment; default prints the archived-input plan")
     datasets_cmd = commands.add_parser("datasets", help="Validate pinned evaluation data")
     dataset_commands = datasets_cmd.add_subparsers(dest="dataset_command", required=True)
     verify_cmd = dataset_commands.add_parser("verify")
@@ -79,6 +91,19 @@ def main(argv: list[str] | None = None) -> int:
 
     args = parser.parse_args(argv)
     try:
+        if args.command == "sustained":
+            from edgellm.sustained import sustained
+
+            print(json.dumps(sustained(args.archive, args.branch, execute=args.execute), indent=2))
+            return 0
+        if args.command == "observatory":
+            from edgellm.dashboard.export import export_dashboard, export_window
+            path = export_window(args.archive, args.output, args.run, args.branch, start_ms=args.start_ms,
+                                 duration_ms=args.duration_ms, request=args.request) if args.run else (
+                export_dashboard(args.archive, args.output)
+            )
+            print(path)
+            return 0
         if args.command in {"compare", "recommend", "feedback"}:
             _report(args)
             return 0

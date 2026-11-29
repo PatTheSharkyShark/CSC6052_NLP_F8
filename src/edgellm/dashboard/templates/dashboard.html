@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>Experiment Observatory</title>
+<style>__STYLE__</style>
+</head>
+<body>
+<header class="mast"><div class="brand"><span class="mark" aria-hidden="true"></span><div><strong>Experiment Observatory</strong><span id="archive-title"></span></div></div><div class="mast-actions"><label>Archive <select id="cohort"></select></label><label>Policy <select id="branch"></select></label><button id="inspector-toggle" aria-controls="inspector">Inspector</button></div></header>
+<div class="layout">
+<aside class="rail"><nav id="navigation" aria-label="Workspaces"></nav><div class="scope" id="scope"></div></aside>
+<main id="workspace" tabindex="-1"></main>
+<aside id="inspector-shell" aria-label="Evidence inspector"><div id="inspector-resize" role="separator" aria-label="Inspector width" aria-orientation="vertical" tabindex="0"></div><button id="inspector-close" aria-label="Close Inspector">Close</button><div id="inspector"></div></aside>
+</div>
+<script id="archive-data" type="application/json">__DATA__</script>
+<script>__SCRIPT__</script>
+</body>
+</html>

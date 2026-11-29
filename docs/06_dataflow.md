@@ -280,6 +280,32 @@ flowchart LR
 
 ## 7. Persistence, filenames, and re-analysis
 
+`bench observatory ARCHIVE` reads the saved configuration, candidates, runs,
+advisor rounds, and reports. It emits `observatory/dashboard.html` with JSON
+projections for the matrix, summary, round graph, and evidence registry. The
+registry groups archived collector receipts by policy, profile, availability,
+and reason, with a run ID and a raw receipt link for each entry.
+The configuration impact export links each matched pair to both configurations,
+the clean and diagnostic runs, and the original Advisor report when present.
+Scoped timeline exports point back to the archived request and original trace
+rows. Resource views distinguish whole trace captures, archived requests, and
+selected windows. Clock-aligned CPU samples are point observations. HIP and GPU
+interval intersections use merged spans within the same capture. The formal
+archive has no mapping between the profiler's boot-time clock and the
+monotonic request clock. The dashboard shows those traces in separate panels
+and omits request-normalized profiler intervals for that archive.
+[Pinned ROCprofiler clock implementation](https://github.com/ROCm/rocm-systems/blob/6b0e43f341195e203754e08f850e437ff2fc09f9/projects/rocprofiler-sdk/source/lib/common/utility.hpp#L83-L95)
+Search inputs come from development F0. Held-out evidence stays under
+final confirmation. See [11b Trace Matrix](11b_trace_matrix.md) and
+[11c Round Transition Graph](11c_round_transition_graph.md).
+
+The separate `bench sustained` profile uses the archived confirmed candidate
+and speed workload with a 600-second request loop. Runs are persisted under
+`sustained/<policy>/runs/` and read by the observatory. Responses contribute
+actual output tokens to the minute in which the request completed. A request
+that finishes after the deadline stays in the raw record, outside the 10-minute
+summary.
+
 ```text
 results/<experiment_id>/
 ├── experiment.yaml                     # G0/G1 locked experiment definition

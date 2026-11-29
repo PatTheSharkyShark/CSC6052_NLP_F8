@@ -125,6 +125,28 @@ For a single branch, set `search.name` to `llm_guided_search` or
 `heuristic_local_search` in the selected YAML and run `.venv/bin/bench run`
 with that file.
 
+## Browse saved experiments offline
+
+Export a saved comparison and open its dashboard in a browser.
+
+```bash
+.venv/bin/bench observatory results/amd_feedback_10_weighted_v1
+xdg-open results/amd_feedback_10_weighted_v1/observatory/dashboard.html
+```
+
+The dashboard shows the configuration map, both feedback trajectories, raw
+proposal attempts, request traces, and paired configuration evidence. It reads
+the existing archive without launching benchmarks, profilers, or an advisor.
+Keep the export with its archive to use links to original artifacts. Use
+`bench observatory --help` to export a specific run or time window.
+See [the observatory plan](docs/11_observatory_plan.md) for evidence scope.
+
+Prepare the independent 10-minute stability assessment from a validated
+winner with `bench sustained ARCHIVE --branch llm_guided_search`. The
+default invocation prints the pinned workload, candidate, and output path.
+The assessment is executed only with `--execute`. Completed reports are read
+by the observatory and excluded from search ranking.
+
 ## Architecture schematic
 
 ![End-to-end framework architecture](docs/architecture.svg)

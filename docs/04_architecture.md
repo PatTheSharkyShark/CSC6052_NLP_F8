@@ -95,6 +95,12 @@ that accepts the registry. Experiment YAML selects registrations by name.
 
 ## E. Input and output conventions
 
+`edgellm.dashboard` projects completed or partially saved archives into a
+self-contained offline dashboard. It reads the pinned configuration, run
+artifacts, proposal receipts, and recommendation records. The export is a
+read-only branch from the evidence store and archive, outside the scheduler.
+See [11 Observatory](11_observatory_plan.md).
+
 ```text
 INPUT
   ExperimentSpec YAML

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render the GitHub README's editable framework schematic (SVG).
 
-Usage: python scripts/render_schematic.py
+Usage: python docs/render_schematic.py
 Requires Python standard library only.
 """
 from pathlib import Path
@@ -9,7 +9,7 @@ from html import escape
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'docs' / 'architecture.svg'
-W, H = 1720, 1210
+W, H = 1720, 1305
 
 colors = {
     'ink': '#172B43', 'muted': '#536880', 'border': '#D5E0E9',
@@ -43,7 +43,7 @@ svg = [
        .footer { font-size: 13px; fill: #65788F; }
       ]]></style>
     </defs>''',
-    '<rect width="1720" height="1210" fill="#FFFFFF"/>',
+    f'<rect width="{W}" height="{H}" fill="#FFFFFF"/>',
     '<rect width="1720" height="9" fill="#286AB0"/>'
 ]
 
@@ -217,8 +217,11 @@ card(1186,1034,448,83,'Re-benchmark the patched variant',[
 path('M534 1075 H635','#9B82AC',2,marker='arrowViolet')
 path('M1084 1075 H1185','#9B82AC',2,marker='arrowViolet')
 
-text(68,1171,'Reuse existing inference engines and profilers. The framework owns experiments, evidence, comparisons, feedback, and recommendations.','footer')
-text(1652,1171,'Planned design, not an implementation claim','footer',anchor='end')
+rect(68,1156,1584,76,'#EEF9F4','#A6D7C5',15,1.5)
+text(92,1187,'READ-ONLY EXPERIMENT OBSERVATORY','smallcaps',colors['teal'])
+text(92,1212,'Saved configuration archive and traces → offline dashboard with matrix, rounds and evidence','contractLine')
+text(68,1265,'Reuse existing inference engines and profilers. The framework owns experiments, evidence, comparisons, feedback, and recommendations.','footer')
+text(1652,1265,'Planned design, not an implementation claim','footer',anchor='end')
 
 svg.append('</svg>')
 OUTPUT.parent.mkdir(parents=True, exist_ok=True)
