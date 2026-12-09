@@ -121,24 +121,43 @@ function recordedText(value) {
 }
 
 function advisorReply(decision,attempt=null,showProposals=true) {
-  const responses=(decision?.requests||[]).flatMap((request,i)=>request.reply&&
-    (attempt===null||attempt===i)?[[i,request.reply]]:[]);
+  const responses=(decision?.requests||[]).flatMap((request,i)=>(request.reply||request.completions?.length)&&
+    (attempt===null||attempt===i)?[[i,request.reply,request.completions]]:[]);
   if(!responses.length)return element("p","No matching LLM reply was archived.","decision-note");
   const section=pane("Archived LLM response");
-  for(const [number,reply] of responses) {
+  for(const [number,reply,completions] of responses) {
     const body=element("div");
     body.append(element("h3",`Attempt ${number+1}`));
-    for(const [label,key] of [["Observations","observations"],["Conclusion","conclusions"],["Conclusion","conclusion"],["Expected improvements","expected_improvements"]]){
+    const observed=decision.requests[number];
+    if(observed.advisor_launch?.exited && observed.advisor_model?.model_id) {
+      body.append(element("p",observed.advisor_model.model_id,"decision-note"));
+    }
+    if(!reply) {
+      body.append(element("p","No complete response accepted.","decision-note"),
+        details(`Raw generations · attempt ${number+1}`,completions));
+      section.append(body);
+      continue;
+    }
+    if(reply.proposals?.some(item=>item.evidence_refs))
+      body.append(element("p","Model interpretation. Evidence reference status applies to the cited values only.","decision-note"));
+    for(const [label,key] of [["Observations","observations"],["Bottleneck hypotheses","bottleneck_hypotheses"],["Conclusions","conclusions"],["Conclusion","conclusion"],["Uncertainties","uncertainties"],["Expected improvements","expected_improvements"]]){
       const text=recordedText(reply[key]);
       if(text)body.append(element("strong",label),element("p",text,"decision-quote"));
     }
     for(const [index,proposal] of (showProposals?reply.proposals||[]:[]).entries()) {
       body.append(element("p",`Proposal ${index+1} · ${recordedText(proposal.changes)}`,"decision-note"));
       if(proposal.rationale)body.append(element("p",proposal.rationale,"decision-quote"));
-      const expected=recordedText(proposal.expected_improvements??proposal.expected_improvement);
+      const expected=recordedText(proposal.expected_impact??proposal.expected_improvements??proposal.expected_improvement);
       if(expected)body.append(element("p","Expected improvement · "+expected,"decision-note"));
+      if(proposal.validation_focus)body.append(element("p","Validation focus · "+proposal.validation_focus,"decision-note"));
+      const event=decision?.proposal_events?.find(item=>item.request_attempt===number&&
+        item.parent===proposal.parent&&item.rationale===proposal.rationale);
+      if(event?.resolved_evidence?.length)body.append(table(["Resolved evidence","Measured value","Unit","Scope"],
+        event.resolved_evidence.map(ref=>[ref.evidence_id,ref.value,ref.unit,ref.scope])));
+      else if(proposal.evidence_refs?.length)body.append(table(["Evidence reference","Value","Unit"],
+        proposal.evidence_refs.map(ref=>[ref.evidence_id,ref.value,ref.unit])));
     }
-    body.append(details(`Original archived response · attempt ${number+1}`,reply));
+    body.append(details(`Original archived response · attempt ${number+1}`,completions??reply));
     section.append(body);
   }
   return section;
@@ -162,7 +181,7 @@ function proposalInspector(node,branch,headingText="Proposal") {
   const measured=event.accepted||event.reason==="already_measured"?id:null;
   const [before,after]=scoresForPair(branch,parent,measured);
   const llm=event.source==="llm_guided_search";
-  const expected=recordedText(proposal?.expected_improvements??proposal?.expected_improvement??
+  const expected=recordedText(proposal?.expected_impact??proposal?.expected_improvements??proposal?.expected_improvement??
     event.expected_improvements??reply?.expected_improvements);
   const reason=event.rationale||
     (event.source==="heuristic_neighbor"?"The archived policy selected an eligible one-parameter neighbor of a ranked parent.":
@@ -175,6 +194,11 @@ function proposalInspector(node,branch,headingText="Proposal") {
     ...(reason?[element("strong",llm?"Archived rationale":"Selection rule"),element("p",reason,"decision-quote")]:[]),
     ...(expected?[element("p","Archived expectation · "+expected,"decision-note")]:
       [element("p",llm?"No numerical improvement target was archived.":"No predicted improvement was recorded by the heuristic.","decision-note")]),
+    ...(proposal?.validation_focus?[element("p","Validation focus · "+proposal.validation_focus,"decision-note")]:[]),
+    ...(event.resolved_evidence?.length?[table(["Resolved evidence","Measured value","Unit","Scope"],
+      event.resolved_evidence.map(ref=>[ref.evidence_id,ref.value,ref.unit,ref.scope]))]:
+      proposal?.evidence_refs?.length?[table(["Evidence reference","Value","Unit"],proposal.evidence_refs.map(ref=>
+      [ref.evidence_id,ref.value,ref.unit]))]:[]),
     ...(event.reason==="already_measured"?[element("p","The result shown is the existing archived measurement.","decision-note")]:[]),
     ...(event.accepted&&measured?[button("Open candidate",()=>{
       state.expanded.add(`${branch}:${node.round}`);highlightCandidate(measured,branch);
@@ -207,6 +231,30 @@ function candidateDecision(node,branch) {
     compactMetrics(branch,parent,id,"Parent","Actual",before,after),scoreDetail(after,"Result score & weights",before)];
 }
 
+function submittedResourceEvidence(decision, branch) {
+  const runs=D.branches[branch].runs;
+  const entries=new Map();
+  for(const attempt of decision?.requests||[]){
+    if(!attempt.submitted_prompt_sha256||!attempt.reply)continue;
+    for(const item of attempt.feedback?.measured_candidates||[]){
+      const evidence=item.verified_resources;
+      if(evidence)entries.set(evidence.run_id,evidence);
+    }
+  }
+  if(!entries.size)return null;
+  return pane("Diagnostics submitted to the Advisor",
+    table(["Diagnostic run","GPU capture","CPU counters","Process memory"],[...entries.values()].map(e=>[
+      runs[e.run_id]?button(short(e.run_id),()=>openRun(runs[e.run_id],branch,"Resources")):short(e.run_id),
+      e.kernel_captures?.length?"Capture-local":"Unavailable",
+      e.cpu?.some(block=>block.interval_summary?.ipc!=null||block.counters.some(counter=>counter.value!=null))?"Process scope":"Unavailable",
+      e.memory?.some(row=>Object.keys(row.metrics).length)?"Post-request snapshot":"Unavailable"
+    ])),
+    ...[...entries.values()].flatMap(e=>(e.cpu||[]).filter(row=>row.interval_summary).map(({interval_summary:row})=>
+      element("p",`Attached CPU · IPC ${display(row.ipc)} · delivered cores ${display(row.delivered_core_equivalents)} · ${row.matched_pmu_intervals} matched bins`,"decision-note"))),
+    ...[...entries.values()].flatMap(e=>(e.kernel_captures||[]).filter(row=>row.duration_us).map(row=>
+      element("p",`${row.device} · ${row.count} dispatches · p99 ${display(row.duration_us.p99)} µs · phase attribution unavailable`,"decision-note"))));
+}
+
 function roundDecision(node,branch) {
   const arm=D.branches[branch],row=arm.rounds[node.round];
   if(!row)return [element("p","Round decision unavailable.","decision-note")];
@@ -214,6 +262,7 @@ function roundDecision(node,branch) {
   const prior=arm.rounds[previous]?.incumbent,incumbent=row.incumbent;
   const before=decisionScore(branch,prior,"round",previous),after=decisionScore(branch,incumbent,"round",node.round);
   const decision=row.decision;
+  const submittedSummary=decision?.requests?.find(request=>request.feedback?.decision_summary)?.feedback.decision_summary;
   const events=decision?.proposal_events||[];
   const origin=branch==="llm_guided_search"?"LLM feedback":branch==="heuristic_local_search"?"Basic feedback":"Archived feedback";
   return [pane(`${policy(branch)} · Round ${node.round}`,element("p",origin,"decision-origin"),
@@ -222,11 +271,16 @@ function roundDecision(node,branch) {
     decisionLinks(branch,incumbent,row.source)),
     compactMetrics(branch,prior,incumbent,`R${previous} best`,`R${node.round} best`,before,after),
     scoreDetail(after,"Incumbent score & weights",before),
+    ...(submittedSummary?[pane("Analyzer ranking",
+      element("p",`${submittedSummary.feasible_count} feasible of ${submittedSummary.completed_count} completed · pre-decision history`,"decision-note"),
+      table(["Rank","Measured candidate","Weighted score","Quality"],
+        submittedSummary.ranking.map(item=>[item.rank,item.parent||short(item.candidate_id),display(item.weighted_score),
+          item.eligible_count==null?"Unavailable":`${item.passed_count}/${item.eligible_count}`])))]:[]),
     ...(events.length?[pane("Proposal decisions",scroll(table(["Decision","State","Open"],events.map((event,index)=>[
       decisionOrigin(event),event.accepted?"Accepted":decisionReason(event)||"Rejected",
       button(short(event.candidate_id),()=>graphNodeJump(`proposal:${branch}:${node.round}:${index}`))
     ])),"Archived proposal decisions"))]:[]),
-    ...(branch==="llm_guided_search"&&decision?[advisorReply(decision)]:[]),
+    ...(branch==="llm_guided_search"&&decision?[submittedResourceEvidence(decision,branch),advisorReply(decision)]:[]),
     ...(branch==="heuristic_local_search"&&events.length?[pane("How Basic selected",
       element("p","Recorded neighbor proposals vary a parameter of a ranked parent. Restart proposals are identified separately.","decision-note"))]:[])];
 }

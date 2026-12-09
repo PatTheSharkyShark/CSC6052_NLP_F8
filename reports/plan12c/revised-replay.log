@@ -1,0 +1,3 @@
+early guide-revised [{'candidate_id': 'c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958', 'valid_new': True, 'reason': None}, {'candidate_id': 'c-49b1f551869fde48e0b00ed30528dbb41ae1a489329eacbccb358b30436b67f7', 'valid_new': True, 'reason': None}]
+long guide-revised [{'candidate_id': 'c-627b30b015b9982f107110f6f89373497ec2ac69aacfc74fb57ee41ad3e8119f', 'valid_new': True, 'reason': None}, {'candidate_id': 'c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d', 'valid_new': True, 'reason': None}]
+retry guide-revised [{'candidate_id': 'c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958', 'valid_new': False, 'reason': 'already_measured_or_proposed'}]

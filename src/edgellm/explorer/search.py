@@ -4,6 +4,7 @@ from pathlib import Path
 
 from pydantic import Field
 
+from edgellm.analysis.feedback_evidence import exposed_summary
 from edgellm.core.schema import Candidate, CandidateProposal, FeedbackSummary, Record, ResearchGoal
 from edgellm.explorer.grid import GridSearch
 from edgellm.explorer.local_advisor import AdvisorSettings, LocalAdvisor
@@ -52,7 +53,12 @@ def fit_advisor_prompt(instruction, payload, count_tokens, input_limit, budget):
 
 
 def fit_ranked_prompt(instruction, payload, count_tokens, input_limit, budget, *, ranked, recent):
+    summary = payload.get("decision_summary")
+
     def render():
+        if summary is not None:
+            payload["decision_summary"] = exposed_summary(
+                summary, {row["candidate_id"] for row in payload["measured_candidates"]})
         prompt = instruction + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         return prompt, count_tokens(prompt)
 
@@ -64,6 +70,8 @@ def fit_ranked_prompt(instruction, payload, count_tokens, input_limit, budget, *
     history = payload["test_history"]
     rows = dict(zip(recent, history["rows"], strict=True))
     details = {item["candidate_id"]: item for item in payload["measured_candidates"]}
+    pairs = payload.get("pair_evidence")
+    single_axis_changes = payload.get("measured_single_axis_changes") if pairs is not None else None
     seen = set()
     chosen = {}
 
@@ -74,13 +82,25 @@ def fit_ranked_prompt(instruction, payload, count_tokens, input_limit, budget, *
                        row_candidate_ids=kept_order, total_rows=len(rows))
         payload["measured_candidates"] = [details[candidate_id] for candidate_id in kept_order
                                           if candidate_id in details]
+        if pairs is not None:
+            payload["pair_evidence"] = [pair for pair in pairs if all(cid in kept for cid in pair["candidate_ids"])]
+        if single_axis_changes is not None:
+            payload["measured_single_axis_changes"] = {
+                details[cid]["parent"]: single_axis_changes[details[cid]["parent"]]
+                for cid in kept_order if cid in details and details[cid]["parent"] in single_axis_changes
+            }
         return render()
 
     _, fixed_tokens = select(())
     if fixed_tokens > input_limit:
         raise ValueError(f"Advisor fixed prompt needs {fixed_tokens} tokens, {input_limit} available")
-    free = input_limit - fixed_tokens
     current = fixed_tokens
+    if summary and ranked:
+        _, leader_tokens = select(ranked[:1])
+        if leader_tokens <= input_limit:
+            seen.add(ranked[0])
+            current = leader_tokens
+    free = input_limit - current
     for name, order, divisor in (("best", ranked, 3), ("recent", reversed(recent), 3),
                                  ("worst", reversed(ranked), 6)):
         options = [candidate_id for candidate_id in order if candidate_id not in seen]

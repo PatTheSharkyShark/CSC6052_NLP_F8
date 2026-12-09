@@ -1,0 +1,61 @@
+{
+  "archive": "results/amd_feedback_12b_verified_v2/llm_guided_search/amd_feedback_12b_verified_v2/advisor_rounds/01.json",
+  "original_prompt_sha256": "2d443a0e99516cbea4dd84722f313a7ddf556dc16930c3991770c67321e341be",
+  "exact_f0_sha256": "a224326bb0e5d2077b90a8abb2a12c2d1288f81dd59d3ad706f95a11b7e827a5",
+  "replay_instruction": "Generate new configurations by changing parameters on a measured parent. Reply with proposals, each with parent (the short parent tag), changes (JSON object), and rationale. Use only keys and exact scalar values from allowed_axes. Use the measured TPS, pass rates and trace summaries to propose improvements. Do not change fixed settings. Provide up to max_proposals different configurations. Include only changed parameters.Respect hard constraints. Prefer high-quality measured parents and use lower-quality evidence to identify regressions. Treat missing package measurements as unknown. Do not repeat any configuration already evaluated, including duplicate_results. Maximize the configured weighted score out of 100 among candidates that meet hard constraints. Pass rate is already a fraction. Normalize TPOT, TTFT and energy as clamp(1 - value / scale, 0, 1). Use energy only when comparable across the eligible cohort, otherwise rescale the remaining weights. Use the archived scores as evidence, and propose changes likely to raise the weighted score. Never repeat a change in measured_single_axis_changes for the selected parent. Use verified_resources when available. When a measured resource signal informs a change, start the rationale with its metric and value, then explain the change and its trade-offs. Kernel durations are capture-local; do not infer request phase timing. CPU counters and RSS/PSS have distinct process scopes. Unknown values are not zeros. Report observations, bottleneck_hypotheses, conclusions, and uncertainties as lists of short, complete statements. Distinguish measurements from hypotheses. Cite the parent tag and actual metric names, values and units. For each proposal give a complete rationale, expected_impact and validation_focus. In each rationale quote one or two values from that same parent's metrics object by exact metric name. Check the parent tag and values against the same measured_candidates row before writing. State the current parameter value and the new value. A proposal must change the current value. Claim a measured improvement only if you name both measured candidates and give both values. If a comparison is missing or values are equal, describe the potential change only as a hypothesis. State what would disprove the expectation and avoid attributing capture-local metrics to request stages.",
+  "completions": [
+    {
+      "raw_response": "{\n  \"observations\": [\n    \"Parent-1 has a high pass rate (0.5) but a relatively high tpot_ms (8.35) and low kernel activity (85% peak GPU utilization).\",\n    \"Parent-1 has a low package_j_per_100_tokens (66.22), suggesting energy efficiency, but this may not be comparable across all candidates due to different token generation patterns.\"\n  ],\n  \"bottleneck_hypotheses\": [\n    \"The high tpot_ms may be due to inefficient kernel execution or memory management.\",\n    \"The low kernel activity may indicate underutilization of GPU resources.\"\n  ],\n  \"conclusions\": [\n    \"Parent-1 is a high-quality candidate with good pass rates but could benefit from optimization in kernel execution and energy efficiency.\"\n  ],\n  \"uncertainties\": [\n    \"The energy metric for parent-1 may not be directly comparable to other candidates due to differences in token generation patterns.\"\n  ],\n  \"proposals\": [\n    {\n      \"parent\": \"parent-1\",\n      \"changes\": {\n        \"gpu_layers\": 12\n      },\n      \"rationale\": \"The parent-1 has a 'gpu_layers' value of 'all' which may be causing underutilization of GPU resources. Reducing 'gpu_layers' to 12 could improve kernel activity and reduce tpot_ms. This change is based on the 'gpu_activity_peak_pct' metric of 85.0, which suggests that the GPU is not fully utilized. By reducing the number of layers, we may improve kernel execution efficiency and reduce the time per token (tpot_ms).\",\n      \"expected_impact\": \"Improved kernel activity and reduced tpot_ms, potentially increasing the weighted score.\",\n      \"validation_focus\": \"Monitor tpot_ms and kernel activity after the change.\"\n    },\n    {\n      \"parent\": \"parent-1\",\n      \"changes\": {\n        \"kv_cache_precision\": \"q8_0\"\n      },\n      \"rationale\": \"The parent-1 uses 'kv_cache_precision' of 'f16', which may be causing higher memory usage and potentially lower kernel efficiency. Changing to 'q8_0' could reduce memory pressure and improve kernel execution. This change is informed by the 'explicit_memory_copy_bytes' metric of 1569708032, which suggests that memory copy operations are significant. Reducing the precision may reduce memory usage and improve performance.\",\n      \"expected_impact\": \"Reduced memory pressure and potential improvement in kernel execution and tpot_ms.\",\n      \"validation_focus\": \"Monitor memory usage and tpot_ms after the change.\"\n    }\n  ]\n}",
+      "usage": {
+        "completion_tokens": 560,
+        "prompt_tokens": 13164,
+        "total_tokens": 13724,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "stop_reason": null,
+      "input_tokens": 13164,
+      "context_tokens": 65536,
+      "max_output_tokens": 4096,
+      "submitted_prompt_sha256": "d29167459649e6969dc4b807cfd78dd57f3bbdbc0514a9757bf702378ee571dc",
+      "parsed_response": {
+        "observations": [
+          "Parent-1 has a high pass rate (0.5) but a relatively high tpot_ms (8.35) and low kernel activity (85% peak GPU utilization).",
+          "Parent-1 has a low package_j_per_100_tokens (66.22), suggesting energy efficiency, but this may not be comparable across all candidates due to different token generation patterns."
+        ],
+        "bottleneck_hypotheses": [
+          "The high tpot_ms may be due to inefficient kernel execution or memory management.",
+          "The low kernel activity may indicate underutilization of GPU resources."
+        ],
+        "conclusions": [
+          "Parent-1 is a high-quality candidate with good pass rates but could benefit from optimization in kernel execution and energy efficiency."
+        ],
+        "uncertainties": [
+          "The energy metric for parent-1 may not be directly comparable to other candidates due to differences in token generation patterns."
+        ],
+        "proposals": [
+          {
+            "parent": "parent-1",
+            "changes": {
+              "gpu_layers": 12
+            },
+            "rationale": "The parent-1 has a 'gpu_layers' value of 'all' which may be causing underutilization of GPU resources. Reducing 'gpu_layers' to 12 could improve kernel activity and reduce tpot_ms. This change is based on the 'gpu_activity_peak_pct' metric of 85.0, which suggests that the GPU is not fully utilized. By reducing the number of layers, we may improve kernel execution efficiency and reduce the time per token (tpot_ms).",
+            "expected_impact": "Improved kernel activity and reduced tpot_ms, potentially increasing the weighted score.",
+            "validation_focus": "Monitor tpot_ms and kernel activity after the change."
+          },
+          {
+            "parent": "parent-1",
+            "changes": {
+              "kv_cache_precision": "q8_0"
+            },
+            "rationale": "The parent-1 uses 'kv_cache_precision' of 'f16', which may be causing higher memory usage and potentially lower kernel efficiency. Changing to 'q8_0' could reduce memory pressure and improve kernel execution. This change is informed by the 'explicit_memory_copy_bytes' metric of 1569708032, which suggests that memory copy operations are significant. Reducing the precision may reduce memory usage and improve performance.",
+            "expected_impact": "Reduced memory pressure and potential improvement in kernel execution and tpot_ms.",
+            "validation_focus": "Monitor memory usage and tpot_ms after the change."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,9 @@
+llm_guided_search {'decoding': 'ngram_simple'} fresh hardware ['r-92f10469efb347189361c17b03549ed4']
+deterministic incumbent and 6 feasible ranks reconciled
+deterministic incumbent and 6 feasible ranks reconciled
+resolved parent-4/tpot_ms 11.068733 ms/token clean_profile
+resolved parent-4/overall_pass_rate 0.5 fraction clean_profile
+deterministic incumbent and 6 feasible ranks reconciled
+heuristic_local_search {'quantization': 'Q8_0'} fresh hardware ['r-d51da45b92c8471e908ceb4418abfa87']
+heuristic_local_search {'quantization': 'IQ2_XS'} fresh hardware ['r-fd635984eb7f4c1dac5dad85b6963c70']
+both bounded arms, round-zero file hashes, actual v2 receipt and independent confirmations verified

@@ -1,0 +1,64 @@
+{
+  "archive": "results/amd_feedback_12b_verified_v2/llm_guided_search/amd_feedback_12b_verified_v2/advisor_rounds/01.json",
+  "original_prompt_sha256": "2d443a0e99516cbea4dd84722f313a7ddf556dc16930c3991770c67321e341be",
+  "exact_f0_sha256": "a224326bb0e5d2077b90a8abb2a12c2d1288f81dd59d3ad706f95a11b7e827a5",
+  "replay_instruction": "Generate new configurations by changing parameters on a measured parent. Reply with proposals, each with parent (the short parent tag), changes (JSON object), and rationale. Use only keys and exact scalar values from allowed_axes. Use the measured TPS, pass rates and trace summaries to propose improvements. Do not change fixed settings. Provide up to max_proposals different configurations. Include only changed parameters.Respect hard constraints. Prefer high-quality measured parents and use lower-quality evidence to identify regressions. Treat missing package measurements as unknown. Do not repeat any configuration already evaluated, including duplicate_results. Maximize the configured weighted score out of 100 among candidates that meet hard constraints. Pass rate is already a fraction. Normalize TPOT, TTFT and energy as clamp(1 - value / scale, 0, 1). Use energy only when comparable across the eligible cohort, otherwise rescale the remaining weights. Use the archived scores as evidence, and propose changes likely to raise the weighted score. Never repeat a change in measured_single_axis_changes for the selected parent. Use verified_resources when available. When a measured resource signal informs a change, start the rationale with its metric and value, then explain the change and its trade-offs. Kernel durations are capture-local; do not infer request phase timing. CPU counters and RSS/PSS have distinct process scopes. Unknown values are not zeros. Report observations, bottleneck_hypotheses, conclusions, and uncertainties as lists of short, complete statements. Distinguish measurements from hypotheses. Cite the parent tag and actual metric names, values and units. For each proposal give a complete rationale, expected_impact and validation_focus. In each rationale quote a measured parent value and explain why it motivates testing the change. Claim a measured improvement only if you name both measured candidates and give both values. If a comparison is missing or values are equal, describe the potential change only as a hypothesis. State what would disprove the expectation and avoid attributing capture-local metrics to request stages.",
+  "completions": [
+    {
+      "raw_response": "{\n  \"observations\": [\n    \"Parent-1 has a high pass rate (0.5) but a relatively high tpot_ms (8.35 ms) and low kernel activity (85% GPU utilization).\",\n    \"Parent-1 has a low energy consumption (66.22 J/100 tokens) and a high decode_tps (119.80).\",\n    \"Parent-4 has a high pass rate (0.5) and a low tpot_ms (8.65 ms), but a higher kernel duration (1532 ms) and higher memory copy duration (107.5 ms).\"\n  ],\n  \"bottleneck_hypotheses\": [\n    \"High tpot_ms in some candidates may be due to inefficient kernel execution or memory management.\",\n    \"Low GPU utilization in some candidates may indicate underutilization of the GPU, possibly due to kernel launch overhead or memory bottlenecks.\"\n  ],\n  \"conclusions\": [\n    \"Parent-1 and parent-4 are high-quality candidates with good pass rates and acceptable tpot_ms.\",\n    \"There is potential to improve tpot_ms by optimizing kernel execution or reducing memory copy overhead.\"\n  ],\n  \"uncertainties\": [\n    \"The impact of changing parameters like flash_attention or kv_cache_precision is not fully understood without more detailed trace data.\",\n    \"The relationship between kernel duration and tpot_ms is not directly measurable due to capture-local metrics.\"\n  ],\n  \"proposals\": [\n    {\n      \"parent\": \"parent-1\",\n      \"changes\": {\n        \"kv_cache_precision\": \"q8_0\"\n      },\n      \"rationale\": \"Measured parent-1 has a high pass rate (0.5) and low energy consumption (66.22 J/100 tokens), but a relatively low GPU utilization (85%). Changing kv_cache_precision to q8_0 may improve kernel efficiency and GPU utilization, potentially reducing tpot_ms. This change is motivated by the need to improve performance without sacrificing pass rate.\",\n      \"expected_impact\": \"Improved kernel efficiency and GPU utilization, potentially reducing tpot_ms and increasing decode_tps.\",\n      \"validation_focus\": \"Monitor tpot_ms, decode_tps, and GPU utilization after the change.\"\n    },\n    {\n      \"parent\": \"parent-4\",\n      \"changes\": {\n        \"flash_attention\": true\n      },\n      \"rationale\": \"Measured parent-4 has a high pass rate (0.5) and a low tpot_ms (8.65 ms), but a high kernel duration (1532 ms) and memory copy duration (107.5 ms). Enabling flash_attention may reduce kernel execution time and memory copy overhead, improving overall performance. This change is motivated by the need to reduce kernel and memory bottlenecks.\",\n      \"expected_impact\": \"Reduced kernel duration and memory copy duration, potentially improving tpot_ms and decode_tps.\",\n      \"validation_focus\": \"Monitor kernel_duration_ms, memory_copy_duration_ms, and tpot_ms after the change.\"\n    }\n  ]\n}",
+      "usage": {
+        "completion_tokens": 650,
+        "prompt_tokens": 13129,
+        "total_tokens": 13779,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "stop_reason": null,
+      "input_tokens": 13129,
+      "context_tokens": 65536,
+      "max_output_tokens": 4096,
+      "submitted_prompt_sha256": "17f58922f3eb1354136f3cb5a0b68fd9c459d031c0b868d7348e6b21ec06bd69",
+      "parsed_response": {
+        "observations": [
+          "Parent-1 has a high pass rate (0.5) but a relatively high tpot_ms (8.35 ms) and low kernel activity (85% GPU utilization).",
+          "Parent-1 has a low energy consumption (66.22 J/100 tokens) and a high decode_tps (119.80).",
+          "Parent-4 has a high pass rate (0.5) and a low tpot_ms (8.65 ms), but a higher kernel duration (1532 ms) and higher memory copy duration (107.5 ms)."
+        ],
+        "bottleneck_hypotheses": [
+          "High tpot_ms in some candidates may be due to inefficient kernel execution or memory management.",
+          "Low GPU utilization in some candidates may indicate underutilization of the GPU, possibly due to kernel launch overhead or memory bottlenecks."
+        ],
+        "conclusions": [
+          "Parent-1 and parent-4 are high-quality candidates with good pass rates and acceptable tpot_ms.",
+          "There is potential to improve tpot_ms by optimizing kernel execution or reducing memory copy overhead."
+        ],
+        "uncertainties": [
+          "The impact of changing parameters like flash_attention or kv_cache_precision is not fully understood without more detailed trace data.",
+          "The relationship between kernel duration and tpot_ms is not directly measurable due to capture-local metrics."
+        ],
+        "proposals": [
+          {
+            "parent": "parent-1",
+            "changes": {
+              "kv_cache_precision": "q8_0"
+            },
+            "rationale": "Measured parent-1 has a high pass rate (0.5) and low energy consumption (66.22 J/100 tokens), but a relatively low GPU utilization (85%). Changing kv_cache_precision to q8_0 may improve kernel efficiency and GPU utilization, potentially reducing tpot_ms. This change is motivated by the need to improve performance without sacrificing pass rate.",
+            "expected_impact": "Improved kernel efficiency and GPU utilization, potentially reducing tpot_ms and increasing decode_tps.",
+            "validation_focus": "Monitor tpot_ms, decode_tps, and GPU utilization after the change."
+          },
+          {
+            "parent": "parent-4",
+            "changes": {
+              "flash_attention": true
+            },
+            "rationale": "Measured parent-4 has a high pass rate (0.5) and a low tpot_ms (8.65 ms), but a high kernel duration (1532 ms) and memory copy duration (107.5 ms). Enabling flash_attention may reduce kernel execution time and memory copy overhead, improving overall performance. This change is motivated by the need to reduce kernel and memory bottlenecks.",
+            "expected_impact": "Reduced kernel duration and memory copy duration, potentially improving tpot_ms and decode_tps.",
+            "validation_focus": "Monitor kernel_duration_ms, memory_copy_duration_ms, and tpot_ms after the change."
+          }
+        ]
+      }
+    }
+  ]
+}

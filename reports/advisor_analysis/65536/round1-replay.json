@@ -1,0 +1,64 @@
+{
+  "archive": "results/amd_feedback_12b_verified_v2/llm_guided_search/amd_feedback_12b_verified_v2/advisor_rounds/01.json",
+  "original_prompt_sha256": "2d443a0e99516cbea4dd84722f313a7ddf556dc16930c3991770c67321e341be",
+  "exact_f0_sha256": "a224326bb0e5d2077b90a8abb2a12c2d1288f81dd59d3ad706f95a11b7e827a5",
+  "replay_instruction": "Generate new configurations by changing parameters on a measured parent. Reply with proposals, each with parent (the short parent tag), changes (JSON object), and rationale. Use only keys and exact scalar values from allowed_axes. Use the measured TPS, pass rates and trace summaries to propose improvements. Do not change fixed settings. Provide up to max_proposals different configurations. Include only changed parameters.Respect hard constraints. Prefer high-quality measured parents and use lower-quality evidence to identify regressions. Treat missing package measurements as unknown. Do not repeat any configuration already evaluated, including duplicate_results. Maximize the configured weighted score out of 100 among candidates that meet hard constraints. Pass rate is already a fraction. Normalize TPOT, TTFT and energy as clamp(1 - value / scale, 0, 1). Use energy only when comparable across the eligible cohort, otherwise rescale the remaining weights. Use the archived scores as evidence, and propose changes likely to raise the weighted score. Never repeat a change in measured_single_axis_changes for the selected parent. Use verified_resources when available. When a measured resource signal informs a change, start the rationale with its metric and value, then explain the change and its trade-offs. Kernel durations are capture-local; do not infer request phase timing. CPU counters and RSS/PSS have distinct process scopes. Unknown values are not zeros. Report observations, bottleneck_hypotheses, conclusions, and uncertainties as lists of short, complete statements. Distinguish measurements from hypotheses. Cite the parent tag and actual metric names, values and units. For each proposal give a complete rationale, expected_impact and validation_focus. State what would disprove the expectation and avoid attributing capture-local metrics to request stages.",
+  "completions": [
+    {
+      "raw_response": "{\n  \"observations\": [\n    \"Parent-1 has a high TPS (119.8) and low TPOT (8.35ms), but its TTFT (160ms) is well below the constraint of 500ms.\",\n    \"Parent-1 has a pass rate of 0.5, which meets the minimum constraint of 0.45, but there is room for improvement.\",\n    \"Parent-1 has a relatively low energy consumption (66.22 J/100 tokens), which is below the energy scale of 300 J/100 tokens, suggesting potential for optimization.\"\n  ],\n  \"bottleneck_hypotheses\": [\n    \"The pass rate could be improved by adjusting the decoding strategy or quantization settings.\",\n    \"The pass rate on tinymmlu is also 0.5, which may indicate a specific task-related issue.\"\n  ],\n  \"conclusions\": [\n    \"Parent-1 is a high-quality candidate with good performance metrics, but its pass rate is not maximized.\",\n    \"There is potential to improve the weighted score by increasing the pass rate without violating constraints.\"\n  ],\n  \"uncertainties\": [\n    \"The pass rate may be influenced by factors not captured in the current metrics.\",\n    \"The impact of changing quantization or decoding strategies on pass rate is not fully known.\"\n  ],\n  \"proposals\": [\n    {\n      \"parent\": \"parent-1\",\n      \"changes\": {\n        \"decoding\": \"draft_simple\"\n      },\n      \"rationale\": \"The pass rate on tinymmlu is 0.5, which is below the target. Switching to 'draft_simple' decoding may improve the pass rate by leveraging draft tokens, which could lead to better task completion. This change is based on the evidence that 'draft_simple' decoding has shown higher pass rates in other candidates.\",\n      \"expected_impact\": \"Increase in pass rate, potentially improving the weighted score.\",\n      \"validation_focus\": \"Monitor the pass rate and ensure it meets the constraint of 0.45 or higher.\"\n    },\n    {\n      \"parent\": \"parent-1\",\n      \"changes\": {\n        \"quantization\": \"Q8_0\"\n      },\n      \"rationale\": \"Parent-1 uses 'Q4_K_M' quantization, which may be too aggressive for some tasks. Switching to 'Q8_0' could improve the pass rate by reducing precision loss, which may help with task-specific accuracy. This is supported by the fact that 'Q8_0' has shown better pass rates in other candidates.\",\n      \"expected_impact\": \"Improved pass rate, potentially increasing the weighted score.\",\n      \"validation_focus\": \"Verify that the pass rate meets the minimum constraint and that TTFT remains within limits.\"\n    }\n  ]\n}",
+      "usage": {
+        "completion_tokens": 595,
+        "prompt_tokens": 13076,
+        "total_tokens": 13671,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "stop_reason": null,
+      "input_tokens": 13076,
+      "context_tokens": 65536,
+      "max_output_tokens": 4096,
+      "submitted_prompt_sha256": "5c58e7624db49a9f763879726838ad8fa1e90a6feb3c1014e836fab035af135b",
+      "parsed_response": {
+        "observations": [
+          "Parent-1 has a high TPS (119.8) and low TPOT (8.35ms), but its TTFT (160ms) is well below the constraint of 500ms.",
+          "Parent-1 has a pass rate of 0.5, which meets the minimum constraint of 0.45, but there is room for improvement.",
+          "Parent-1 has a relatively low energy consumption (66.22 J/100 tokens), which is below the energy scale of 300 J/100 tokens, suggesting potential for optimization."
+        ],
+        "bottleneck_hypotheses": [
+          "The pass rate could be improved by adjusting the decoding strategy or quantization settings.",
+          "The pass rate on tinymmlu is also 0.5, which may indicate a specific task-related issue."
+        ],
+        "conclusions": [
+          "Parent-1 is a high-quality candidate with good performance metrics, but its pass rate is not maximized.",
+          "There is potential to improve the weighted score by increasing the pass rate without violating constraints."
+        ],
+        "uncertainties": [
+          "The pass rate may be influenced by factors not captured in the current metrics.",
+          "The impact of changing quantization or decoding strategies on pass rate is not fully known."
+        ],
+        "proposals": [
+          {
+            "parent": "parent-1",
+            "changes": {
+              "decoding": "draft_simple"
+            },
+            "rationale": "The pass rate on tinymmlu is 0.5, which is below the target. Switching to 'draft_simple' decoding may improve the pass rate by leveraging draft tokens, which could lead to better task completion. This change is based on the evidence that 'draft_simple' decoding has shown higher pass rates in other candidates.",
+            "expected_impact": "Increase in pass rate, potentially improving the weighted score.",
+            "validation_focus": "Monitor the pass rate and ensure it meets the constraint of 0.45 or higher."
+          },
+          {
+            "parent": "parent-1",
+            "changes": {
+              "quantization": "Q8_0"
+            },
+            "rationale": "Parent-1 uses 'Q4_K_M' quantization, which may be too aggressive for some tasks. Switching to 'Q8_0' could improve the pass rate by reducing precision loss, which may help with task-specific accuracy. This is supported by the fact that 'Q8_0' has shown better pass rates in other candidates.",
+            "expected_impact": "Improved pass rate, potentially increasing the weighted score.",
+            "validation_focus": "Verify that the pass rate meets the minimum constraint and that TTFT remains within limits."
+          }
+        ]
+      }
+    }
+  ]
+}

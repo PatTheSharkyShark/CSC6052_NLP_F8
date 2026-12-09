@@ -135,7 +135,10 @@ def _verify_decision(record, anchors, seen, trials, axes):
     events = record["proposal_events"]
     if record["source"] == "llm_guided_search":
         replay = [proposal for request in record["requests"] for proposal in request.get("reply", {}).get("proposals", ())]
-        if replay != [{key: event[key] for key in ("parent", "changes", "rationale")} for event in events]:
+        if len(replay) != len(events) or any(
+            proposal != {key: event.get(key) for key in proposal}
+            for proposal, event in zip(replay, events)
+        ):
             raise ValueError("Archived LLM replies do not reproduce the proposal events")
     admitted = [event["candidate_id"] for event in events if event["accepted"]]
     if admitted != anchors or set(admitted) & seen or len(set(admitted)) != len(admitted):

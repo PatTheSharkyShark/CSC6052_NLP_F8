@@ -1,0 +1,192 @@
+{
+  "budget": {
+    "input_limit": 73727,
+    "retry_inclusive_input_tokens": 65,
+    "passed": true
+  },
+  "launch": {
+    "artifacts": {
+      "model_revision": "a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11",
+      "manifest_sha256": "0555af58c36d75d7190a188ee9ee46f1f921eef179e9d4695b5c728812ffc380",
+      "runtime_sha256": {
+        "llama-server": "b127b65c98a831293481bc6366dec82f9b91fce05aaa668462a7f3b4cf9b35da",
+        "llama-tokenize": "fc0239e491d60d0667d14fa1703d713257f57a03fade0e803a94fb3d9b8121e9",
+        "libggml-hip.so": "677e316c6a6dfbc81aa83e660cb4cdcd3f8b65bc74273c9c5d93ed92298fe8fa"
+      },
+      "shards": [
+        {
+          "name": "Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+          "size": 10948032,
+          "sha256": "3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c",
+          "resolved_path": "/data/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf"
+        },
+        {
+          "name": "Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf",
+          "size": 27989660224,
+          "sha256": "5adee87dac6970b651dae0221d822f8ffbe99f3dbd49b9f654c750ae091a0634",
+          "resolved_path": "/data/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00002-of-00003.gguf"
+        },
+        {
+          "name": "Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf",
+          "size": 4897230240,
+          "sha256": "70d8ede707bb6c36bdd91c3d728b76378e61a991177cdcc7b65bee70dde5f5e7",
+          "resolved_path": "/data/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00003-of-00003.gguf"
+        }
+      ]
+    },
+    "initial_gpu_processes": [
+      {
+        "gpu": 0,
+        "process_list": [
+          {
+            "process_info": "No running processes detected"
+          }
+        ]
+      }
+    ],
+    "pid": 225101,
+    "offloaded_layers": [
+      41,
+      41
+    ],
+    "argv": [
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/llama-server",
+      "--host",
+      "/tmp/edgellm-2u12_hkd/llama.sock",
+      "--alias",
+      "qwen4-35b-a3b",
+      "-m",
+      "/data/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf",
+      "-ngl",
+      "99",
+      "-np",
+      "1",
+      "-c",
+      "131072",
+      "-b",
+      "2048",
+      "-ub",
+      "512",
+      "--no-cache-prompt",
+      "--reasoning-budget",
+      "32768",
+      "--no-mmproj",
+      "--fit",
+      "off",
+      "--spec-type",
+      "none",
+      "--log-verbose",
+      "--reasoning",
+      "on",
+      "--reasoning-format",
+      "deepseek"
+    ],
+    "libraries": [
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libggml-base.so.1.2.0",
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libggml-cpu.so.1.2.0",
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libggml-hip.so.1.2.0",
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libggml.so.1.2.0",
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libllama-common.so.1.1.1",
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libllama-server-impl.so",
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libllama.so.1.1.1",
+      "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/libmtmd.so.1.1.1",
+      "/opt/venvs/rocm102-venv/lib/python3.14/site-packages/_rocm_sdk_devel/lib/libamdhip64.so.7",
+      "/opt/venvs/rocm102-venv/lib/python3.14/site-packages/_rocm_sdk_devel/lib/libhsa-runtime64.so.1"
+    ],
+    "startup_s": 3.995059498003684,
+    "exited": true,
+    "elapsed_s": 8.283609228994465
+  },
+  "completions": [
+    {
+      "raw_response": "{\"ready\": true}",
+      "usage": {
+        "completion_tokens": 141,
+        "prompt_tokens": 37,
+        "total_tokens": 178,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "stop_reason": null,
+      "input_tokens": 37,
+      "context_tokens": 131072,
+      "max_output_tokens": 57344,
+      "submitted_prompt_sha256": "11b3fcbf71efd6d8b5738d2bea8df7cae570002f6d7ac14ec3554e7143b23290",
+      "submitted_payload_sha256": "11b3fcbf71efd6d8b5738d2bea8df7cae570002f6d7ac14ec3554e7143b23290",
+      "submitted_instruction": "",
+      "request_elapsed_s": 3.6936222719959915,
+      "server_timings": {
+        "cache_n": 0,
+        "prompt_n": 37,
+        "prompt_ms": 297.872,
+        "prompt_per_token_ms": 8.050594594594594,
+        "prompt_per_second": 124.21442767363162,
+        "predicted_n": 141,
+        "predicted_ms": 3393.737,
+        "predicted_per_token_ms": 24.24097857142857,
+        "predicted_per_second": 41.25246004625579
+      },
+      "gpu_processes": [
+        {
+          "gpu": 0,
+          "process_list": [
+            {
+              "process_info": {
+                "name": "/data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/llama-server",
+                "pid": 225101,
+                "memory_usage": {
+                  "gtt_mem": {
+                    "value": 24240028000,
+                    "unit": "B"
+                  },
+                  "cpu_mem": {
+                    "value": 0,
+                    "unit": "B"
+                  },
+                  "vram_mem": {
+                    "value": 1676000,
+                    "unit": "B"
+                  }
+                },
+                "mem_usage": {
+                  "value": 24801759232,
+                  "unit": "B"
+                },
+                "usage": {
+                  "gfx": {
+                    "value": 0,
+                    "unit": "ns"
+                  },
+                  "enc": {
+                    "value": 0,
+                    "unit": "ns"
+                  }
+                },
+                "sdma_usage": {
+                  "value": 0,
+                  "unit": "us"
+                },
+                "cu_occupancy": 0,
+                "evicted_time": {
+                  "value": 0,
+                  "unit": "ms"
+                }
+              }
+            }
+          ]
+        }
+      ],
+      "reasoning_budget_tokens": 32768,
+      "reported_completion_token_details": null,
+      "reasoning_present": true,
+      "retokenized_reasoning_tokens": 134,
+      "retokenized_final_tokens": 5,
+      "process_rss_high_water": "VmHWM:\t12629148 kB",
+      "parsed_response": {
+        "ready": true
+      }
+    }
+  ]
+}

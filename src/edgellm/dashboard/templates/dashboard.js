@@ -973,6 +973,51 @@ function sustainedEvidence(){
     element("p","Requests are assigned by completion time. Decode TPOT includes requests with matching native and reported token counts.","status-line"))));
 }
 
+function captureEvidence(w){
+  const branch = matchingWindow()?.[0].split(":")[0];
+  const arm = D.branches[branch];
+  const candidate = arm?.runs[w.run_id];
+  const config = candidate && arm.candidates[candidate.candidate];
+  const request = requestEntry(w);
+  const content = [pane("Run scope",pairs({
+    Profile:w.profile, Configuration:config ? describe(config.id,branch) : null,
+    Requested_GPU_layers:config?.parameters.gpu_layers, Effective_GPU_layers:candidate?.runtime?.offloaded_layers,
+    Input_tokens:request?.input_tokens, Actual_output_tokens:request?.output_tokens,
+    Prefill_ms:request?.timings?.prompt_ms, Decode_ms:request?.timings?.predicted_ms,
+    Native_TPOT_ms:request?.timings?.predicted_per_token_ms
+  }),link(w.manifest,"Run manifest"))];
+  for(const capture of w.dispatches||[]){
+    const requestScope=state.resourceScope==="request";
+    const report=requestScope ? (request?.id===w.request?capture.request:null) : capture.capture;
+    content.push(pane("Kernel families",
+      ...(report?[table(["Family","Dispatches","Sum ms","Median µs","Max µs","ms/output token"],
+        Object.entries(report.families).map(([name,row])=>[name,row.count,display(row.duration_sum_ns/1e6),
+          display(row.median_duration_ns/1e3),display(row.max_duration_ns/1e3),display(row.ms_per_output_token)])),
+        element("p",`${report.scope} · ${report.dispatch_count} dispatches · active union ${display(report.active_union_ms)} ms · ${capture.rejected_rows} rejected rows`,"status-line")]:
+        [element("p","Request scope unavailable for this profiler clock.","status-line")]),
+      link(capture.source,"Raw dispatch CSV")));
+  }
+  const memory=w.process?.memory||[], perf=w.process?.perf||[];
+  content.push(pane("CPU counters and process memory",
+    ...(perf.length?perf.map(attachment=>pane(attachment.scope,
+      pairs({Server_PID:attachment.pid, Perf_exit_codes:attachment.exit_codes}),
+      ...(attachment.interval_summary?[pairs(attachment.interval_summary)]:[]),
+      table(["Event","Value","Unit","% running","Reason"],attachment.counters.map(row=>
+        [row.counter,display(row.value),row.unit,display(row.running_pct),row.reason])),
+      link(attachment.source,"Raw perf stat"),link(attachment.receipt,"Collector receipt"))):
+      [element("p","CPU counters unavailable for this run.","status-line")]),
+    ...(memory.length?[table(["Domain","Bytes","Scope","Source"],memory.flatMap(row=>Object.keys(row.metrics).length
+      ? Object.entries(row.metrics).map(([name,reading])=>[name,reading.bytes,row.scope,link(row.source,reading.procfs)])
+      : [[row.reason,null,row.scope,link(row.source,"Raw snapshot")]]))]:
+      [element("p","Process RSS/PSS was not recorded in this run.","status-line")])));
+  if(w.energy?.length)content.push(pane("Independent package energy",
+    table(["Metric","Value","Unit","Domain","Reason"],w.energy.map(row=>
+      [row.metric==="package_peak_w"?"Peak within clipped integral":metricDefinitions[row.metric]?.[0]||row.metric,
+        display(row.value),row.unit,row.domain,row.reason])),
+    link(w.energy[0].artifact,"Power samples"),link(w.energy[0].receipt,"Package sensor receipt")));
+  return content;
+}
+
 function resources(){
   const content=heading("Resource & Impact","Wall-time unions, workload-normalized aggregates and paired evidence");
   content.push(timelineTools());
@@ -1027,6 +1072,7 @@ function resources(){
         ["CPU sample points in window",display(w.overlap.cpu_samples)]
       ]),element("p","CPU perf samples are point observations. The intersection describes concurrent activity in this capture.","status-line")));
     }
+    content.push(...captureEvidence(w));
     content.push(...seriesChart(w));
   }
   const axes=Object.keys(D.impact.pairs);const axis=axes.includes(state.impactAxis)?state.impactAxis:axes[0];
@@ -1044,7 +1090,8 @@ function resources(){
         display(pair.delta.tpot_ms),display(pair.delta.package_j_per_100_tokens)])),"Paired evidence")]:[]),
     element("p",pairsList.length?`${pairsList.length} archived comparable pairs.`:"No single-axis pairs are recorded for this view.","status-line"),
     ...(D.impact.unavailable_pairs[axis]?[element("p",`${D.impact.unavailable_pairs[axis]} archived pairs lacked verifiable endpoints or comparable measurements.`,"status-line")]:[]),
-    toolbar(link(D.impact.report,"Archived Advisor report"),link(D.impact.source,"Raw pair evidence"),
+    toolbar(...(D.deterministic_impact_report?[link(D.deterministic_impact_report,"Deterministic impact report")]:[]),
+      link(D.impact.report,"Archived Advisor report"),link(D.impact.source,"Raw pair evidence"),
       button("Export pair evidence",()=>save("configuration_impact.json",D.impact)))));
   if(interactions.length)content.push(pane("Multi-axis observations",
     element("p","These proposals changed multiple parameters. The decision record shows the combined change.","status-line"),

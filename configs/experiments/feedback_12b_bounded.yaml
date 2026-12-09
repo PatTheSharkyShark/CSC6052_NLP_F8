@@ -1,0 +1,12 @@
+schema_version: "1.0"
+include: [feedback_10_weighted_regression.yaml]
+experiment_id: amd_feedback_12b_bounded_v1
+search:
+  settings:
+    max_rounds: 2
+    max_candidates: null
+    impact_report: false
+    resource_feedback: true
+collectors:
+  cpu_trace:
+    settings: {process_memory: true}

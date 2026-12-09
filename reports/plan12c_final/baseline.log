@@ -1,0 +1,16 @@
+592bbabd23f5ce45d81be6b8136200d0acb89423
+ src/edgellm/collectors/perf.py                     |  60 ++++++++++-
+ src/edgellm/core/scheduler.py                      |   8 ++
+ src/edgellm/dashboard/templates/dashboard.js       |  46 ++++++++
+ .../dashboard/templates/decision-inspector.js      |  54 ++++++++--
+ src/edgellm/dashboard/timeline.py                  |  55 ++++------
+ src/edgellm/explorer/guided.py                     |  92 ++++++++++++++--
+ src/edgellm/explorer/heuristic.py                  |   2 +
+ src/edgellm/explorer/local_advisor.py              | 119 +++++++++++++++++++--
+ src/edgellm/explorer/map_elites.py                 |   3 +
+ src/edgellm/explorer/search.py                     |   9 ++
+ src/edgellm/feedback_comparison.py                 |   5 +-
+ src/edgellm/runtimes/llamacpp.py                   |  12 ++-
+ tests/contracts/test_search_stage10.py             |   8 +-
+ tests/integration/test_feedback_comparison.py      |   7 +-
+ 14 files changed, 413 insertions(+), 67 deletions(-)

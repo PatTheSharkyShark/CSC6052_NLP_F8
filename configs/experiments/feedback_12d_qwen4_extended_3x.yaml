@@ -1,0 +1,9 @@
+schema_version: "1.0"
+include: [feedback_12d_qwen4_thinking_smoke.yaml]
+experiment_id: amd_feedback_12d_qwen4_extended_3x_v1
+search:
+  settings:
+    advisor:
+      context_capacity_tokens: 131072
+      max_output_tokens: 24576
+      reasoning_budget_tokens: 6144

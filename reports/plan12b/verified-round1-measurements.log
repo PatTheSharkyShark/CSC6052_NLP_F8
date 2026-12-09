@@ -1,0 +1,6 @@
+{'kv_cache_precision': 'f16'} package_energy r-f4fe075c311240c58966323505149652
+{'gpu_layers': 12} benchmark r-7c8e85df99f4482086f4fa2ffd29f7e7
+{'gpu_layers': 12} quality r-c8779433ac174650a4433d6024f8cb61
+{'kv_cache_precision': 'f16'} benchmark r-e5da458983164cf6a008e7586f8919da
+{'gpu_layers': 12} package_energy r-53cde63b845440f19d9c6e0901b1bf9f
+{'kv_cache_precision': 'f16'} quality r-fb25156d2db54ffc91fa7246f9961745

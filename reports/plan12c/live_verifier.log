@@ -1,0 +1,5 @@
+llm_guided_search 1 2 accepted measured anchors
+llm_guided_search 2 1 accepted measured anchors
+heuristic_local_search 1 2 accepted measured anchors
+heuristic_local_search 2 2 accepted measured anchors
+1 attached CPU and 10 per-device GPU captures independently reconciled

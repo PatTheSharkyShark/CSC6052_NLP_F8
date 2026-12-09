@@ -1,0 +1,213 @@
+partial-offload None [(True, None), (True, None)]
+retry None [(True, None)]
+long-history None [(True, None)]
+09a running llm_guided_search
+09a running heuristic_local_search
+{
+  "shared_round0_sha256": "8f2026a8e3d47af3c6f6c09f7481d1ffb77e2bf7a7524629081c64dde924d1c7",
+  "legal_pool_size": 1728,
+  "policies": {
+    "llm_guided_search": {
+      "best_valid_tps": 119.73208185918098,
+      "dataset_pass_rate": 0.5,
+      "improvement_over_round0": 0.020610821432512028,
+      "candidates_evaluated": 18,
+      "followups_evaluated": 9,
+      "accepted_anchors": 2,
+      "proposed_anchors": 2,
+      "feedback_elapsed_s": 140.85415057701175,
+      "trajectory": [
+        {
+          "round": 0,
+          "candidate_id": "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+          "evaluated": 9,
+          "tps": 117.31414104656176,
+          "pass_rate": 0.5,
+          "tpot_ms": 8.52412156862745,
+          "package_energy": 66.85593318757425,
+          "passed_count": 2,
+          "eligible_count": 4,
+          "weighted_score": 57.938553255512225,
+          "ttft_ms": 163.637005
+        },
+        {
+          "round": 1,
+          "candidate_id": "c-7668403c482e831eb4550bd5aa0b5e2920d6c67d971f7a1aecee34b19c88a97a",
+          "evaluated": 18,
+          "tps": 119.73208185918098,
+          "pass_rate": 0.5,
+          "tpot_ms": 8.351980392156863,
+          "package_energy": 66.01830126867877,
+          "passed_count": 2,
+          "eligible_count": 4,
+          "weighted_score": 58.033084410651895,
+          "ttft_ms": 163.43129
+        }
+      ],
+      "final": {
+        "schema_version": "1.0",
+        "status": "VALIDATED",
+        "selected_candidate_id": "c-7668403c482e831eb4550bd5aa0b5e2920d6c67d971f7a1aecee34b19c88a97a",
+        "evidence_run_ids": [
+          "r-2255f3a13b184dc6a65b9f8b6c6bab92"
+        ],
+        "confirmation_run_ids": [
+          "r-8ce0b83c6b7c4951a23f3121029f87c7",
+          "r-ddaf5a2034ee49fc8d7ce254acd87a67"
+        ],
+        "confirmation_metrics": {
+          "decode_tps": 118.15834237283266,
+          "ttft_ms": 159.487652,
+          "prefill_tps": 3285.779377883881,
+          "tpot_ms": 8.463219607843138,
+          "overall_pass_rate": 0.7,
+          "pass_rate_tinymmlu": 0.5,
+          "pass_rate_summarization": 0.6666666666666666,
+          "pass_rate_bfcl": 1.0,
+          "pass_rate_ifeval": 1.0
+        },
+        "weighted_score": 58.033084410651895,
+        "goal": {
+          "objectives": [
+            {
+              "metric": "overall_pass_rate",
+              "direction": "max"
+            },
+            {
+              "metric": "tpot_ms",
+              "direction": "min"
+            }
+          ],
+          "constraints": [
+            {
+              "metric": "ttft_ms",
+              "operator": "<=",
+              "value": 500.0
+            },
+            {
+              "metric": "overall_pass_rate",
+              "operator": ">=",
+              "value": 0.45
+            },
+            {
+              "metric": "pass_rate_tinymmlu",
+              "operator": ">=",
+              "value": 0.4
+            }
+          ],
+          "weighted_ranking": {
+            "pass_rate_weight": 0.7,
+            "tpot_weight": 0.15,
+            "ttft_weight": 0.05,
+            "energy_weight": 0.1,
+            "tpot_scale_ms": 40.0,
+            "ttft_scale_ms": 500.0,
+            "energy_scale_j_per_100_tokens": 300.0
+          }
+        }
+      },
+      "stop_reason": "legacy_budget"
+    },
+    "heuristic_local_search": {
+      "best_valid_tps": 117.52170234103231,
+      "dataset_pass_rate": 0.5,
+      "improvement_over_round0": 0.0017692777070086319,
+      "candidates_evaluated": 18,
+      "followups_evaluated": 9,
+      "accepted_anchors": 2,
+      "proposed_anchors": 2,
+      "feedback_elapsed_s": 0.0006463729951065034,
+      "trajectory": [
+        {
+          "round": 0,
+          "candidate_id": "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+          "evaluated": 9,
+          "tps": 117.31414104656176,
+          "pass_rate": 0.5,
+          "tpot_ms": 8.52412156862745,
+          "package_energy": 66.85593318757425,
+          "passed_count": 2,
+          "eligible_count": 4,
+          "weighted_score": 57.938553255512225,
+          "ttft_ms": 163.637005
+        },
+        {
+          "round": 1,
+          "candidate_id": "c-460b40afea7e7369a6dde5e8f0bd6a68fc431ba111bef5c8a229dcf88d47b6d8",
+          "evaluated": 18,
+          "tps": 117.52170234103231,
+          "pass_rate": 0.5,
+          "tpot_ms": 8.509066666666666,
+          "package_energy": 64.67318500706811,
+          "passed_count": 2,
+          "eligible_count": 4,
+          "weighted_score": 58.05115584643106,
+          "ttft_ms": 160.217132
+        }
+      ],
+      "final": {
+        "schema_version": "1.0",
+        "status": "VALIDATED",
+        "selected_candidate_id": "c-460b40afea7e7369a6dde5e8f0bd6a68fc431ba111bef5c8a229dcf88d47b6d8",
+        "evidence_run_ids": [
+          "r-902cec59cc61495b849349484dd59dca"
+        ],
+        "confirmation_run_ids": [
+          "r-bb0c16e983c44c13b1dd53912e58aead",
+          "r-49f887bfb5b24d7eb0d53a2edf34413b"
+        ],
+        "confirmation_metrics": {
+          "decode_tps": 115.2624163612966,
+          "ttft_ms": 159.012509,
+          "prefill_tps": 3288.121660501439,
+          "tpot_ms": 8.675854901960784,
+          "overall_pass_rate": 0.7,
+          "pass_rate_tinymmlu": 0.5,
+          "pass_rate_summarization": 0.6666666666666666,
+          "pass_rate_bfcl": 1.0,
+          "pass_rate_ifeval": 1.0
+        },
+        "weighted_score": 58.05115584643106,
+        "goal": {
+          "objectives": [
+            {
+              "metric": "overall_pass_rate",
+              "direction": "max"
+            },
+            {
+              "metric": "tpot_ms",
+              "direction": "min"
+            }
+          ],
+          "constraints": [
+            {
+              "metric": "ttft_ms",
+              "operator": "<=",
+              "value": 500.0
+            },
+            {
+              "metric": "overall_pass_rate",
+              "operator": ">=",
+              "value": 0.45
+            },
+            {
+              "metric": "pass_rate_tinymmlu",
+              "operator": ">=",
+              "value": 0.4
+            }
+          ],
+          "weighted_ranking": {
+            "pass_rate_weight": 0.7,
+            "tpot_weight": 0.15,
+            "ttft_weight": 0.05,
+            "energy_weight": 0.1,
+            "tpot_scale_ms": 40.0,
+            "ttft_scale_ms": 500.0,
+            "energy_scale_j_per_100_tokens": 300.0
+          }
+        }
+      },
+      "stop_reason": "legacy_budget"
+    }
+  }
+}

@@ -1,0 +1,25 @@
+schema_version: "1.0"
+include: [feedback_12c_final_formal.yaml]
+experiment_id: amd_feedback_12d_final_formal_v2
+search:
+  settings:
+    impact_report: true
+    advisor:
+      binary: /data/cf/research/qualification/qwen4-runtime-fix-20261208/build/bin/llama-server
+      revision: d9fdc03b8f4b7848a272fe196297f2e7c38ff630
+      backend: rocm
+      model:
+        model_id: ggml-org/Qwen4-35B-A3B-GGUF
+        artifact_repo: local_verified
+        revision: a13293c9b6e09d4a3d767b3f5cad8e0b8491eb11
+        quantization: Q4_K_M
+        path: /data/models/Qwen4-35B-A3B-GGUF/Qwen4-35B-A3B-Q4_K_M-00001-of-00003.gguf
+        sha256: 3541f3a49fa532033534566924d059f408365636fb0bb7e43743e3a1868e972c
+      launch_profile: qwen4_qualified
+      shard_manifest: /data/models/Qwen4-35B-A3B-GGUF/upstream-manifest.json
+      context_capacity_tokens: 131072
+      # Shared completion allowance for 32768 thinking and 24576 final tokens.
+      max_output_tokens: 57344
+      reasoning_budget_tokens: 32768
+      yarn_original_context_tokens: null
+      timeout_s: 5400

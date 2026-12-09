@@ -1,0 +1,11 @@
+llm_guided_search 01 c-627b30b015b9982f107110f6f89373497ec2ac69aacfc74fb57ee41ad3e8119f gpu_activity_peak_pct (85.0) suggests potential for reducing GPU layers to improve efficiency.
+llm_guided_search 01 c-e813f146d81126f7acf474141cd25897de3bfa169c5ca556e340219336c227cd kernel_duration_ms (1532.16) indicates potential for improvement with lower precision.
+llm_guided_search 01 sent diagnostic receipts 3
+llm_guided_search 01 measured accepted anchors 2
+llm_guided_search 02 c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe The current 'standard' decoding has a pass rate of 0.5, but switching to 'draft_simple' could improve draft acceptance and potentially increase the pass rate. '
+llm_guided_search 02 c-7668403c482e831eb4550bd5aa0b5e2920d6c67d971f7a1aecee34b19c88a97a Increasing threads from 4 to 8 may improve parallelism and throughput, as the current thread count is low and could be a bottleneck.
+llm_guided_search 02 sent diagnostic receipts 12
+llm_guided_search 02 measured accepted anchors 2
+heuristic_local_search 01 measured accepted anchors 2
+heuristic_local_search 02 measured accepted anchors 2
+CPU counter evidence sent ['r-07a331c436ab48f89b1dbd03f8d5e21f', 'r-32d859bfbc7646548a34fe54b089e656', 'r-3d6e31c0382d42ffb31900e45a62540f', 'r-b1db798f7d994b86a9a61a5994405cd2', 'r-be1c30e1eea44fdb8a698d63f1011f41', 'r-e15ef5603e634c45ba1edec3cae454be']

@@ -1,0 +1,549 @@
+{
+  "ready": true,
+  "hardware": {
+    "machine": "x86_64",
+    "system": "Linux",
+    "kernel": "7.3.0-11-generic",
+    "logical_cpus": 32,
+    "cpu_model": "AMD RYZEN AI MAX+ 395 w/ Radeon 8060S",
+    "host_fingerprint": "5f2edeeff416e704e063b77093aad0d15fa95a5af4b62184580606e5b219d2fb"
+  },
+  "dataset": {
+    "ready": true,
+    "schema_version": "1.0",
+    "source": "mlperf_derived_50",
+    "revision": "feedback_quality_v1",
+    "split": "development",
+    "fingerprint": "1212906fc4577c358139dd987cd8833b72537efd4539af1730438f08ef7075d2",
+    "sample_ids": [
+      "tinymmlu/0",
+      "tinymmlu/1",
+      "tinymmlu/2",
+      "tinymmlu/3",
+      "tinymmlu/4",
+      "tinymmlu/5",
+      "tinymmlu/6",
+      "tinymmlu/7",
+      "tinymmlu/8",
+      "tinymmlu/9",
+      "tinymmlu/10",
+      "tinymmlu/11",
+      "tinymmlu/12",
+      "tinymmlu/13",
+      "tinymmlu/14",
+      "tinymmlu/15",
+      "summarization/f001ec5c4704938247d27a44948eebb37ae98d01",
+      "summarization/230c522854991d053fe98a718b1defa077a8efef",
+      "summarization/4495ba8f3a340d97a9df1476f8a35502bcce1f69",
+      "summarization/a38e72fed88684ec8d60dd5856282e999dc8c0ca",
+      "summarization/c27cf1b136cc270023de959e7ab24638021bc43f",
+      "summarization/1b2cc634e2bfc6f2595260e7ed9b42f77ecbb0ce",
+      "summarization/e2706dce6cf26bc61b082438188fdb6e130d9e40",
+      "summarization/0d3c8c276d079c4c225f034c69aa024cdab7869d",
+      "summarization/6222f33c2c79b80be437335eeb3f488509e92cf5",
+      "summarization/2bd8ada1de6a7b02f59430cc82045eb8d29cf033",
+      "summarization/ee17dfb574feca82ccac5689595e47483bd23f12",
+      "summarization/384175be1c8d41610fbeddbd9d9cb46e716e2529",
+      "bfcl/simple_python_0",
+      "bfcl/simple_python_1",
+      "bfcl/simple_python_2",
+      "bfcl/simple_python_3",
+      "bfcl/simple_python_4",
+      "bfcl/simple_python_5",
+      "bfcl/simple_python_6",
+      "bfcl/simple_python_7",
+      "ifeval/1629",
+      "ifeval/2028",
+      "ifeval/2328"
+    ],
+    "source_mode": "mlperf_derived_subset",
+    "unavailable": {
+      "image/blue-square-v1": "The pinned 3\u00d73 llama.cpp configuration omits a multimodal projector and accepts text only."
+    }
+  },
+  "candidates": [
+    {
+      "candidate_id": "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 1024,
+        "decoding": "standard",
+        "flash_attention": true,
+        "gpu_layers": "all",
+        "kv_cache_precision": "f16",
+        "quantization": "Q4_K_M",
+        "threads": 4,
+        "ubatch_size": 128
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "unsloth/Qwen3.5-2B-GGUF",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "Q4_K_M",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q4_K_M.gguf",
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      }
+    },
+    {
+      "candidate_id": "c-83d4e55c49daeb51f7d927613262c86768c224fbae1993129e2734864977950d",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 512,
+        "decoding": "ngram_simple",
+        "flash_attention": true,
+        "gpu_layers": 12,
+        "kv_cache_precision": "q8_0",
+        "quantization": "IQ2_XS",
+        "threads": 8,
+        "ubatch_size": 256
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "local_llama_quantize_from_unsloth_bf16",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "IQ2_XS",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-IQ2_XS.gguf",
+        "sha256": "0daeee571ef8cd8911bb1c8645483ec6f7afffd22b7d47095b33d8ba1439412f"
+      }
+    },
+    {
+      "candidate_id": "c-2da93b03039e38c1a6c161052c5ac78d5a92802752466bd3407ed40a775c6775",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 256,
+        "decoding": "ngram_simple",
+        "flash_attention": false,
+        "gpu_layers": 12,
+        "kv_cache_precision": "f16",
+        "quantization": "Q8_0",
+        "threads": 16,
+        "ubatch_size": 128
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "unsloth/Qwen3.5-2B-GGUF",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "Q8_0",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q8_0.gguf",
+        "sha256": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1"
+      }
+    },
+    {
+      "candidate_id": "c-eec3dd8d9496934bebedbe25e9acd66e19a72f67f86ebe0722e41d25f81c6a7e",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 512,
+        "decoding": "standard",
+        "flash_attention": true,
+        "gpu_layers": "all",
+        "kv_cache_precision": "q8_0",
+        "quantization": "IQ2_XS",
+        "threads": 8,
+        "ubatch_size": 256
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "local_llama_quantize_from_unsloth_bf16",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "IQ2_XS",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-IQ2_XS.gguf",
+        "sha256": "0daeee571ef8cd8911bb1c8645483ec6f7afffd22b7d47095b33d8ba1439412f"
+      }
+    },
+    {
+      "candidate_id": "c-65fdbff7c8ddd978c3756b572b449784d237ecba8cb90c3ddeeb45a646b5fda1",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 1024,
+        "decoding": "ngram_simple",
+        "flash_attention": false,
+        "gpu_layers": 12,
+        "kv_cache_precision": "f16",
+        "quantization": "Q4_K_M",
+        "threads": 4,
+        "ubatch_size": 512
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "unsloth/Qwen3.5-2B-GGUF",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "Q4_K_M",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q4_K_M.gguf",
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      }
+    },
+    {
+      "candidate_id": "c-28e5f6497c047cbe680bd8c4ba90efd4150b2f7268161de5b7084e9df7c5d1ae",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 512,
+        "decoding": "draft_simple",
+        "flash_attention": true,
+        "gpu_layers": "all",
+        "kv_cache_precision": "q8_0",
+        "quantization": "Q8_0",
+        "threads": 8,
+        "ubatch_size": 256
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "unsloth/Qwen3.5-2B-GGUF",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "Q8_0",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q8_0.gguf",
+        "sha256": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1"
+      }
+    },
+    {
+      "candidate_id": "c-3333ca0d3b9f761e011ebf985f18a7510c878d15437a59be5abc64f6fec183b2",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 1024,
+        "decoding": "standard",
+        "flash_attention": true,
+        "gpu_layers": 12,
+        "kv_cache_precision": "q4_0",
+        "quantization": "Q8_0",
+        "threads": 16,
+        "ubatch_size": 512
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "unsloth/Qwen3.5-2B-GGUF",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "Q8_0",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q8_0.gguf",
+        "sha256": "1b04acba824817554f4ce23639bc8495ff70453b8fcb047900c731521021f2c1"
+      }
+    },
+    {
+      "candidate_id": "c-2ec6c5888b907aaa6d9459d932dbdbf21ea21ef86a0c825ce6e6ae8fceef2e41",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 512,
+        "decoding": "draft_simple",
+        "flash_attention": true,
+        "gpu_layers": 12,
+        "kv_cache_precision": "q8_0",
+        "quantization": "Q4_K_M",
+        "threads": 8,
+        "ubatch_size": 256
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "unsloth/Qwen3.5-2B-GGUF",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "Q4_K_M",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-Q4_K_M.gguf",
+        "sha256": "aaf42c8b7c3cab2bf3d69c355048d4a0ee9973d48f16c731c0520ee914699223"
+      }
+    },
+    {
+      "candidate_id": "c-ad5920d8c48ac31866a3c488afa0d50507d97ff6722ed7d510329638feeb625a",
+      "parameters": {
+        "runtime": "llama_cpp",
+        "backend": "rocm",
+        "context_capacity_tokens": 32768,
+        "max_output_tokens": 256,
+        "batch_size": 256,
+        "decoding": "draft_simple",
+        "flash_attention": false,
+        "gpu_layers": "all",
+        "kv_cache_precision": "f16",
+        "quantization": "IQ2_XS",
+        "threads": 4,
+        "ubatch_size": 128
+      },
+      "ready": true,
+      "adapter": "llama_cpp",
+      "binary": "/home/zhaojia/workspace/projects/NLP/CSC6052_NLP_F8/third_party/llama.cpp/build-feedback-replay-fix/bin/llama-server",
+      "revision": "b1b770d90d94cad9e9ea5b993bdbc383a522fb28",
+      "version": "version: 1.0.0-dev (build 1, commit b1b770d)\nbuilt with GNU 15.3.0 for Linux x86_64",
+      "backend": "rocm",
+      "rocm_devices": [
+        "ROCm0"
+      ],
+      "device": "ROCm0",
+      "vulkan_devices": [
+        "Vulkan0"
+      ],
+      "build": {
+        "server_sha256": "6722d50580344d923e0590a38127c27958c893d89ed073a3a46d08bd7558c38e",
+        "server_implementation_sha256": "b5e632cea6c180d444e4ffa291f37676dcbd662fd1d30f41de26e631e786932e",
+        "hip_library_sha256": "34671ba8785b129261ee88283a17140ff0777c3e4e318f0bbbeaa2199f4f017a",
+        "vulkan_library_sha256": "457c022c2c2178ae9f8125323ceb1fce7fc3621f6fc7fb69790361ab37357267",
+        "cmake": {
+          "AMDGPU_TARGETS": "gfx1151",
+          "CMAKE_BUILD_TYPE": "Release",
+          "CMAKE_HIP_COMPILER": "/opt/venvs/rocm10-venv/lib/python3.14/site-packages/_rocm_sdk_core/lib/llvm/bin/clang++",
+          "CMAKE_HIP_FLAGS_RELEASE": "-O3 -DNDEBUG"
+        }
+      },
+      "model_artifact": {
+        "model_id": "Qwen/Qwen3.5-2B",
+        "artifact_repo": "local_llama_quantize_from_unsloth_bf16",
+        "revision": "f6d5376be1edb4d416d56da11e5397a961aca8ae",
+        "quantization": "IQ2_XS",
+        "path": "/data/models/Qwen3.5-2B-GGUF/Qwen3.5-2B-IQ2_XS.gguf",
+        "sha256": "0daeee571ef8cd8911bb1c8645483ec6f7afffd22b7d47095b33d8ba1439412f"
+      }
+    }
+  ],
+  "collectors": {
+    "native": {
+      "ready": true,
+      "source": "runtime_native"
+    },
+    "gpu": {
+      "ready": true,
+      "source": "amd_smi",
+      "gpu": 0,
+      "interval_s": 0.25
+    },
+    "cpu_trace": {
+      "ready": true,
+      "binary": "/usr/bin/perf",
+      "version": "perf version 7.3.5"
+    },
+    "rocm_trace": {
+      "ready": true,
+      "binary": "/opt/venvs/rocm10-venv/bin/rocprofv3",
+      "version": "version: 1.3.5\n        git_revision: 6b0e43f341195e203754e08f850e437ff2fc09f9\n        library_arch: x86_64-unknown-linux-gnu\n         system_name: Linux\n    system_processor: x86_64\n      system_version: 6.12.73-95.123.amzn2023.x86_64\n         compiler_id: Clang\n    compiler_version: 23.0.0\n        rocm_version: 10.0.0"
+    },
+    "package_power": {
+      "ready": true,
+      "sensor": "/sys/bus/pci/devices/0000:c5:00.0/hwmon/hwmon7/power1_input",
+      "domain": "apu_package",
+      "source": "amdgpu_hwmon",
+      "apu_pci_address": "0000:c5:00.0",
+      "interval_s": 0.05
+    }
+  }
+}
+09a running llm_guided_search
+09a running heuristic_local_search
+bench: Impact Advisor could not interpret quantization-001: Invalid or missing measured pair references

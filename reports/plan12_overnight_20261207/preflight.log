@@ -1,0 +1,44 @@
+/opt/venvs/rocm10-venv/bin/amd-smi
+/opt/venvs/rocm10-venv/bin/rocprofv3
+/usr/bin/perf
+AMDSMI Tool: 27.0.0+6b0e43f3 | AMDSMI Library version: 27.0.0 | ROCm version: 10.0.0 | amdgpu version: N/A | ionic version: N/A
+             version: 1.3.5
+        git_revision: 6b0e43f341195e203754e08f850e437ff2fc09f9
+        library_arch: x86_64-unknown-linux-gnu
+         system_name: Linux
+    system_processor: x86_64
+      system_version: 6.12.73-95.123.amzn2023.x86_64
+         compiler_id: Clang
+    compiler_version: 23.0.0
+        rocm_version: 10.0.0
+perf version 7.3.1
+0
+
+ Performance counter stats for 'true':
+
+              1.71 msec task-clock                                                            
+           5551804      cycles                                                                
+           9739385      instructions                                                          
+
+       0.002077826 seconds time elapsed
+
+       0.000000000 seconds user
+       0.002104000 seconds sys
+
+
+[
+    {
+        "gpu": 0,
+        "process_list": [
+            {
+                "process_info": "No running processes detected"
+            }
+        ]
+    }
+]
+Filesystem      Size  Used Avail Use% Mounted on
+/dev/nvme0n1p5  1.3T  512G  736G  42% /
+               total        used        free      shared  buff/cache   available
+Mem:           122Gi       3.1Gi        52Gi       8.6Mi        68Gi       119Gi
+Swap:             0B          0B          0B
+{'sensor': '/sys/bus/pci/devices/0000:c5:00.0/hwmon/hwmon7/power1_input', 'domain': 'apu_package', 'source': 'amdgpu_hwmon', 'apu_pci_address': '0000:c5:00.0', 'interval_s': 0.05}

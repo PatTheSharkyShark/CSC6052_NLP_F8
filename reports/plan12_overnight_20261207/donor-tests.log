@@ -1,0 +1,27 @@
+
+==================================== ERRORS ====================================
+_ ERROR collecting prefetch/PPrefecth/experiment_harness/tests/test_gpu_analyzers.py _
+ImportError while importing test module '/home/zhaojia/workspace/projects/prefetch/PPrefecth/experiment_harness/tests/test_gpu_analyzers.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../prefetch/PPrefecth/experiment_harness/tests/test_gpu_analyzers.py:12: in <module>
+    from experiment_harness.analysis import gpu
+E   ModuleNotFoundError: No module named 'experiment_harness'
+_ ERROR collecting prefetch/PPrefecth/experiment_harness/tests/test_process_observer.py _
+ImportError while importing test module '/home/zhaojia/workspace/projects/prefetch/PPrefecth/experiment_harness/tests/test_process_observer.py'.
+Hint: make sure your test modules/packages have valid Python names.
+Traceback:
+/usr/lib/python3.14/importlib/__init__.py:88: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+../../prefetch/PPrefecth/experiment_harness/tests/test_process_observer.py:2: in <module>
+    from experiment_harness._runtime_imports import configure_runtime_imports
+E   ModuleNotFoundError: No module named 'experiment_harness'
+=========================== short test summary info ============================
+ERROR ../../prefetch/PPrefecth/experiment_harness/tests/test_gpu_analyzers.py
+ERROR ../../prefetch/PPrefecth/experiment_harness/tests/test_process_observer.py
+!!!!!!!!!!!!!!!!!!! Interrupted: 2 errors during collection !!!!!!!!!!!!!!!!!!!!
+2 errors in 0.04s

@@ -1,0 +1,7 @@
+2026-12-07T21:24:18+08:00
+44626.56
+7.3.0-11-generic
+timeout --signal=INT --kill-after=30s 25m .venv/bin/python reports/plan12_overnight_20261207/smoke.py amd_plan12_smoke_20261207 --execute
+2026-12-07T21:25:33+08:00
+44701.78
+exit=0

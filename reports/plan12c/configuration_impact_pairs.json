@@ -1,0 +1,5318 @@
+{
+  "llm_guided_search": [
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8"
+      ],
+      "run_ids": [
+        [
+          "r-ad7413868e4440de82cc38e45db4c7af"
+        ],
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.435141176470587,
+          "child": 8.34606274509804,
+          "delta": -3.0890784313725472,
+          "relative_delta": -0.2701390725047419,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 162.703799,
+          "child": 161.926902,
+          "delta": -0.7768969999999911,
+          "relative_delta": -0.004774916165294893,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 87.44972926592641,
+          "child": 119.81697604506245,
+          "delta": 32.36724677913604,
+          "relative_delta": 0.3701240364130835,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 85.45959377804309,
+          "child": 63.62757070819672,
+          "delta": -21.832023069846365,
+          "relative_delta": -0.2554660290867848,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-ad7413868e4440de82cc38e45db4c7af"
+        ],
+        [
+          "r-d9212609f296465ea8b059299e31f3bc"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.435141176470587,
+          "child": 6.7083137254901954,
+          "delta": -4.726827450980392,
+          "relative_delta": -0.41335978087498426,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 162.703799,
+          "child": 162.112489,
+          "delta": -0.5913099999999929,
+          "relative_delta": -0.003634272854317267,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 87.44972926592641,
+          "child": 149.06875869567762,
+          "delta": 61.61902942975121,
+          "relative_delta": 0.7046223006863009,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 85.45959377804309,
+          "child": 59.305637469371185,
+          "delta": -26.1539563086719,
+          "relative_delta": -0.3060388559369863,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q4_0",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-98fdc702cb0af9acb7a820eb95308ce2b83485ce4a147a016885dde642f17941"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-98fdc702cb0af9acb7a820eb95308ce2b83485ce4a147a016885dde642f17941"
+      ],
+      "run_ids": [
+        [
+          "r-ad7413868e4440de82cc38e45db4c7af"
+        ],
+        [
+          "r-1512982f0f6b45479d7f4697133a88cf"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.435141176470587,
+          "child": 11.992611764705883,
+          "delta": 0.5574705882352955,
+          "relative_delta": 0.04875065201489333,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 162.703799,
+          "child": 167.684085,
+          "delta": 4.980286000000007,
+          "relative_delta": 0.030609524981036286,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 87.44972926592641,
+          "child": 83.38467213146917,
+          "delta": -4.065057134457234,
+          "relative_delta": -0.04648450222293745,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 85.45959377804309,
+          "child": 89.59774145754112,
+          "delta": 4.138147679498033,
+          "relative_delta": 0.04842227181942487,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "draft_simple",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-ad7413868e4440de82cc38e45db4c7af"
+        ],
+        [
+          "r-dfb68cda0b3249a5927fd303130034e1"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.435141176470587,
+          "child": 8.603894117647059,
+          "delta": -2.8312470588235286,
+          "relative_delta": -0.24759178877906798,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 162.703799,
+          "child": 216.189358,
+          "delta": 53.485558999999995,
+          "relative_delta": 0.3287296260365746,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 87.44972926592641,
+          "child": 116.22644192574907,
+          "delta": 28.776712659822664,
+          "relative_delta": 0.32906577185980057,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 85.45959377804309,
+          "child": 73.08567210135169,
+          "delta": -12.373921676691396,
+          "relative_delta": -0.14479265732094546,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "ngram_simple",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-ad7413868e4440de82cc38e45db4c7af"
+        ],
+        [
+          "r-6280dabd3946418d88ebb2ee12a4081d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.435141176470587,
+          "child": 12.906098039215685,
+          "delta": 1.4709568627450977,
+          "relative_delta": 0.12863477940891527,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 162.703799,
+          "child": 161.595405,
+          "delta": -1.108394000000004,
+          "relative_delta": -0.006812342470257895,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 87.44972926592641,
+          "child": 77.48275249122243,
+          "delta": -9.96697677470398,
+          "relative_delta": -0.11397378652134349,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 85.45959377804309,
+          "child": 106.41427204711853,
+          "delta": 20.954678269075444,
+          "relative_delta": 0.24519983471369222,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "ngram_simple",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c"
+      ],
+      "run_ids": [
+        [
+          "r-66be21f9eb134673b04edb5fb7ffa5e7"
+        ],
+        [
+          "r-c8909d2253d44db6b3600a362b43d6f8"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.006501960784313,
+          "child": 7.075721568627451,
+          "delta": -0.930780392156862,
+          "relative_delta": -0.11625306491096934,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.832975,
+          "child": 161.671696,
+          "delta": -54.16127900000001,
+          "relative_delta": -0.25094070542279284,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 124.89848936501609,
+          "child": 141.3283423183058,
+          "delta": 16.42985295328971,
+          "relative_delta": 0.131545649885912,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 72.46824963006256,
+          "child": 68.85441414937392,
+          "delta": -3.6138354806886355,
+          "relative_delta": -0.049867845561837335,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "standard",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-66be21f9eb134673b04edb5fb7ffa5e7"
+        ],
+        [
+          "r-d9212609f296465ea8b059299e31f3bc"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.006501960784313,
+          "child": 6.7083137254901954,
+          "delta": -1.2981882352941172,
+          "relative_delta": -0.1621417494996713,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.832975,
+          "child": 162.112489,
+          "delta": -53.720485999999994,
+          "relative_delta": -0.24889841786223812,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 124.89848936501609,
+          "child": 149.06875869567762,
+          "delta": 24.170269330661526,
+          "relative_delta": 0.19351930878862644,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 72.46824963006256,
+          "child": 59.305637469371185,
+          "delta": -13.162612160691374,
+          "relative_delta": -0.1816328147552087,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "run_ids": [
+        [
+          "r-66be21f9eb134673b04edb5fb7ffa5e7"
+        ],
+        [
+          "r-5e24df2159aa4a3884f88946125f2571"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.006501960784313,
+          "child": 8.075290196078432,
+          "delta": 0.06878823529411981,
+          "relative_delta": 0.00859154667432085,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.832975,
+          "child": 210.190763,
+          "delta": -5.642212000000001,
+          "relative_delta": -0.026141566180978605,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 124.89848936501609,
+          "child": 123.83455897171667,
+          "delta": -1.0639303932994153,
+          "relative_delta": -0.008518360780089794,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 72.46824963006256,
+          "child": 66.09740811371735,
+          "delta": -6.370841516345209,
+          "relative_delta": -0.08791217600628157,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q8_0",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-66be21f9eb134673b04edb5fb7ffa5e7"
+        ],
+        [
+          "r-dfb68cda0b3249a5927fd303130034e1"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.006501960784313,
+          "child": 8.603894117647059,
+          "delta": 0.597392156862746,
+          "relative_delta": 0.07461337795066572,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.832975,
+          "child": 216.189358,
+          "delta": 0.3563829999999939,
+          "relative_delta": 0.001651198108166715,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 124.89848936501609,
+          "child": 116.22644192574907,
+          "delta": -8.672047439267018,
+          "relative_delta": -0.06943276482650597,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 72.46824963006256,
+          "child": 73.08567210135169,
+          "delta": 0.6174224712891316,
+          "relative_delta": 0.008519903191272906,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q4_0",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-43fdf91128f94b65ad2ee728e79c0cc4"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.633898039215685,
+          "delta": 0.2878352941176452,
+          "relative_delta": 0.034487554540217395,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 167.95509,
+          "delta": 6.028188,
+          "relative_delta": 0.03722783506350291,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 115.82253988383228,
+          "delta": -3.994436161230169,
+          "relative_delta": -0.03333781483291554,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 68.01766907260733,
+          "delta": 4.390098364410612,
+          "relative_delta": 0.06899679361552404,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "batch_size",
+      "from": 1024,
+      "to": 512,
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-460b40afea7e7369a6dde5e8f0bd6a68fc431ba111bef5c8a229dcf88d47b6d8"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-460b40afea7e7369a6dde5e8f0bd6a68fc431ba111bef5c8a229dcf88d47b6d8"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-6c5924ae65d1485ebf9150795a90b386"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.36478823529412,
+          "delta": 0.018725490196079164,
+          "relative_delta": 0.0022436316102556688,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 160.75521,
+          "delta": -1.1716920000000073,
+          "relative_delta": -0.0072359316798391365,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 119.54875268457272,
+          "delta": -0.2682233604897277,
+          "relative_delta": -0.002238608996348318,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 69.88256858293364,
+          "delta": 6.254997874736922,
+          "relative_delta": 0.09830640719292984,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "ngram_simple",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-43b5d451b571470a9f3ee0c7973437cc"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 10.013070588235294,
+          "delta": 1.6670078431372541,
+          "relative_delta": 0.1997358388081076,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 160.17541,
+          "delta": -1.7514920000000131,
+          "relative_delta": -0.010816559684443373,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 99.86946473491707,
+          "delta": -19.947511310145373,
+          "relative_delta": -0.1664831810030261,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 91.16796637371145,
+          "delta": 27.54039566551473,
+          "relative_delta": 0.43283745330806545,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-d9212609f296465ea8b059299e31f3bc"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 6.7083137254901954,
+          "delta": -1.6377490196078446,
+          "relative_delta": -0.1962301350501776,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 162.112489,
+          "delta": 0.18558699999999817,
+          "relative_delta": 0.0011461159184037138,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 149.06875869567762,
+          "delta": 29.25178265061517,
+          "relative_delta": 0.24413721340800446,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 59.305637469371185,
+          "delta": -4.321933238825537,
+          "relative_delta": -0.0679254793279224,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "draft_simple",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-5e24df2159aa4a3884f88946125f2571"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.075290196078432,
+          "delta": -0.27077254901960757,
+          "relative_delta": -0.03244314801954282,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 210.190763,
+          "delta": 48.26386099999999,
+          "relative_delta": 0.29805955899780007,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 123.83455897171667,
+          "delta": 4.017582926654228,
+          "relative_delta": 0.033530999189490804,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 66.09740811371735,
+          "delta": 2.4698374055206287,
+          "relative_delta": 0.038817094194081116,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-6b34242e1a9844f1a98301864db6a7d5"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.721019607843138,
+          "delta": 0.37495686274509765,
+          "relative_delta": 0.04492619744146113,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 168.57773,
+          "delta": 6.65082799999999,
+          "relative_delta": 0.04107302688962696,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 114.66549153274038,
+          "delta": -5.151484512322071,
+          "relative_delta": -0.042994612970240785,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 68.83434763581968,
+          "delta": 5.206776927622961,
+          "relative_delta": 0.08183208740597425,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "run_ids": [
+        [
+          "r-c8909d2253d44db6b3600a362b43d6f8"
+        ],
+        [
+          "r-43b5d451b571470a9f3ee0c7973437cc"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.075721568627451,
+          "child": 10.013070588235294,
+          "delta": 2.9373490196078436,
+          "relative_delta": 0.4151306677514772,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.671696,
+          "child": 160.17541,
+          "delta": -1.4962859999999978,
+          "relative_delta": -0.009255089400435299,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 141.3283423183058,
+          "child": 99.86946473491707,
+          "delta": -41.45887758338873,
+          "relative_delta": -0.29335147432786873,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.85441414937392,
+          "child": 91.16796637371145,
+          "delta": 22.313552224337528,
+          "relative_delta": 0.3240685800612599,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "standard",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-c8909d2253d44db6b3600a362b43d6f8"
+        ],
+        [
+          "r-d9212609f296465ea8b059299e31f3bc"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.075721568627451,
+          "child": 6.7083137254901954,
+          "delta": -0.36740784313725516,
+          "relative_delta": -0.051925141425332395,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.671696,
+          "child": 162.112489,
+          "delta": 0.44079300000001354,
+          "relative_delta": 0.002726469820666776,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 141.3283423183058,
+          "child": 149.06875869567762,
+          "delta": 7.740416377371815,
+          "relative_delta": 0.05476903111152691,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.85441414937392,
+          "child": 59.305637469371185,
+          "delta": -9.548776680002739,
+          "relative_delta": -0.13868067571219853,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "run_ids": [
+        [
+          "r-c8909d2253d44db6b3600a362b43d6f8"
+        ],
+        [
+          "r-e7698805c1e84d4495d50082a4f0c23b"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.075721568627451,
+          "child": 7.426180392156862,
+          "delta": 0.3504588235294115,
+          "relative_delta": 0.04952976458023539,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.671696,
+          "child": 172.124596,
+          "delta": 10.4529,
+          "relative_delta": 0.06465510202849607,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 141.3283423183058,
+          "child": 134.6587272585173,
+          "delta": -6.669615059788498,
+          "relative_delta": -0.04719233913298794,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.85441414937392,
+          "child": 70.78628122738988,
+          "delta": 1.931867078015955,
+          "relative_delta": 0.02805727275269426,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q8_0",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-c8909d2253d44db6b3600a362b43d6f8"
+        ],
+        [
+          "r-6280dabd3946418d88ebb2ee12a4081d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.075721568627451,
+          "child": 12.906098039215685,
+          "delta": 5.830376470588234,
+          "relative_delta": 0.8239974416798895,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.671696,
+          "child": 161.595405,
+          "delta": -0.07629099999999767,
+          "relative_delta": -0.0004718884126755104,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 141.3283423183058,
+          "child": 77.48275249122243,
+          "delta": -63.84558982708337,
+          "relative_delta": -0.4517536170012352,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.85441414937392,
+          "child": 106.41427204711853,
+          "delta": 37.55985789774461,
+          "relative_delta": 0.5454967319344497,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "Q8_0",
+      "parents": [
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d",
+        "c-98fdc702cb0af9acb7a820eb95308ce2b83485ce4a147a016885dde642f17941"
+      ],
+      "candidate_ids": [
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d",
+        "c-98fdc702cb0af9acb7a820eb95308ce2b83485ce4a147a016885dde642f17941"
+      ],
+      "run_ids": [
+        [
+          "r-43fdf91128f94b65ad2ee728e79c0cc4"
+        ],
+        [
+          "r-1512982f0f6b45479d7f4697133a88cf"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.633898039215685,
+          "child": 11.992611764705883,
+          "delta": 3.3587137254901975,
+          "relative_delta": 0.3890147544289633,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 167.95509,
+          "child": 167.684085,
+          "delta": -0.2710050000000024,
+          "relative_delta": -0.0016135563381854182,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 115.82253988383228,
+          "child": 83.38467213146917,
+          "delta": -32.437867752363104,
+          "relative_delta": -0.2800652427834655,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.01766907260733,
+          "child": 89.59774145754112,
+          "delta": 21.580072384933786,
+          "relative_delta": 0.31727156603819434,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q4_0",
+      "to": "q8_0",
+      "parents": [
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-43fdf91128f94b65ad2ee728e79c0cc4"
+        ],
+        [
+          "r-6b34242e1a9844f1a98301864db6a7d5"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.633898039215685,
+          "child": 8.721019607843138,
+          "delta": 0.08712156862745246,
+          "relative_delta": 0.010090641357095144,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 167.95509,
+          "child": 168.57773,
+          "delta": 0.6226399999999899,
+          "relative_delta": 0.003707181485241024,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 115.82253988383228,
+          "child": 114.66549153274038,
+          "delta": -1.1570483510919018,
+          "relative_delta": -0.009989837489770113,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.01766907260733,
+          "child": 68.83434763581968,
+          "delta": 0.8166785632123492,
+          "relative_delta": 0.012006859016891084,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q8_0",
+      "to": "f16",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "run_ids": [
+        [
+          "r-7a11986c173c4cafbab82b8c8e74743f"
+        ],
+        [
+          "r-43b5d451b571470a9f3ee0c7973437cc"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.16998431372549,
+          "child": 10.013070588235294,
+          "delta": -0.15691372549019533,
+          "relative_delta": -0.015429102017239432,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 167.999714,
+          "child": 160.17541,
+          "delta": -7.824304000000012,
+          "relative_delta": -0.04657331738076656,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 98.32856857511493,
+          "child": 99.86946473491707,
+          "delta": 1.540896159802145,
+          "relative_delta": 0.01567088977426766,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 90.168214845853,
+          "child": 91.16796637371145,
+          "delta": 0.9997515278584501,
+          "relative_delta": 0.011087626937802578,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "Q8_0",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71"
+      ],
+      "run_ids": [
+        [
+          "r-7a11986c173c4cafbab82b8c8e74743f"
+        ],
+        [
+          "r-5c2b25246f204d489d5b9966e3dc7de3"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.16998431372549,
+          "child": 13.078956862745098,
+          "delta": 2.9089725490196088,
+          "relative_delta": 0.28603510676940147,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 167.999714,
+          "child": 163.075191,
+          "delta": -4.924523000000022,
+          "relative_delta": -0.029312686806121716,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 98.32856857511493,
+          "child": 76.4586970118742,
+          "delta": -21.869871563240736,
+          "relative_delta": -0.22241625074134944,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 90.168214845853,
+          "child": 112.10374415792714,
+          "delta": 21.935529312074138,
+          "relative_delta": 0.24327341236126282,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "run_ids": [
+        [
+          "r-7a11986c173c4cafbab82b8c8e74743f"
+        ],
+        [
+          "r-e7698805c1e84d4495d50082a4f0c23b"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.16998431372549,
+          "child": 7.426180392156862,
+          "delta": -2.7438039215686274,
+          "relative_delta": -0.2697943120586301,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 167.999714,
+          "child": 172.124596,
+          "delta": 4.124881999999985,
+          "relative_delta": 0.024552910846026708,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 98.32856857511493,
+          "child": 134.6587272585173,
+          "delta": 36.330158683402374,
+          "relative_delta": 0.3694771439253601,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 90.168214845853,
+          "child": 70.78628122738988,
+          "delta": -19.381933618463123,
+          "relative_delta": -0.21495305914171076,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "draft_simple",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "run_ids": [
+        [
+          "r-7a11986c173c4cafbab82b8c8e74743f"
+        ],
+        [
+          "r-3bb995e73ce24818890b1dc780bf59f0"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.16998431372549,
+          "child": 8.330741176470587,
+          "delta": -1.8392431372549023,
+          "relative_delta": -0.18085014494787818,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 167.999714,
+          "child": 215.571543,
+          "delta": 47.57182899999998,
+          "relative_delta": 0.2831661308661512,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 98.32856857511493,
+          "child": 120.03733867334734,
+          "delta": 21.708770098232407,
+          "relative_delta": 0.22077785136929653,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 90.168214845853,
+          "child": 70.11580407540022,
+          "delta": -20.05241077045278,
+          "relative_delta": -0.22238890727440222,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "standard",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-7a11986c173c4cafbab82b8c8e74743f"
+        ],
+        [
+          "r-6b34242e1a9844f1a98301864db6a7d5"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.16998431372549,
+          "child": 8.721019607843138,
+          "delta": -1.4489647058823518,
+          "relative_delta": -0.14247462544527406,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 167.999714,
+          "child": 168.57773,
+          "delta": 0.578015999999991,
+          "relative_delta": 0.003440577285744611,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 98.32856857511493,
+          "child": 114.66549153274038,
+          "delta": 16.336922957625447,
+          "relative_delta": 0.16614625021359264,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 90.168214845853,
+          "child": 68.83434763581968,
+          "delta": -21.33386721003332,
+          "relative_delta": -0.2366007494603793,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "draft_simple",
+      "parents": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "candidate_ids": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "run_ids": [
+        [
+          "r-43b5d451b571470a9f3ee0c7973437cc"
+        ],
+        [
+          "r-5e24df2159aa4a3884f88946125f2571"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.013070588235294,
+          "child": 8.075290196078432,
+          "delta": -1.9377803921568617,
+          "relative_delta": -0.19352509053852346,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 160.17541,
+          "child": 210.190763,
+          "delta": 50.015353000000005,
+          "relative_delta": 0.3122536286936928,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 99.86946473491707,
+          "child": 123.83455897171667,
+          "delta": 23.9650942367996,
+          "relative_delta": 0.23996418024678523,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 91.16796637371145,
+          "child": 66.09740811371735,
+          "delta": -25.0705582599941,
+          "relative_delta": -0.2749930623353607,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "Q8_0",
+      "parents": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-43b5d451b571470a9f3ee0c7973437cc"
+        ],
+        [
+          "r-6280dabd3946418d88ebb2ee12a4081d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.013070588235294,
+          "child": 12.906098039215685,
+          "delta": 2.893027450980391,
+          "relative_delta": 0.28892510299283314,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 160.17541,
+          "child": 161.595405,
+          "delta": 1.4199950000000001,
+          "relative_delta": 0.00886524966597557,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 99.86946473491707,
+          "child": 77.48275249122243,
+          "delta": -22.386712243694646,
+          "relative_delta": -0.2241597299346258,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 91.16796637371145,
+          "child": 106.41427204711853,
+          "delta": 15.246305673407079,
+          "relative_delta": 0.1672331442703256,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "candidate_ids": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "run_ids": [
+        [
+          "r-5c2b25246f204d489d5b9966e3dc7de3"
+        ],
+        [
+          "r-e7698805c1e84d4495d50082a4f0c23b"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 13.078956862745098,
+          "child": 7.426180392156862,
+          "delta": -5.652776470588236,
+          "relative_delta": -0.43220392344055747,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 163.075191,
+          "child": 172.124596,
+          "delta": 9.049405000000007,
+          "relative_delta": 0.05549222382943588,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 76.4586970118742,
+          "child": 134.6587272585173,
+          "delta": 58.20003024664311,
+          "relative_delta": 0.7611956850063051,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 112.10374415792714,
+          "child": 70.78628122738988,
+          "delta": -41.31746293053726,
+          "relative_delta": -0.36856452245101573,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "draft_simple",
+      "parents": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486"
+      ],
+      "candidate_ids": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486"
+      ],
+      "run_ids": [
+        [
+          "r-5c2b25246f204d489d5b9966e3dc7de3"
+        ],
+        [
+          "r-62a22b1d85db4a919859ee5a3e36ae09"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 13.078956862745098,
+          "child": 8.789894117647059,
+          "delta": -4.28906274509804,
+          "relative_delta": -0.3279361488923684,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 163.075191,
+          "child": 220.795583,
+          "delta": 57.720392000000004,
+          "relative_delta": 0.3539495593784097,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 76.4586970118742,
+          "child": 113.76701318760449,
+          "delta": 37.3083161757303,
+          "relative_delta": 0.48795385788403167,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 112.10374415792714,
+          "child": 77.6185579027592,
+          "delta": -34.48518625516793,
+          "relative_delta": -0.3076185056458651,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q8_0",
+      "to": "f16",
+      "parents": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-5c2b25246f204d489d5b9966e3dc7de3"
+        ],
+        [
+          "r-6280dabd3946418d88ebb2ee12a4081d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 13.078956862745098,
+          "child": 12.906098039215685,
+          "delta": -0.17285882352941329,
+          "relative_delta": -0.013216560414064438,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 163.075191,
+          "child": 161.595405,
+          "delta": -1.47978599999999,
+          "relative_delta": -0.009074255813687749,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 76.4586970118742,
+          "child": 77.48275249122243,
+          "delta": 1.0240554793482346,
+          "relative_delta": 0.013393577439453313,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 112.10374415792714,
+          "child": 106.41427204711853,
+          "delta": -5.689472110808609,
+          "relative_delta": -0.050751847349482945,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "candidate_ids": [
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "run_ids": [
+        [
+          "r-d9212609f296465ea8b059299e31f3bc"
+        ],
+        [
+          "r-3ea2f68d72154060a16614383e36bf65"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 6.7083137254901954,
+          "child": 6.799070588235294,
+          "delta": 0.09075686274509831,
+          "relative_delta": 0.013529012872525793,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 162.112489,
+          "child": 171.494653,
+          "delta": 9.382163999999989,
+          "relative_delta": 0.057874405962639854,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 149.06875869567762,
+          "child": 147.07892601237884,
+          "delta": -1.989832683298772,
+          "relative_delta": -0.013348421900802137,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 59.305637469371185,
+          "child": 60.34489564395192,
+          "delta": 1.0392581745807377,
+          "relative_delta": 0.017523767030030998,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "standard",
+      "parents": [
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "candidate_ids": [
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "run_ids": [
+        [
+          "r-e7698805c1e84d4495d50082a4f0c23b"
+        ],
+        [
+          "r-3ea2f68d72154060a16614383e36bf65"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.426180392156862,
+          "child": 6.799070588235294,
+          "delta": -0.6271098039215683,
+          "relative_delta": -0.08444580804741673,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 172.124596,
+          "child": 171.494653,
+          "delta": -0.6299429999999973,
+          "relative_delta": -0.003659808154320939,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 134.6587272585173,
+          "child": 147.07892601237884,
+          "delta": 12.420198753861541,
+          "relative_delta": 0.09223463645261767,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 70.78628122738988,
+          "child": 60.34489564395192,
+          "delta": -10.441385583437956,
+          "relative_delta": -0.14750577940232,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "candidate_ids": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "run_ids": [
+        [
+          "r-5e24df2159aa4a3884f88946125f2571"
+        ],
+        [
+          "r-3bb995e73ce24818890b1dc780bf59f0"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.075290196078432,
+          "child": 8.330741176470587,
+          "delta": 0.25545098039215475,
+          "relative_delta": 0.03163365949575512,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 210.190763,
+          "child": 215.571543,
+          "delta": 5.380779999999987,
+          "relative_delta": 0.025599507434111112,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 123.83455897171667,
+          "child": 120.03733867334734,
+          "delta": -3.7972202983693393,
+          "relative_delta": -0.03066365584777194,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 66.09740811371735,
+          "child": 70.11580407540022,
+          "delta": 4.01839596168287,
+          "relative_delta": 0.060795061052460894,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "Q8_0",
+      "parents": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-5e24df2159aa4a3884f88946125f2571"
+        ],
+        [
+          "r-dfb68cda0b3249a5927fd303130034e1"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.075290196078432,
+          "child": 8.603894117647059,
+          "delta": 0.5286039215686262,
+          "relative_delta": 0.06545943349817072,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 210.190763,
+          "child": 216.189358,
+          "delta": 5.998594999999995,
+          "relative_delta": 0.02853881357288757,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 123.83455897171667,
+          "child": 116.22644192574907,
+          "delta": -7.608117045967603,
+          "relative_delta": -0.06143775299191938,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 66.09740811371735,
+          "child": 73.08567210135169,
+          "delta": 6.98826398763434,
+          "relative_delta": 0.10572674764510244,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "candidate_ids": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "run_ids": [
+        [
+          "r-62a22b1d85db4a919859ee5a3e36ae09"
+        ],
+        [
+          "r-3bb995e73ce24818890b1dc780bf59f0"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.789894117647059,
+          "child": 8.330741176470587,
+          "delta": -0.45915294117647143,
+          "relative_delta": -0.05223645871395101,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 220.795583,
+          "child": 215.571543,
+          "delta": -5.224040000000002,
+          "relative_delta": -0.02366007475792667,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 113.76701318760449,
+          "child": 120.03733867334734,
+          "delta": 6.270325485742845,
+          "relative_delta": 0.05511549710286346,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 77.6185579027592,
+          "child": 70.11580407540022,
+          "delta": -7.502753827358987,
+          "relative_delta": -0.09666185549026127,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q8_0",
+      "to": "f16",
+      "parents": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-62a22b1d85db4a919859ee5a3e36ae09"
+        ],
+        [
+          "r-dfb68cda0b3249a5927fd303130034e1"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.789894117647059,
+          "child": 8.603894117647059,
+          "delta": -0.18599999999999994,
+          "relative_delta": -0.021160664452894426,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 220.795583,
+          "child": 216.189358,
+          "delta": -4.606224999999995,
+          "relative_delta": -0.02086194360147139,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 113.76701318760449,
+          "child": 116.22644192574907,
+          "delta": 2.459428738144581,
+          "relative_delta": 0.02161811819818918,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 77.6185579027592,
+          "child": 73.08567210135169,
+          "delta": -4.532885801407517,
+          "relative_delta": -0.05839951068256552,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "standard",
+      "parents": [
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-3bb995e73ce24818890b1dc780bf59f0"
+        ],
+        [
+          "r-6b34242e1a9844f1a98301864db6a7d5"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.330741176470587,
+          "child": 8.721019607843138,
+          "delta": 0.39027843137255047,
+          "relative_delta": 0.04684798424356959,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.571543,
+          "child": 168.57773,
+          "delta": -46.99381299999999,
+          "relative_delta": -0.21799636606024567,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 120.03733867334734,
+          "child": 114.66549153274038,
+          "delta": -5.37184714060696,
+          "relative_delta": -0.04475146816796019,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 70.11580407540022,
+          "child": 68.83434763581968,
+          "delta": -1.2814564395805377,
+          "relative_delta": -0.01827628530370274,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "ngram_simple",
+      "parents": [
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-dfb68cda0b3249a5927fd303130034e1"
+        ],
+        [
+          "r-6280dabd3946418d88ebb2ee12a4081d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.603894117647059,
+          "child": 12.906098039215685,
+          "delta": 4.302203921568626,
+          "relative_delta": 0.5000298542429259,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 216.189358,
+          "child": 161.595405,
+          "delta": -54.593953,
+          "relative_delta": -0.2525284015136397,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 116.22644192574907,
+          "child": 77.48275249122243,
+          "delta": -38.743689434526644,
+          "relative_delta": -0.3333466016216683,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 73.08567210135169,
+          "child": 106.41427204711853,
+          "delta": 33.32859994576684,
+          "relative_delta": 0.4560209817807838,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "candidate_ids": [
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "run_ids": [
+        [
+          "r-6b34242e1a9844f1a98301864db6a7d5"
+        ],
+        [
+          "r-3ea2f68d72154060a16614383e36bf65"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.721019607843138,
+          "child": 6.799070588235294,
+          "delta": -1.921949019607844,
+          "relative_delta": -0.22038122903420188,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 168.57773,
+          "child": 171.494653,
+          "delta": 2.916922999999997,
+          "relative_delta": 0.017303133693875206,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 114.66549153274038,
+          "child": 147.07892601237884,
+          "delta": 32.41343447963847,
+          "relative_delta": 0.2826781976544659,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.83434763581968,
+          "child": 60.34489564395192,
+          "delta": -8.48945199186776,
+          "relative_delta": -0.12333162561200857,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    }
+  ],
+  "heuristic_local_search": [
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8"
+      ],
+      "run_ids": [
+        [
+          "r-6d5f993c552846629fe7f9408e0d3187"
+        ],
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.511929411764706,
+          "child": 8.34606274509804,
+          "delta": -3.165866666666666,
+          "relative_delta": -0.27500747732445996,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 159.933448,
+          "child": 161.926902,
+          "delta": 1.993454000000014,
+          "relative_delta": 0.012464272013944289,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.86641172226457,
+          "child": 119.81697604506245,
+          "delta": 32.950564322797874,
+          "relative_delta": 0.37932457056186164,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 83.53828942168727,
+          "child": 63.62757070819672,
+          "delta": -19.910718713490546,
+          "relative_delta": -0.2383424277816437,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-6d5f993c552846629fe7f9408e0d3187"
+        ],
+        [
+          "r-016e0c71f6c94671851dce2f8d5dc716"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.511929411764706,
+          "child": 6.650886274509804,
+          "delta": -4.861043137254902,
+          "relative_delta": -0.42226137456047297,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 159.933448,
+          "child": 163.067347,
+          "delta": 3.1338990000000138,
+          "relative_delta": 0.019595019298277203,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.86641172226457,
+          "child": 150.3559012627537,
+          "delta": 63.48948954048912,
+          "relative_delta": 0.7308865219790843,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 83.53828942168727,
+          "child": 59.09315602778704,
+          "delta": -24.445133393900228,
+          "relative_delta": -0.2926219050345321,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981"
+      ],
+      "run_ids": [
+        [
+          "r-6d5f993c552846629fe7f9408e0d3187"
+        ],
+        [
+          "r-f647c0d8db124e0f962cb16e9a5ca50d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.511929411764706,
+          "child": 11.585992156862744,
+          "delta": 0.07406274509803801,
+          "relative_delta": 0.006433564908967302,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 159.933448,
+          "child": 164.830982,
+          "delta": 4.897534000000007,
+          "relative_delta": 0.03062232485602391,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.86641172226457,
+          "child": 86.31112350681757,
+          "delta": -0.5552882154470069,
+          "relative_delta": -0.006392438739410736,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 83.53828942168727,
+          "child": 81.50248285456968,
+          "delta": -2.0358065671175893,
+          "relative_delta": -0.024369742081277,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "draft_simple",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-6d5f993c552846629fe7f9408e0d3187"
+        ],
+        [
+          "r-3e5acf7486cb4d9fbda968eb5b6b56bd"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.511929411764706,
+          "child": 8.673372549019607,
+          "delta": -2.838556862745099,
+          "relative_delta": -0.24657524913627543,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 159.933448,
+          "child": 215.873278,
+          "delta": 55.93983,
+          "relative_delta": 0.34976942409195105,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.86641172226457,
+          "child": 115.29540491294067,
+          "delta": 28.428993190676096,
+          "relative_delta": 0.32727256285860273,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 83.53828942168727,
+          "child": 69.81122677357055,
+          "delta": -13.727062648116714,
+          "relative_delta": -0.16432060966468687,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "ngram_simple",
+      "parents": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-0e4948d2e1acfc3556b22e015ec579f7ec5665f1d715cba0eaf2432605063309",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-6d5f993c552846629fe7f9408e0d3187"
+        ],
+        [
+          "r-6eab3c1474a14d71b6baf53101b2a5ef"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.511929411764706,
+          "child": 12.887541176470588,
+          "delta": 1.3756117647058819,
+          "relative_delta": 0.11949445792293208,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 159.933448,
+          "child": 162.53259,
+          "delta": 2.5991420000000005,
+          "relative_delta": 0.016251397268693915,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.86641172226457,
+          "child": 77.594320460892,
+          "delta": -9.272091261372566,
+          "relative_delta": -0.10673966010036136,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 83.53828942168727,
+          "child": 99.14474466243911,
+          "delta": 15.606455240751842,
+          "relative_delta": 0.1868179890777159,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "ngram_simple",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c"
+      ],
+      "run_ids": [
+        [
+          "r-5fd033db3ad64cc39f89b87452d94c4c"
+        ],
+        [
+          "r-690ae4d8949b4cb2bf5e15637587dec4"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.946850980392156,
+          "child": 7.011988235294118,
+          "delta": -0.9348627450980382,
+          "relative_delta": -0.11763939545421112,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 217.835323,
+          "child": 165.077982,
+          "delta": -52.757341,
+          "relative_delta": -0.2421891008006998,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 125.83600755410825,
+          "child": 142.612903279929,
+          "delta": 16.776895725820737,
+          "relative_delta": 0.1333234902466755,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.39205531889331,
+          "child": 65.56370222652264,
+          "delta": -2.8283530923706763,
+          "relative_delta": -0.04135499480433575,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "standard",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-5fd033db3ad64cc39f89b87452d94c4c"
+        ],
+        [
+          "r-016e0c71f6c94671851dce2f8d5dc716"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.946850980392156,
+          "child": 6.650886274509804,
+          "delta": -1.2959647058823522,
+          "relative_delta": -0.16307902451926937,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 217.835323,
+          "child": 163.067347,
+          "delta": -54.767975999999976,
+          "relative_delta": -0.25141916951641485,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 125.83600755410825,
+          "child": 150.3559012627537,
+          "delta": 24.51989370864544,
+          "relative_delta": 0.1948559413576605,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.39205531889331,
+          "child": 59.09315602778704,
+          "delta": -9.298899291106274,
+          "relative_delta": -0.13596461237709656,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "run_ids": [
+        [
+          "r-5fd033db3ad64cc39f89b87452d94c4c"
+        ],
+        [
+          "r-c01225815e7c44ee88d4d22a034c14cf"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.946850980392156,
+          "child": 8.162537254901961,
+          "delta": 0.21568627450980493,
+          "relative_delta": 0.02714109966853328,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 217.835323,
+          "child": 211.604076,
+          "delta": -6.231246999999996,
+          "relative_delta": -0.028605310259989362,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 125.83600755410825,
+          "child": 122.51092629310283,
+          "delta": -3.3250812610054226,
+          "relative_delta": -0.026423925278904532,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.39205531889331,
+          "child": 68.08739916823194,
+          "delta": -0.30465615066137275,
+          "relative_delta": -0.004454554688272564,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q8_0",
+      "parents": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-0fbb4a728f175361c98deeec899ecff03e0db7ee19ef93a623fb0b55474b8bee",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-5fd033db3ad64cc39f89b87452d94c4c"
+        ],
+        [
+          "r-3e5acf7486cb4d9fbda968eb5b6b56bd"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.946850980392156,
+          "child": 8.673372549019607,
+          "delta": 0.7265215686274509,
+          "relative_delta": 0.0914225735980265,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 217.835323,
+          "child": 215.873278,
+          "delta": -1.9620449999999892,
+          "relative_delta": -0.009007010309342665,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 125.83600755410825,
+          "child": 115.29540491294067,
+          "delta": -10.540602641167581,
+          "relative_delta": -0.08376459843288675,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.39205531889331,
+          "child": 69.81122677357055,
+          "delta": 1.4191714546772403,
+          "relative_delta": 0.02075053086297867,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q4_0",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-66c06944a816478ebcceb0a1ecf6769d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.735945098039217,
+          "delta": 0.3898823529411768,
+          "relative_delta": 0.046714524542745564,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 166.232622,
+          "delta": 4.30571999999998,
+          "relative_delta": 0.026590516750576623,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 114.46958386041713,
+          "delta": -5.347392184645315,
+          "relative_delta": -0.044629670695696684,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 67.09898824379647,
+          "delta": 3.4714175355997483,
+          "relative_delta": 0.054558385570306685,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "batch_size",
+      "from": 1024,
+      "to": 512,
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-460b40afea7e7369a6dde5e8f0bd6a68fc431ba111bef5c8a229dcf88d47b6d8"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-460b40afea7e7369a6dde5e8f0bd6a68fc431ba111bef5c8a229dcf88d47b6d8"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-4b889aad29c44a20b181bb4d08df0453"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.395345098039217,
+          "delta": 0.049282352941176555,
+          "relative_delta": 0.005904862501797264,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 161.30848,
+          "delta": -0.6184220000000096,
+          "relative_delta": -0.0038191430352938482,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 119.1136264587332,
+          "delta": -0.7033495863292529,
+          "relative_delta": -0.005870199779242696,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 64.87103455023099,
+          "delta": 1.2434638420342665,
+          "relative_delta": 0.019542846413812234,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "ngram_simple",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-f21d551885f1487c8f24ac17d2a4ab28"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 9.874321568627451,
+          "delta": 1.528258823529411,
+          "relative_delta": 0.18311135084947877,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 160.948449,
+          "delta": -0.9784530000000018,
+          "relative_delta": -0.0060425598706260785,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 101.27278041837175,
+          "delta": -18.544195626690694,
+          "relative_delta": -0.1547710202577332,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 87.79012364822233,
+          "delta": 24.162552940025613,
+          "relative_delta": 0.37974973224795633,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-016e0c71f6c94671851dce2f8d5dc716"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 6.650886274509804,
+          "delta": -1.695176470588236,
+          "relative_delta": -0.20311091856862418,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 163.067347,
+          "delta": 1.1404449999999997,
+          "relative_delta": 0.007042961891533006,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 150.3559012627537,
+          "delta": 30.538925217691244,
+          "relative_delta": 0.25487978603470796,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 59.09315602778704,
+          "delta": -4.534414680409682,
+          "relative_delta": -0.07126493483783977,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "draft_simple",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-c01225815e7c44ee88d4d22a034c14cf"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.162537254901961,
+          "delta": -0.18352549019607878,
+          "relative_delta": -0.021989469262481916,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 211.604076,
+          "delta": 49.67717399999998,
+          "relative_delta": 0.30678765162814003,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 122.51092629310283,
+          "delta": 2.6939502480403803,
+          "relative_delta": 0.02248387780231744,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 68.08739916823194,
+          "delta": 4.459828460035219,
+          "relative_delta": 0.07009270368797356,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-13c738585b576e0006b06d9aa59dbc1f8d86a52ece9855480c073189e4ad3bf8",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-9ccf9cd1c3384e0bbac9fef57b189f5e"
+        ],
+        [
+          "r-23a334d2833e4f628cb96c14ab95c8e6"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.34606274509804,
+          "child": 8.504917647058823,
+          "delta": 0.15885490196078322,
+          "relative_delta": 0.019033513982875908,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 161.926902,
+          "child": 165.106665,
+          "delta": 3.17976299999998,
+          "relative_delta": 0.01963702732977612,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 119.81697604506245,
+          "child": 117.57903385999519,
+          "delta": -2.2379421850672543,
+          "relative_delta": -0.018678005896473115,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 63.62757070819672,
+          "child": 67.88923571806122,
+          "delta": 4.261665009864494,
+          "relative_delta": 0.06697827627914595,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "run_ids": [
+        [
+          "r-690ae4d8949b4cb2bf5e15637587dec4"
+        ],
+        [
+          "r-f21d551885f1487c8f24ac17d2a4ab28"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.011988235294118,
+          "child": 9.874321568627451,
+          "delta": 2.862333333333333,
+          "relative_delta": 0.4082056668215833,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 165.077982,
+          "child": 160.948449,
+          "delta": -4.129532999999981,
+          "relative_delta": -0.02501564987631107,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 142.612903279929,
+          "child": 101.27278041837175,
+          "delta": -41.340122861557234,
+          "relative_delta": -0.28987645515085275,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 65.56370222652264,
+          "child": 87.79012364822233,
+          "delta": 22.226421421699698,
+          "relative_delta": 0.33900497785966077,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "standard",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5"
+      ],
+      "run_ids": [
+        [
+          "r-690ae4d8949b4cb2bf5e15637587dec4"
+        ],
+        [
+          "r-016e0c71f6c94671851dce2f8d5dc716"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.011988235294118,
+          "child": 6.650886274509804,
+          "delta": -0.361101960784314,
+          "relative_delta": -0.05149779900752608,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 165.077982,
+          "child": 163.067347,
+          "delta": -2.0106349999999793,
+          "relative_delta": -0.012179910219643824,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 142.612903279929,
+          "child": 150.3559012627537,
+          "delta": 7.742997982824704,
+          "relative_delta": 0.05429381076147292,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 65.56370222652264,
+          "child": 59.09315602778704,
+          "delta": -6.470546198735597,
+          "relative_delta": -0.0986909826473779,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "run_ids": [
+        [
+          "r-690ae4d8949b4cb2bf5e15637587dec4"
+        ],
+        [
+          "r-8f443f05050a41788175e7949cc4f3ba"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.011988235294118,
+          "child": 7.173474509803922,
+          "delta": 0.16148627450980424,
+          "relative_delta": 0.023030026447702773,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 165.077982,
+          "child": 168.509864,
+          "delta": 3.4318820000000017,
+          "relative_delta": 0.020789459371995483,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 142.612903279929,
+          "child": 139.40246091811005,
+          "delta": -3.2104423618189344,
+          "relative_delta": -0.022511584071164232,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 65.56370222652264,
+          "child": 66.96441611730845,
+          "delta": 1.4007138907858092,
+          "relative_delta": 0.021364167111038692,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "IQ2_XS",
+      "to": "Q8_0",
+      "parents": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-174a06faea916d615430f7c0d77a29b530784984445b14131f3efae1c212a43c",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-690ae4d8949b4cb2bf5e15637587dec4"
+        ],
+        [
+          "r-6eab3c1474a14d71b6baf53101b2a5ef"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.5,
+          "delta": 0.25,
+          "relative_delta": 1.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.011988235294118,
+          "child": 12.887541176470588,
+          "delta": 5.87555294117647,
+          "relative_delta": 0.8379296633161022,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 165.077982,
+          "child": 162.53259,
+          "delta": -2.5453919999999925,
+          "relative_delta": -0.015419330725765673,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 142.612903279929,
+          "child": 77.594320460892,
+          "delta": -65.01858281903698,
+          "relative_delta": -0.4559095378025836,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 65.56370222652264,
+          "child": 99.14474466243911,
+          "delta": 33.58104243591647,
+          "relative_delta": 0.5121895392650944,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q4_0",
+      "to": "q8_0",
+      "parents": [
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-18a5818774ed002c6049eafac0cbbd205f0f8fb32b9e689a9756a78742402a6d",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-66c06944a816478ebcceb0a1ecf6769d"
+        ],
+        [
+          "r-23a334d2833e4f628cb96c14ab95c8e6"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.735945098039217,
+          "child": 8.504917647058823,
+          "delta": -0.23102745098039357,
+          "relative_delta": -0.026445616174058568,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.232622,
+          "child": 165.106665,
+          "delta": -1.1259569999999997,
+          "relative_delta": -0.0067733817012162615,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 114.46958386041713,
+          "child": 117.57903385999519,
+          "delta": 3.109449999578061,
+          "relative_delta": 0.027163984481412003,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 67.09898824379647,
+          "child": 67.88923571806122,
+          "delta": 0.7902474742647456,
+          "relative_delta": 0.011777338152901384,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q8_0",
+      "to": "f16",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a"
+      ],
+      "run_ids": [
+        [
+          "r-6a7aa334f0e84824ae5f524cb8e0bea7"
+        ],
+        [
+          "r-f21d551885f1487c8f24ac17d2a4ab28"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.269858823529411,
+          "child": 9.874321568627451,
+          "delta": -0.39553725490196,
+          "relative_delta": -0.03851438093732499,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.49444,
+          "child": 160.948449,
+          "delta": -5.545990999999987,
+          "relative_delta": -0.033310367601464566,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 97.37232197475652,
+          "child": 101.27278041837175,
+          "delta": 3.9004584436152356,
+          "relative_delta": 0.04005715756297172,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 88.52772309413882,
+          "child": 87.79012364822233,
+          "delta": -0.7375994459164872,
+          "relative_delta": -0.008331847020759101,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "Q8_0",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71"
+      ],
+      "run_ids": [
+        [
+          "r-6a7aa334f0e84824ae5f524cb8e0bea7"
+        ],
+        [
+          "r-10050877e1194fa0b5d7745957957332"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.269858823529411,
+          "child": 13.176933333333332,
+          "delta": 2.9070745098039215,
+          "relative_delta": 0.2830685951732349,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.49444,
+          "child": 166.802584,
+          "delta": 0.30814399999999864,
+          "relative_delta": 0.0018507765184230696,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 97.37232197475652,
+          "child": 75.89019195159219,
+          "delta": -21.48213002316433,
+          "relative_delta": -0.22061844256660026,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 88.52772309413882,
+          "child": 101.39488696781773,
+          "delta": 12.867163873678905,
+          "relative_delta": 0.14534615173595045,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "run_ids": [
+        [
+          "r-6a7aa334f0e84824ae5f524cb8e0bea7"
+        ],
+        [
+          "r-8f443f05050a41788175e7949cc4f3ba"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.269858823529411,
+          "child": 7.173474509803922,
+          "delta": -3.0963843137254887,
+          "relative_delta": -0.3015021303536638,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.49444,
+          "child": 168.509864,
+          "delta": 2.015423999999996,
+          "relative_delta": 0.012105052877441408,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 97.37232197475652,
+          "child": 139.40246091811005,
+          "delta": 42.030138943353535,
+          "relative_delta": 0.43164359328156643,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 88.52772309413882,
+          "child": 66.96441611730845,
+          "delta": -21.563306976830376,
+          "relative_delta": -0.24357688442862507,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "draft_simple",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "run_ids": [
+        [
+          "r-6a7aa334f0e84824ae5f524cb8e0bea7"
+        ],
+        [
+          "r-b1664b7e55b0473a9fbec09c95643541"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.269858823529411,
+          "child": 8.173619607843138,
+          "delta": -2.096239215686273,
+          "relative_delta": -0.20411567984591486,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.49444,
+          "child": 210.957712,
+          "delta": 44.46327199999999,
+          "relative_delta": 0.2670555965712728,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 97.37232197475652,
+          "child": 122.34481759347263,
+          "delta": 24.97249561871611,
+          "relative_delta": 0.2564640044754212,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 88.52772309413882,
+          "child": 67.30686310597727,
+          "delta": -21.22085998816155,
+          "relative_delta": -0.23970863867802927,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "standard",
+      "parents": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-2a6e74ce80b47a0028abe061ace908b269df761df5559a37e8a0f9844879ef7f",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-6a7aa334f0e84824ae5f524cb8e0bea7"
+        ],
+        [
+          "r-23a334d2833e4f628cb96c14ab95c8e6"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 10.269858823529411,
+          "child": 8.504917647058823,
+          "delta": -1.7649411764705878,
+          "relative_delta": -0.17185642050179964,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.49444,
+          "child": 165.106665,
+          "delta": -1.3877750000000049,
+          "relative_delta": -0.008335263327712355,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 97.37232197475652,
+          "child": 117.57903385999519,
+          "delta": 20.206711885238676,
+          "relative_delta": 0.20752007834913502,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 88.52772309413882,
+          "child": 67.88923571806122,
+          "delta": -20.638487376077606,
+          "relative_delta": -0.2331302179107329,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "draft_simple",
+      "parents": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "candidate_ids": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe"
+      ],
+      "run_ids": [
+        [
+          "r-f21d551885f1487c8f24ac17d2a4ab28"
+        ],
+        [
+          "r-c01225815e7c44ee88d4d22a034c14cf"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 9.874321568627451,
+          "child": 8.162537254901961,
+          "delta": -1.7117843137254898,
+          "relative_delta": -0.17335715692753473,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 160.948449,
+          "child": 211.604076,
+          "delta": 50.65562699999998,
+          "relative_delta": 0.31473199844255706,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 101.27278041837175,
+          "child": 122.51092629310283,
+          "delta": 21.238145874731075,
+          "relative_delta": 0.20971228188851318,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 87.79012364822233,
+          "child": 68.08739916823194,
+          "delta": -19.702724479990394,
+          "relative_delta": -0.2244298522569555,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "Q8_0",
+      "parents": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-4f065049d522a0d24aae0244e0e8ccb2fd0d0526515b43203e401e87188fd88a",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-f21d551885f1487c8f24ac17d2a4ab28"
+        ],
+        [
+          "r-6eab3c1474a14d71b6baf53101b2a5ef"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 9.874321568627451,
+          "child": 12.887541176470588,
+          "delta": 3.013219607843137,
+          "relative_delta": 0.30515712769743025,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 160.948449,
+          "child": 162.53259,
+          "delta": 1.5841409999999883,
+          "relative_delta": 0.009842536600026435,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 101.27278041837175,
+          "child": 77.594320460892,
+          "delta": -23.678459957479745,
+          "relative_delta": -0.23380872787002369,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 87.79012364822233,
+          "child": 99.14474466243911,
+          "delta": 11.354621014216775,
+          "relative_delta": 0.12933825061820262,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "candidate_ids": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7"
+      ],
+      "run_ids": [
+        [
+          "r-10050877e1194fa0b5d7745957957332"
+        ],
+        [
+          "r-8f443f05050a41788175e7949cc4f3ba"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 13.176933333333332,
+          "child": 7.173474509803922,
+          "delta": -6.00345882352941,
+          "relative_delta": -0.4556036424911267,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.802584,
+          "child": 168.509864,
+          "delta": 1.7072799999999972,
+          "relative_delta": 0.010235333044960486,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 75.89019195159219,
+          "child": 139.40246091811005,
+          "delta": 63.512268966517865,
+          "relative_delta": 0.8368969340205413,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 101.39488696781773,
+          "child": 66.96441611730845,
+          "delta": -34.43047085050928,
+          "relative_delta": -0.3395681170928999,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "standard",
+      "parents": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981"
+      ],
+      "candidate_ids": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981"
+      ],
+      "run_ids": [
+        [
+          "r-10050877e1194fa0b5d7745957957332"
+        ],
+        [
+          "r-f647c0d8db124e0f962cb16e9a5ca50d"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 13.176933333333332,
+          "child": 11.585992156862744,
+          "delta": -1.5909411764705883,
+          "relative_delta": -0.12073683126604484,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.802584,
+          "child": 164.830982,
+          "delta": -1.97160199999999,
+          "relative_delta": -0.011819972764930249,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 75.89019195159219,
+          "child": 86.31112350681757,
+          "delta": 10.42093155522538,
+          "relative_delta": 0.13731592037443446,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 101.39488696781773,
+          "child": 81.50248285456968,
+          "delta": -19.89240411324805,
+          "relative_delta": -0.19618744798800167,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "draft_simple",
+      "parents": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486"
+      ],
+      "candidate_ids": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486"
+      ],
+      "run_ids": [
+        [
+          "r-10050877e1194fa0b5d7745957957332"
+        ],
+        [
+          "r-d506144e7f92437da995aae75defe95e"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 13.176933333333332,
+          "child": 8.67764705882353,
+          "delta": -4.499286274509803,
+          "relative_delta": -0.341451699017713,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.802584,
+          "child": 215.146124,
+          "delta": 48.34353999999999,
+          "relative_delta": 0.2898248866456409,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 75.89019195159219,
+          "child": 115.23861171366593,
+          "delta": 39.348419762073746,
+          "relative_delta": 0.5184915039768615,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 101.39488696781773,
+          "child": 69.60540458204312,
+          "delta": -31.789482385774605,
+          "relative_delta": -0.3135215525795146,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q8_0",
+      "to": "f16",
+      "parents": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-5398444c677ed8bfcda2bb633f1d344c7ce969368b266800f4982dd6bf540c71",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-10050877e1194fa0b5d7745957957332"
+        ],
+        [
+          "r-6eab3c1474a14d71b6baf53101b2a5ef"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 13.176933333333332,
+          "child": 12.887541176470588,
+          "delta": -0.28939215686274444,
+          "relative_delta": -0.02196202633359895,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 166.802584,
+          "child": 162.53259,
+          "delta": -4.269993999999997,
+          "relative_delta": -0.02559908784146891,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 75.89019195159219,
+          "child": 77.594320460892,
+          "delta": 1.7041285092998208,
+          "relative_delta": 0.02245518775847645,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 101.39488696781773,
+          "child": 99.14474466243911,
+          "delta": -2.250142305378617,
+          "relative_delta": -0.022191871529900733,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "candidate_ids": [
+        "c-5ba01915da95f5e607ac50b4c0f0819cbbd31a413a1b703a580e39d68590a7c5",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "run_ids": [
+        [
+          "r-016e0c71f6c94671851dce2f8d5dc716"
+        ],
+        [
+          "r-bb4ecdb7868449cca9a52126319aeca7"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 6.650886274509804,
+          "child": 6.92195294117647,
+          "delta": 0.2710666666666661,
+          "relative_delta": 0.04075647296895703,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 163.067347,
+          "child": 169.590116,
+          "delta": 6.5227689999999825,
+          "relative_delta": 0.04000046066856035,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 150.3559012627537,
+          "child": 144.46789923279047,
+          "delta": -5.888002029963218,
+          "relative_delta": -0.03916043188536824,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 59.09315602778704,
+          "child": 57.05613803102594,
+          "delta": -2.037017996761101,
+          "relative_delta": -0.03447130147868977,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "ngram_simple",
+      "to": "standard",
+      "parents": [
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "candidate_ids": [
+        "c-86f16c83246006a969d946a832b69b8e1ea4cbc30ef49c481a2f20b622378de7",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "run_ids": [
+        [
+          "r-8f443f05050a41788175e7949cc4f3ba"
+        ],
+        [
+          "r-bb4ecdb7868449cca9a52126319aeca7"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.25,
+          "child": 0.25,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 7.173474509803922,
+          "child": 6.92195294117647,
+          "delta": -0.2515215686274521,
+          "relative_delta": -0.03506272564065013,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 168.509864,
+          "child": 169.590116,
+          "delta": 1.0802520000000015,
+          "relative_delta": 0.006410615820092298,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 139.40246091811005,
+          "child": 144.46789923279047,
+          "delta": 5.065438314680421,
+          "relative_delta": 0.036336792631344136,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 66.96441611730845,
+          "child": 57.05613803102594,
+          "delta": -9.908278086282508,
+          "relative_delta": -0.14796333128515837,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "standard",
+      "to": "draft_simple",
+      "parents": [
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981",
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486"
+      ],
+      "candidate_ids": [
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981",
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486"
+      ],
+      "run_ids": [
+        [
+          "r-f647c0d8db124e0f962cb16e9a5ca50d"
+        ],
+        [
+          "r-d506144e7f92437da995aae75defe95e"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.585992156862744,
+          "child": 8.67764705882353,
+          "delta": -2.9083450980392147,
+          "relative_delta": -0.25102253295731014,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 164.830982,
+          "child": 215.146124,
+          "delta": 50.31514199999998,
+          "relative_delta": 0.3052529408579267,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.31112350681757,
+          "child": 115.23861171366593,
+          "delta": 28.927488206848366,
+          "relative_delta": 0.3351536514822847,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 81.50248285456968,
+          "child": 69.60540458204312,
+          "delta": -11.897078272526556,
+          "relative_delta": -0.14597197356251473,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-f647c0d8db124e0f962cb16e9a5ca50d"
+        ],
+        [
+          "r-23a334d2833e4f628cb96c14ab95c8e6"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.585992156862744,
+          "child": 8.504917647058823,
+          "delta": -3.081074509803921,
+          "relative_delta": -0.2659310025493936,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 164.830982,
+          "child": 165.106665,
+          "delta": 0.2756829999999866,
+          "relative_delta": 0.00167251930829355,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.31112350681757,
+          "child": 117.57903385999519,
+          "delta": 31.267910353177626,
+          "relative_delta": 0.3622697641134034,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 81.50248285456968,
+          "child": 67.88923571806122,
+          "delta": -13.613247136508463,
+          "relative_delta": -0.16702861875753514,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "candidate_ids": [
+        "c-98460de92f40d1bae8c44c30848b67f9837535e1b0ea98ba2d3551527f332981",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "run_ids": [
+        [
+          "r-f647c0d8db124e0f962cb16e9a5ca50d"
+        ],
+        [
+          "r-bb4ecdb7868449cca9a52126319aeca7"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 11.585992156862744,
+          "child": 6.92195294117647,
+          "delta": -4.664039215686274,
+          "relative_delta": -0.40255846478573853,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 164.830982,
+          "child": 169.590116,
+          "delta": 4.759133999999989,
+          "relative_delta": 0.028872812272634454,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 86.31112350681757,
+          "child": 144.46789923279047,
+          "delta": 58.156775725972906,
+          "relative_delta": 0.6738039474295477,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 81.50248285456968,
+          "child": 57.05613803102594,
+          "delta": -24.44634482354374,
+          "relative_delta": -0.2999460135118213,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "f16",
+      "to": "q8_0",
+      "parents": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "candidate_ids": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "run_ids": [
+        [
+          "r-c01225815e7c44ee88d4d22a034c14cf"
+        ],
+        [
+          "r-b1664b7e55b0473a9fbec09c95643541"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.162537254901961,
+          "child": 8.173619607843138,
+          "delta": 0.011082352941176765,
+          "relative_delta": 0.001357709324330658,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 211.604076,
+          "child": 210.957712,
+          "delta": -0.6463640000000055,
+          "relative_delta": -0.0030545914436922545,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 122.51092629310283,
+          "child": 122.34481759347263,
+          "delta": -0.16610869963020036,
+          "relative_delta": -0.00135586844909483,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.08739916823194,
+          "child": 67.30686310597727,
+          "delta": -0.7805360622546686,
+          "relative_delta": -0.01146373736976062,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "Q8_0",
+      "parents": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-c01225815e7c44ee88d4d22a034c14cf"
+        ],
+        [
+          "r-3e5acf7486cb4d9fbda968eb5b6b56bd"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.162537254901961,
+          "child": 8.673372549019607,
+          "delta": 0.5108352941176459,
+          "relative_delta": 0.06258290506556242,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 211.604076,
+          "child": 215.873278,
+          "delta": 4.269202000000007,
+          "relative_delta": 0.020175424220089253,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 122.51092629310283,
+          "child": 115.29540491294067,
+          "delta": -7.2155213801621585,
+          "relative_delta": -0.05889696207911523,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 68.08739916823194,
+          "child": 69.81122677357055,
+          "delta": 1.723827605338613,
+          "relative_delta": 0.02531786536711939,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q8_0",
+      "to": "Q4_K_M",
+      "parents": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "candidate_ids": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00"
+      ],
+      "run_ids": [
+        [
+          "r-d506144e7f92437da995aae75defe95e"
+        ],
+        [
+          "r-b1664b7e55b0473a9fbec09c95643541"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.67764705882353,
+          "child": 8.173619607843138,
+          "delta": -0.5040274509803915,
+          "relative_delta": -0.05808342371655813,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.146124,
+          "child": 210.957712,
+          "delta": -4.188412,
+          "relative_delta": -0.01946775485483531,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 115.23861171366593,
+          "child": 122.34481759347263,
+          "delta": 7.106205879806694,
+          "relative_delta": 0.06166514655229904,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 69.60540458204312,
+          "child": 67.30686310597727,
+          "delta": -2.29854147606585,
+          "relative_delta": -0.0330224569466669,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "kv_cache_precision",
+      "from": "q8_0",
+      "to": "f16",
+      "parents": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "candidate_ids": [
+        "c-a54805f3282bf9348ab85b292f475510a22fc93105d7404078f7b051d6044486",
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004"
+      ],
+      "run_ids": [
+        [
+          "r-d506144e7f92437da995aae75defe95e"
+        ],
+        [
+          "r-3e5acf7486cb4d9fbda968eb5b6b56bd"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.67764705882353,
+          "child": 8.673372549019607,
+          "delta": -0.0042745098039222995,
+          "relative_delta": -0.0004925885755604603,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.146124,
+          "child": 215.873278,
+          "delta": 0.727154000000013,
+          "relative_delta": 0.0033798145487390374,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 115.23861171366593,
+          "child": 115.29540491294067,
+          "delta": 0.05679319927473614,
+          "relative_delta": 0.0004928313386475927,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 69.60540458204312,
+          "child": 69.81122677357055,
+          "delta": 0.20582219152743164,
+          "relative_delta": 0.002956985779528532,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "standard",
+      "parents": [
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "candidate_ids": [
+        "c-b64368d62df0b01d93fefeab09f634c4c6d5da5a3cfb3625ab3de95787a86c00",
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958"
+      ],
+      "run_ids": [
+        [
+          "r-b1664b7e55b0473a9fbec09c95643541"
+        ],
+        [
+          "r-23a334d2833e4f628cb96c14ab95c8e6"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.173619607843138,
+          "child": 8.504917647058823,
+          "delta": 0.33129803921568524,
+          "relative_delta": 0.04053259817691815,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 210.957712,
+          "child": 165.106665,
+          "delta": -45.851046999999994,
+          "relative_delta": -0.21734710035156238,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 122.34481759347263,
+          "child": 117.57903385999519,
+          "delta": -4.765783733477434,
+          "relative_delta": -0.03895370337069103,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 67.30686310597727,
+          "child": 67.88923571806122,
+          "delta": 0.5823726120839439,
+          "relative_delta": 0.008652499688879803,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "decoding",
+      "from": "draft_simple",
+      "to": "ngram_simple",
+      "parents": [
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "candidate_ids": [
+        "c-cecd8f6d5596f72966283ea4578cf0c7b6df0bfaa8ce2b856867eab2af422004",
+        "c-dc5cf4c936a4ee828569c52d1d5f6b126b60d27e8c8939ed9e81057d2d9a4dd5"
+      ],
+      "run_ids": [
+        [
+          "r-3e5acf7486cb4d9fbda968eb5b6b56bd"
+        ],
+        [
+          "r-6eab3c1474a14d71b6baf53101b2a5ef"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.5,
+          "delta": 0.0,
+          "relative_delta": 0.0,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.673372549019607,
+          "child": 12.887541176470588,
+          "delta": 4.214168627450981,
+          "relative_delta": 0.48587427827337226,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 215.873278,
+          "child": 162.53259,
+          "delta": -53.340688,
+          "relative_delta": -0.2470925929053618,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 115.29540491294067,
+          "child": 77.594320460892,
+          "delta": -37.70108445204866,
+          "relative_delta": -0.3269955509546688,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 69.81122677357055,
+          "child": 99.14474466243911,
+          "delta": 29.333517888868556,
+          "relative_delta": 0.4201833894713016,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    },
+    {
+      "axis": "quantization",
+      "from": "Q4_K_M",
+      "to": "IQ2_XS",
+      "parents": [
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "candidate_ids": [
+        "c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958",
+        "c-fadf27e3f6db8509f761ef40429f4800fb73978c749f7e99d892c43220cadb3d"
+      ],
+      "run_ids": [
+        [
+          "r-23a334d2833e4f628cb96c14ab95c8e6"
+        ],
+        [
+          "r-bb4ecdb7868449cca9a52126319aeca7"
+        ]
+      ],
+      "partition": "99c92744b58c1ae9f683cf0f45bd9701600c87b6ea0af0220ff2c91cade41f3a",
+      "scope": "matched_clean_profiles",
+      "metrics": {
+        "overall_pass_rate": {
+          "parent": 0.5,
+          "child": 0.25,
+          "delta": -0.25,
+          "relative_delta": -0.5,
+          "unit": "fraction"
+        },
+        "tpot_ms": {
+          "parent": 8.504917647058823,
+          "child": 6.92195294117647,
+          "delta": -1.582964705882353,
+          "relative_delta": -0.18612346075211852,
+          "unit": "ms/token"
+        },
+        "ttft_ms": {
+          "parent": 165.106665,
+          "child": 169.590116,
+          "delta": 4.483451000000002,
+          "relative_delta": 0.027154875910067003,
+          "unit": "ms"
+        },
+        "decode_tps": {
+          "parent": 117.57903385999519,
+          "child": 144.46789923279047,
+          "delta": 26.88886537279528,
+          "relative_delta": 0.2286875856184755,
+          "unit": "tokens/s"
+        },
+        "package_j_per_100_tokens": {
+          "parent": 67.88923571806122,
+          "child": 57.05613803102594,
+          "delta": -10.833097687035277,
+          "relative_delta": -0.15957018181828264,
+          "unit": "J/100 tokens"
+        }
+      },
+      "tpot_stdev_ms": [
+        null,
+        null
+      ]
+    }
+  ]
+}

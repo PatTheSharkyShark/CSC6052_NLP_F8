@@ -1,0 +1,62 @@
+{
+  "archive": "results/amd_feedback_12b_verified_v2/llm_guided_search/amd_feedback_12b_verified_v2/advisor_rounds/01.json",
+  "original_prompt_sha256": "2d443a0e99516cbea4dd84722f313a7ddf556dc16930c3991770c67321e341be",
+  "exact_f0_sha256": "a224326bb0e5d2077b90a8abb2a12c2d1288f81dd59d3ad706f95a11b7e827a5",
+  "replay_instruction": "Generate new configurations by changing parameters on a measured parent. Reply with proposals, each with parent (the short parent tag), changes (JSON object), and rationale. Use only keys and exact scalar values from allowed_axes. Use the measured TPS, pass rates and trace summaries to propose improvements. Do not change fixed settings. Provide up to max_proposals different configurations. Include only changed parameters.Respect hard constraints. Prefer high-quality measured parents and use lower-quality evidence to identify regressions. Treat missing package measurements as unknown. Do not repeat any configuration already evaluated, including duplicate_results. Maximize the configured weighted score out of 100 among candidates that meet hard constraints. Pass rate is already a fraction. Normalize TPOT, TTFT and energy as clamp(1 - value / scale, 0, 1). Use energy only when comparable across the eligible cohort, otherwise rescale the remaining weights. Use the archived scores as evidence, and propose changes likely to raise the weighted score. Never repeat a change in measured_single_axis_changes for the selected parent. Use verified_resources when available. When a measured resource signal informs a change, start the rationale with its metric and value, then explain the change and its trade-offs. Kernel durations are capture-local; do not infer request phase timing. CPU counters and RSS/PSS have distinct process scopes. Unknown values are not zeros. Report observations, bottleneck_hypotheses, conclusions, and uncertainties as lists of short, complete statements. Distinguish measurements from hypotheses. Cite the parent tag and actual metric names, values and units. For each proposal give a complete rationale, expected_impact and validation_focus. State what would disprove the expectation and avoid attributing capture-local metrics to request stages.",
+  "completions": [
+    {
+      "raw_response": "{\n  \"observations\": [\n    \"Parent-1 has a high pass rate (0.5) but a relatively high TPOT (8.35 ms) and moderate energy usage (66.22 J/100 tokens).\",\n    \"Parent-1 has a high GPU activity peak (85%) and a high kernel count (176,563), suggesting potential for optimization.\"\n  ],\n  \"bottleneck_hypotheses\": [\n    \"High kernel count and GPU activity may indicate inefficient kernel execution or memory transfers.\",\n    \"The flash attention setting may not be fully optimized for this configuration.\"\n  ],\n  \"conclusions\": [\n    \"Parent-1 is a high-quality candidate with good pass rates but could benefit from kernel-level optimization.\",\n    \"Reducing kernel count or improving kernel efficiency may improve TPOT and energy usage.\"\n  ],\n  \"uncertainties\": [\n    \"The impact of kernel optimization on TPOT and energy is not directly measured in this round.\",\n    \"Flash attention may not be the optimal setting for this workload.\"\n  ],\n  \"proposals\": [\n    {\n      \"parent\": \"parent-1\",\n      \"changes\": {\n        \"gpu_layers\": 12\n      },\n      \"rationale\": \"Reducing gpu_layers from 'all' to 12 may reduce GPU activity and kernel count, potentially improving TPOT and energy efficiency. This change is based on the observation that parent-1 has a high GPU activity peak (85%) and a large kernel count (176,563).\",\n      \"expected_impact\": \"Potential reduction in TPOT and energy usage, with minimal impact on pass rate.\",\n      \"validation_focus\": \"Monitor TPOT, energy, and GPU activity to confirm improvements.\"\n    },\n    {\n      \"parent\": \"parent-1\",\n      \"changes\": {\n        \"flash_attention\": false\n      },\n      \"rationale\": \"Disabling flash attention may reduce kernel complexity and improve kernel efficiency, potentially improving TPOT and energy usage. This change is based on the observation that parent-1 has a high kernel count and GPU activity, which may be related to flash attention.\",\n      \"expected_impact\": \"Potential reduction in TPOT and energy usage, with minimal impact on pass rate.\",\n      \"validation_focus\": \"Monitor TPOT, energy, and kernel count to confirm improvements.\"\n    }\n  ]\n}",
+      "usage": {
+        "completion_tokens": 498,
+        "prompt_tokens": 13076,
+        "total_tokens": 13574,
+        "prompt_tokens_details": {
+          "cached_tokens": 0
+        }
+      },
+      "finish_reason": "stop",
+      "input_tokens": 13076,
+      "context_tokens": 32768,
+      "max_output_tokens": 4096,
+      "submitted_prompt_sha256": "5c58e7624db49a9f763879726838ad8fa1e90a6feb3c1014e836fab035af135b",
+      "parsed_response": {
+        "observations": [
+          "Parent-1 has a high pass rate (0.5) but a relatively high TPOT (8.35 ms) and moderate energy usage (66.22 J/100 tokens).",
+          "Parent-1 has a high GPU activity peak (85%) and a high kernel count (176,563), suggesting potential for optimization."
+        ],
+        "bottleneck_hypotheses": [
+          "High kernel count and GPU activity may indicate inefficient kernel execution or memory transfers.",
+          "The flash attention setting may not be fully optimized for this configuration."
+        ],
+        "conclusions": [
+          "Parent-1 is a high-quality candidate with good pass rates but could benefit from kernel-level optimization.",
+          "Reducing kernel count or improving kernel efficiency may improve TPOT and energy usage."
+        ],
+        "uncertainties": [
+          "The impact of kernel optimization on TPOT and energy is not directly measured in this round.",
+          "Flash attention may not be the optimal setting for this workload."
+        ],
+        "proposals": [
+          {
+            "parent": "parent-1",
+            "changes": {
+              "gpu_layers": 12
+            },
+            "rationale": "Reducing gpu_layers from 'all' to 12 may reduce GPU activity and kernel count, potentially improving TPOT and energy efficiency. This change is based on the observation that parent-1 has a high GPU activity peak (85%) and a large kernel count (176,563).",
+            "expected_impact": "Potential reduction in TPOT and energy usage, with minimal impact on pass rate.",
+            "validation_focus": "Monitor TPOT, energy, and GPU activity to confirm improvements."
+          },
+          {
+            "parent": "parent-1",
+            "changes": {
+              "flash_attention": false
+            },
+            "rationale": "Disabling flash attention may reduce kernel complexity and improve kernel efficiency, potentially improving TPOT and energy usage. This change is based on the observation that parent-1 has a high kernel count and GPU activity, which may be related to flash attention.",
+            "expected_impact": "Potential reduction in TPOT and energy usage, with minimal impact on pass rate.",
+            "validation_focus": "Monitor TPOT, energy, and kernel count to confirm improvements."
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,4 +1,5 @@
 from collections import defaultdict
+from pathlib import Path
 from random import Random
 
 from pydantic import Field
@@ -14,6 +15,9 @@ class MapElitesSettings(FeedbackSearchSettings):
     ranked_context: bool = False
     max_duplicate_retries: int = Field(default=1, ge=0)
     impact_report: bool = False
+    resource_feedback: bool = Field(default=False, exclude_if=lambda value: not value)
+    performance_guide: Path | None = Field(default=None, exclude_if=lambda value: value is None)
+    deterministic_evidence: bool = Field(default=False, exclude_if=lambda value: not value)
 
 
 def niche(parameters):

@@ -1,0 +1,9 @@
+schema_version: "1.0"
+include: [feedback_12b_verified.yaml]
+experiment_id: amd_feedback_advisor_analysis_v2
+search:
+  settings:
+    advisor:
+      context_capacity_tokens: 65536
+      max_output_tokens: 4096
+      yarn_original_context_tokens: 32768

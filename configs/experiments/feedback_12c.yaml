@@ -1,0 +1,9 @@
+schema_version: "1.0"
+include: [feedback_advisor_analysis.yaml]
+experiment_id: amd_feedback_plan12c_v2
+search:
+  settings:
+    performance_guide: ../../advisor_prompt_guide.md
+collectors:
+  cpu_trace:
+    settings: {paired_intervals: true}

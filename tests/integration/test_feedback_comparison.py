@@ -57,7 +57,12 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
         if len(prompts) == 1:
             suggestions[1] = {"parent": parents[0]["parent"], "changes": {"max_output_tokens": 128},
                               "rationale": "Invalid"}
-        return ParameterReply.model_validate({"proposals": suggestions})
+        return ParameterReply.model_validate({
+            "observations": ["Measured parent candidates"], "bottleneck_hypotheses": ["Thread scaling"],
+            "conclusions": ["Test unseen settings"], "uncertainties": ["Scaling is unverified"],
+            "proposals": [{**item, "expected_impact": "Lower TPOT",
+                           "validation_focus": "Compare TPOT and pass rate"} for item in suggestions],
+        })
 
     monkeypatch.setattr(LocalAdvisor, "propose", propose)
     config = tmp_path / "comparison.yaml"

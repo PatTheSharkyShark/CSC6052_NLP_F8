@@ -117,6 +117,14 @@ class ExperimentScheduler:
             remaining = [trial for trial in candidates if trial.candidate_id not in chosen]
             anomaly = next((trial for trial in remaining if trial.parameters.get("backend") == "rocm"), None)
             anomaly = anomaly or next((trial for trial in remaining if trial.candidate_id in feedback.pareto_candidate_ids), None)
+            if getattr(self.search.settings, "resource_feedback", False):
+                partial_ids = {
+                    trial.candidate_id for trial in candidates
+                    if trial.parameters.get("backend") == "rocm"
+                    and type(trial.parameters.get("gpu_layers")) is int
+                }
+                if partial_ids.isdisjoint(chosen):
+                    anomaly = next((trial for trial in remaining if trial.candidate_id in partial_ids), anomaly)
             if anomaly is not None:
                 chosen.append(anomaly.candidate_id)
             write_atomic(path, json.dumps(chosen, indent=2) + "\n")

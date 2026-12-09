@@ -1,0 +1,18 @@
+schema_version: "1.0"
+include: [feedback_10_weighted.yaml]
+experiment_id: amd_feedback_12c_final_formal_v1
+candidate_budget: 27
+search:
+  settings:
+    deterministic_evidence: true
+    performance_guide: ../../prompts/advisor_performance_v2.md
+    resource_feedback: true
+    max_rounds: 2
+    impact_report: false
+    advisor:
+      context_capacity_tokens: 65536
+      max_output_tokens: 4096
+      yarn_original_context_tokens: 32768
+collectors:
+  cpu_trace:
+    settings: {process_memory: true, paired_intervals: true}

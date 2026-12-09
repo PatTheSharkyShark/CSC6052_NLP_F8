@@ -1,0 +1,5 @@
+results/amd_plan12_smoke_20261207/runs/r-5046fbe2d6354e5cb240376b38ab1f38
+Offloaded layers [12, 25]
+Kernel dispatches [84874]
+Validated CPU counters ['task-clock', 'cycles', 'page-faults', 'context-switches']
+Memory fields [['process_rss', 'process_pss', 'process_rss_high_water']]

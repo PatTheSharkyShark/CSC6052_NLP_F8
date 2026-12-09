@@ -1,4 +1,5 @@
 from random import Random
+from datetime import datetime, timezone
 from time import monotonic
 
 from edgellm.analysis.recommend import rank_feasible
@@ -69,4 +70,5 @@ class HeuristicSearchPolicy(DirectAnchorPolicy):
                          "measured_candidates": [trial.model_dump(mode="json") for trial in history]},
             "source": "heuristic_local_search", "advisor_stopped": True, "rejected": [],
             "proposal_events": events, "feedback_elapsed_s": monotonic() - start,
+            **({"decided_at": datetime.now(timezone.utc).isoformat()} if self.settings.performance_guide else {}),
         }, tuple(proposals)

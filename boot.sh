@@ -10,6 +10,10 @@ case "${1:-}" in
         shift
         ;;
     --formal)
+        config="configs/experiments/feedback_12d_final_formal.yaml"
+        shift
+        ;;
+    --formal-weighted)
         config="configs/experiments/feedback_10_weighted.yaml"
         shift
         ;;

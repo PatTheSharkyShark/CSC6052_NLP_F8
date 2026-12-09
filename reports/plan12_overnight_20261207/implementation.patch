@@ -1,0 +1,496 @@
+diff --git a/src/edgellm/collectors/perf.py b/src/edgellm/collectors/perf.py
+index 50018fc..308ac1e 100644
+--- a/src/edgellm/collectors/perf.py
++++ b/src/edgellm/collectors/perf.py
+@@ -2,13 +2,33 @@ import json
+ import shutil
+ import signal
+ import subprocess
++import time
+ from contextlib import suppress
++from pathlib import Path
+ 
+ from edgellm.core.schema import Record
+ 
+ 
+ class PerfSettings(Record):
+     partial_offload: bool = False
++    process_memory: bool = False
++
++
++def process_memory_bytes(proc_directory):
++    """Read individual process domains without adding overlapping RSS and PSS."""
++    metrics = {}
++    for filename, fields in (("smaps_rollup", {"Rss": "process_rss", "Pss": "process_pss"}),
++                             ("status", {"VmHWM": "process_rss_high_water"})):
++        try:
++            lines = (proc_directory / filename).read_text().splitlines()
++        except OSError:
++            continue
++        for line in lines:
++            key, _, value = line.partition(":")
++            parts = value.split()
++            if key in fields and len(parts) == 2 and parts[0].isdigit() and parts[1] == "kB":
++                metrics[fields[key]] = {"bytes": int(parts[0]) * 1024, "procfs": filename}
++    return metrics
+ 
+ 
+ class PerfTrace:
+@@ -38,6 +58,7 @@ class PerfTrace:
+         self.enabled = False
+         self._processes = []
+         self._attach_pid = None
++        self._memory_pid = None
+         if not self.applies(run.parameters):
+             self.metadata.update(availability="UNAVAILABLE", reason=f"{self.executable} is configured for {self.backend}"
+                                  if not self.settings.partial_offload else "no CPU model-layer placement requested")
+@@ -65,6 +86,9 @@ class PerfTrace:
+         )
+ 
+     def runtime_ready(self, info):
++        pid = info.get("server_pid") or info.get("pid")
++        if self.settings.process_memory and self.executable == "perf":
++            self._memory_pid = pid
+         if not self.enabled or not self.settings.partial_offload or self.executable != "perf":
+             return
+         layers = info.get("offloaded_layers")
+@@ -72,9 +96,13 @@ class PerfTrace:
+             self.enabled = False
+             self.metadata.update(availability="UNAVAILABLE", reason="all model layers reside on GPU")
+             self._write_metadata()
++        elif not pid or (self.metadata["backend"] != "cpu" and not layers):
++            self.enabled = False
++            self.metadata.update(availability="UNAVAILABLE", reason="Effective CPU placement or server PID unavailable")
++            self._write_metadata()
+         else:
+-            self._attach_pid = info.get("server_pid") or info.get("pid")
+-            self.metadata["pid"] = self._attach_pid
++            self._attach_pid = pid
++            self.metadata.update(pid=pid, counter_scope="attached_server_process", offloaded_layers=layers)
+ 
+     def start(self):
+         if self._attach_pid is None:
+@@ -96,7 +124,14 @@ class PerfTrace:
+                 self.metadata["reason"] = str(error)
+ 
+     def observe(self, output):
+-        pass
++        if not self.settings.process_memory or self.executable != "perf":
++            return
++        values = process_memory_bytes(Path("/proc") / str(self._memory_pid)) if self._memory_pid else {}
++        row = {"pid": self._memory_pid, "request": output.sample_id, "clock": "monotonic",
++               "timestamp_ns": time.monotonic_ns(), "scope": "post_request_process_snapshot",
++               "metrics": values, "reason": None if values else "Readable process memory fields unavailable"}
++        with (self.directory / "process_memory.jsonl").open("a", encoding="utf-8") as stream:
++            stream.write(json.dumps(row) + "\n")
+ 
+     def stop(self):
+         for process in self._processes:
+@@ -109,6 +144,8 @@ class PerfTrace:
+             except subprocess.TimeoutExpired:
+                 process.kill()
+                 process.wait()
++        if self._processes:
++            self.metadata["perf_exit_codes"] = [process.returncode for process in self._processes]
+         return ()
+ 
+     def validate_artifacts(self):
+diff --git a/src/edgellm/dashboard/templates/dashboard.js b/src/edgellm/dashboard/templates/dashboard.js
+index 56101e8..d53dffb 100644
+--- a/src/edgellm/dashboard/templates/dashboard.js
++++ b/src/edgellm/dashboard/templates/dashboard.js
+@@ -973,6 +973,50 @@ function sustainedEvidence(){
+     element("p","Requests are assigned by completion time. Decode TPOT includes requests with matching native and reported token counts.","status-line"))));
+ }
+ 
++function captureEvidence(w){
++  const branch = matchingWindow()?.[0].split(":")[0];
++  const arm = D.branches[branch];
++  const candidate = arm?.runs[w.run_id];
++  const config = candidate && arm.candidates[candidate.candidate];
++  const request = requestEntry(w);
++  const content = [pane("Run scope",pairs({
++    Profile:w.profile, Configuration:config ? describe(config.id,branch) : null,
++    Requested_GPU_layers:config?.parameters.gpu_layers, Effective_GPU_layers:candidate?.runtime?.offloaded_layers,
++    Input_tokens:request?.input_tokens, Actual_output_tokens:request?.output_tokens,
++    Prefill_ms:request?.timings?.prompt_ms, Decode_ms:request?.timings?.predicted_ms,
++    Native_TPOT_ms:request?.timings?.predicted_per_token_ms
++  }),link(w.manifest,"Run manifest"))];
++  for(const capture of w.dispatches||[]){
++    const requestScope=state.resourceScope==="request";
++    const report=requestScope ? (request?.id===w.request?capture.request:null) : capture.capture;
++    content.push(pane("Kernel families",
++      ...(report?[table(["Family","Dispatches","Sum ms","Median µs","Max µs","ms/output token"],
++        Object.entries(report.families).map(([name,row])=>[name,row.count,display(row.duration_sum_ns/1e6),
++          display(row.median_duration_ns/1e3),display(row.max_duration_ns/1e3),display(row.ms_per_output_token)])),
++        element("p",`${report.scope} · ${report.dispatch_count} dispatches · active union ${display(report.active_union_ms)} ms · ${capture.rejected_rows} rejected rows`,"status-line")]:
++        [element("p","Request scope unavailable for this profiler clock.","status-line")]),
++      link(capture.source,"Raw dispatch CSV")));
++  }
++  const memory=w.process?.memory||[], perf=w.process?.perf||[];
++  content.push(pane("CPU counters and process memory",
++    ...(perf.length?perf.map(attachment=>pane(attachment.scope,
++      pairs({Server_PID:attachment.pid, Perf_exit_codes:attachment.exit_codes}),
++      table(["Event","Value","Unit","% running","Reason"],attachment.counters.map(row=>
++        [row.counter,display(row.value),row.unit,display(row.running_pct),row.reason])),
++      link(attachment.source,"Raw perf stat"),link(attachment.receipt,"Collector receipt"))):
++      [element("p","CPU counters unavailable for this run.","status-line")]),
++    ...(memory.length?[table(["Domain","Bytes","Scope","Source"],memory.flatMap(row=>Object.keys(row.metrics).length
++      ? Object.entries(row.metrics).map(([name,reading])=>[name,reading.bytes,row.scope,link(row.source,reading.procfs)])
++      : [[row.reason,null,row.scope,link(row.source,"Raw snapshot")]]))]:
++      [element("p","Process RSS/PSS was not recorded in this run.","status-line")])));
++  if(w.energy?.length)content.push(pane("Independent package energy",
++    table(["Metric","Value","Unit","Domain","Reason"],w.energy.map(row=>
++      [row.metric==="package_peak_w"?"Peak within clipped integral":metricDefinitions[row.metric]?.[0]||row.metric,
++        display(row.value),row.unit,row.domain,row.reason])),
++    link(w.energy[0].artifact,"Power samples"),link(w.energy[0].receipt,"Package sensor receipt")));
++  return content;
++}
++
+ function resources(){
+   const content=heading("Resource & Impact","Wall-time unions, workload-normalized aggregates and paired evidence");
+   content.push(timelineTools());
+@@ -1027,6 +1071,7 @@ function resources(){
+         ["CPU sample points in window",display(w.overlap.cpu_samples)]
+       ]),element("p","CPU perf samples are point observations. The intersection describes concurrent activity in this capture.","status-line")));
+     }
++    content.push(...captureEvidence(w));
+     content.push(...seriesChart(w));
+   }
+   const axes=Object.keys(D.impact.pairs);const axis=axes.includes(state.impactAxis)?state.impactAxis:axes[0];
+diff --git a/src/edgellm/dashboard/timeline.py b/src/edgellm/dashboard/timeline.py
+index 04f4205..9dd31d0 100644
+--- a/src/edgellm/dashboard/timeline.py
++++ b/src/edgellm/dashboard/timeline.py
+@@ -1,4 +1,3 @@
+-import csv
+ import re
+ from bisect import bisect_right
+ from collections import defaultdict
+@@ -6,6 +5,8 @@ from contextlib import closing
+ from pathlib import Path
+ from statistics import median
+ 
++from edgellm.analysis.dispatch import dispatch_breakdown, kernel_family, trace_rows
++from edgellm.analysis.resources import energy_evidence, process_evidence
+ from edgellm.analysis.speculative_trace import request_windows, window_summary
+ from edgellm.dashboard.evidence import read_json, read_lines
+ 
+@@ -14,31 +15,6 @@ TRACE_FILES = (("GPU kernels", "*_kernel_trace.csv", "kernel"), ("HIP", "*_hip_a
+ EVENT_LIMIT = 1600
+ 
+ 
+-def _family(name):
+-    name = name.lower()
+-    for family, terms in (
+-        ("Attention", ("flash_att", "attention")), ("Matrix multiply", ("gemm", "gemv", "mul_mat")),
+-        ("Copy", ("copy", "cpy", "memset")), ("Normalization", ("norm",)),
+-        ("Activation", ("silu", "gelu", "relu")), ("Sampling", ("sample", "softmax")),
+-    ):
+-        if any(term in name for term in terms):
+-            return family
+-    return "Other or fused"
+-
+-
+-def _trace_csv(path):
+-    with path.open(encoding="utf-8", newline="") as stream:
+-        for line, row in enumerate(csv.DictReader(stream), 2):
+-            try:
+-                start, end = int(row["Start_Timestamp"]), int(row["End_Timestamp"])
+-            except (KeyError, ValueError, TypeError):
+-                continue
+-            if end < start:
+-                continue
+-            name = row.get("Kernel_Name") or row.get("Function") or row.get("Direction") or row.get("Kind")
+-            yield start, end, name, line, row
+-
+-
+ def _capture_key(path):
+     return path.with_name(path.name.split("_", 1)[0])
+ 
+@@ -48,7 +24,7 @@ def _capture_origins(native):
+     # Prefer the first exported dispatch so a local preview starts at GPU activity.
+     for _, pattern, _ in TRACE_FILES:
+         for path in native.rglob(pattern):
+-            with closing(_trace_csv(path)) as rows:
++            with closing(trace_rows(path)) as rows:
+                 first = next(rows, None)
+                 if first:
+                     key = _capture_key(path)
+@@ -143,6 +119,7 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
+     end_ns = start_ns + width
+     event_lanes = []
+     capture_stats = []
++    dispatches = []
+     families = defaultdict(list)
+     aligned_intervals = defaultdict(list)
+     local_intervals = defaultdict(lambda: defaultdict(list))
+@@ -157,13 +134,17 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
+                 continue
+             origin = request_window[0] if aligned else origins[capture]
+             events, intervals, full = [], [], []
+-            for a, b, name, line, row in _trace_csv(path):
++            kernel_groups = defaultdict(list)
++            rejected = []
++            for a, b, name, line, row in trace_rows(path, rejected):
+                 full.append((a, b))
++                if lane == "GPU kernels":
++                    kernel_groups[kernel_family(name or "")].append((a, b))
+                 x, y = a - origin, b - origin
+                 if x >= end_ns or y <= start_ns:
+                     continue
+                 intervals.append((x, y))
+-                family = _family(name or "") if lane == "GPU kernels" else lane
++                family = kernel_family(name or "") if lane == "GPU kernels" else lane
+                 if lane == "GPU kernels":
+                     group = family if aligned else f"{family} ({path.name})"
+                     families[group].append((x, y))
+@@ -174,6 +155,15 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
+                                    "token": None,
+                                    "queue": row.get("Queue_Id"), "stream": row.get("Stream_Id"),
+                                    "correlation": row.get("Correlation_Id"), "source": source, "line": line})
++            if lane == "GPU kernels":
++                request_record = next((item for item in requests if item["id"] == request), {})
++                bounds = (request_window[0], request_window[2]) if aligned and request_window[2] > request_window[0] else None
++                dispatches.append({
++                    "source": source, "rejected_rows": len(rejected), "clock": "monotonic" if aligned else "capture-local",
++                    "capture": dispatch_breakdown(kernel_groups),
++                    "request": dispatch_breakdown(kernel_groups, request_bounds=bounds,
++                                                  output_tokens=request_record.get("output_tokens")) if bounds else None,
++                })
+             if full:
+                 a, b = min(x for x, _ in full), max(y for _, y in full)
+                 capture_stats.append({"name": lane, "source": source, "span_ms": (b - a) / 1e6,
+@@ -226,7 +216,8 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
+     return {"schema_version": 1, "run_id": manifest["run_id"], "profile": manifest["spec"]["profile"],
+             "request": request, "requests": requests, "window_ms": [start_ms, start_ms + duration_ms],
+             "lanes": event_lanes, "series": dict(series), "archived_attribution": receipt or None,
+-            "capture_stats": capture_stats,
++            "capture_stats": capture_stats, "dispatches": dispatches,
++            "process": process_evidence(native, ref), "energy": energy_evidence(run, manifest, ref),
+             "overlap": _overlap(aligned_intervals, cpu_stamps, start_ns, end_ns),
+             "capture_overlaps": [{"capture": ref(capture), "origin_ns": origins[capture],
+                                   "hip_gpu_union_overlap_ms": _overlap(spans, None, start_ns, end_ns)["hip_gpu_union_overlap_ms"]}
+@@ -249,7 +240,7 @@ def representative_windows(locations, branches, ref):
+             category = mode if run["profile"] == "deep_profile" else "energy" if run["profile"] == "package_energy" else None
+             if category is None:
+                 continue
+-            categories = {category}
++            categories = {(category, run["candidate"])} if len(data["candidates"]) <= 3 else {category}
+             if run["receipts"].get("cpu_trace", {}).get("availability") == "COLLECTED":
+                 categories.add("cpu")
+             if categories <= found:
+@@ -265,6 +256,6 @@ def representative_windows(locations, branches, ref):
+             result[f"{branch}:{rid}"] = timeline_window(path, receipt, ref,
+                                                        start_ms=round(start, 3), duration_ms=25)
+             found.update(categories)
+-            if len(found) == 5:
++            if len(data["candidates"]) > 3 and len(found) == 5:
+                 break
+     return result
+diff --git a/src/edgellm/analysis/dispatch.py b/src/edgellm/analysis/dispatch.py
+new file mode 100644
+index 0000000..8137247
+--- /dev/null
++++ b/src/edgellm/analysis/dispatch.py
+@@ -0,0 +1,76 @@
++"""Offline dispatch accounting for the existing ROCprofiler CSV projection."""
++
++import csv
++from statistics import median
++
++from edgellm.analysis.speculative_trace import window_summary
++
++
++FAMILY_VERSION = 1
++
++
++def kernel_family(name):
++    name = name.lower()
++    for family, markers in (
++        ("Fused or composite", ("fused", "fusion")),
++        ("Attention", ("flash_att", "attention")),
++        ("Q/K/V projection", ("qkv_proj", "q_proj", "k_proj", "v_proj")),
++        ("Output projection", ("o_proj", "out_proj")),
++        ("Matrix multiply", ("gemm", "gemv", "mul_mat")),
++        ("Copy", ("copy", "cpy", "memset")),
++        ("Normalization", ("norm",)),
++        ("Activation", ("silu", "gelu", "relu")),
++        ("Sampling", ("sample", "softmax")),
++    ):
++        if any(marker in name for marker in markers):
++            return family
++    return "Other or fused"
++
++
++def trace_rows(path, rejected=None):
++    """Yield valid spans with original row numbers and the intact CSV record."""
++    with path.open(encoding="utf-8", newline="") as stream:
++        for line, row in enumerate(csv.DictReader(stream), 2):
++            try:
++                start, end = int(row["Start_Timestamp"]), int(row["End_Timestamp"])
++                if not 0 <= start <= end:
++                    raise ValueError("Invalid timestamp span")
++            except (KeyError, ValueError, TypeError):
++                if rejected is not None:
++                    rejected.append(line)
++                continue
++            name = row.get("Kernel_Name") or row.get("Function") or row.get("Direction") or row.get("Kind")
++            yield start, end, name, line, row
++
++
++def dispatch_breakdown(families, *, request_bounds=None, output_tokens=None):
++    """Use full capture scope unless the caller supplies verified request bounds."""
++    if request_bounds is not None and not 0 <= request_bounds[0] < request_bounds[1]:
++        raise ValueError("Expected an increasing request interval")
++    rows = {}
++    for family, spans in sorted(families.items()):
++        if request_bounds is not None:
++            start, end = request_bounds
++            spans = [(max(a, start), min(b, end)) for a, b in spans if a < end and b > start]
++        if not spans:
++            continue
++        durations = [b - a for a, b in spans]
++        total = sum(durations)
++        rows[family] = {
++            "count": len(durations), "duration_sum_ns": total,
++            "median_duration_ns": median(durations), "max_duration_ns": max(durations),
++            "ms_per_output_token": total / 1e6 / output_tokens
++            if request_bounds is not None and type(output_tokens) is int and output_tokens > 0 else None,
++        }
++    totals = sum(row["duration_sum_ns"] for row in rows.values())
++    for row in rows.values():
++        row["duration_share"] = row["duration_sum_ns"] / totals if totals else None
++    spans = [span for entries in families.values() for span in entries]
++    bounds = request_bounds or ((min(a for a, _ in spans) - 1, max(b for _, b in spans) + 1) if spans else None)
++    union = window_summary(spans, *bounds) if spans and bounds else None
++    return {
++        "classification_version": FAMILY_VERSION, "scope": "request" if request_bounds else "capture",
++        "dispatch_count": sum(row["count"] for row in rows.values()), "duration_sum_ns": totals,
++        "active_union_ms": union["union_ms"] if union else None,
++        "families": rows,
++    }
+diff --git a/src/edgellm/analysis/resources.py b/src/edgellm/analysis/resources.py
+new file mode 100644
+index 0000000..5bb090a
+--- /dev/null
++++ b/src/edgellm/analysis/resources.py
+@@ -0,0 +1,65 @@
++"""Diagnostic-only process evidence, with no cross-domain memory totals."""
++
++import csv
++import json
++import math
++
++from edgellm.analysis.energy import package_energy_observations
++from edgellm.analysis.metrics import RunEvidence
++from edgellm.core.schema import InferenceOutput, RunManifest, RuntimeEvent, TelemetrySample
++
++
++def _json_lines(path):
++    if path.is_file():
++        with path.open(encoding="utf-8") as stream:
++            yield from (json.loads(line) for line in stream if line.strip())
++
++
++def perf_counters(path):
++    with path.open(encoding="utf-8", newline="") as stream:
++        for row in csv.reader(stream):
++            if len(row) < 5 or not row[2] or row[0].startswith("#"):
++                continue
++            value = runtime = running_pct = None
++            try:
++                value, runtime, running_pct = float(row[0]), int(row[3]), float(row[4])
++            except ValueError:
++                pass
++            valid = (value is not None and math.isfinite(value) and value >= 0
++                     and runtime is not None and runtime > 0 and running_pct == 100)
++            yield {"counter": row[2], "value": value if valid else None, "unit": row[1] or "count",
++                   "running_ns": runtime, "running_pct": running_pct,
++                   "reason": None if valid else "Counter unavailable, invalid or multiplexed"}
++
++
++def process_evidence(native, ref):
++    result = {"perf": [], "memory": []}
++    for path in sorted(native.rglob("perf_stat.csv")):
++        receipt = json.loads(path.with_name("collector.json").read_text()) if path.with_name("collector.json").is_file() else {}
++        codes = receipt.get("perf_exit_codes")
++        counters = list(perf_counters(path))
++        if codes and codes[0] not in (0, -2, 130):
++            for row in counters:
++                row.update(value=None, reason=f"perf stat exited with {codes[0]}")
++        result["perf"].append({"source": ref(path), "receipt": ref(path.with_name("collector.json")),
++                               "pid": receipt.get("pid"), "scope": receipt.get("counter_scope", "legacy collector scope"),
++                               "exit_codes": codes, "counters": counters})
++    for path in sorted(native.rglob("process_memory.jsonl")):
++        for observed in _json_lines(path):
++            result["memory"].append({**observed, "source": ref(path)})
++    return result
++
++
++def energy_evidence(run, manifest, ref):
++    if manifest["spec"]["profile"] != "package_energy":
++        return []
++    evidence = RunEvidence(
++        RunManifest.model_validate(manifest),
++        tuple(InferenceOutput.model_validate(row) for row in _json_lines(run / "outputs.jsonl")),
++        tuple(RuntimeEvent.model_validate(row) for row in _json_lines(run / "events.jsonl")),
++        tuple(TelemetrySample.model_validate(row) for row in _json_lines(run / "telemetry.jsonl")),
++        run,
++    )
++    return [{**row.model_dump(mode="json"), "artifact": ref(run / "telemetry.jsonl"),
++             "receipt": ref(run / "traces/native/package_power/collector.json")}
++            for row in package_energy_observations(evidence)]
+diff --git a/tests/contracts/test_plan12_evidence.py b/tests/contracts/test_plan12_evidence.py
+new file mode 100644
+index 0000000..aecf842
+--- /dev/null
++++ b/tests/contracts/test_plan12_evidence.py
+@@ -0,0 +1,47 @@
++import pytest
++
++from edgellm.analysis.dispatch import dispatch_breakdown, kernel_family, trace_rows
++from edgellm.analysis.energy import integrate_power
++from edgellm.analysis.resources import perf_counters
++from edgellm.collectors.perf import process_memory_bytes
++
++
++def test_dispatch_scope_and_clock_guard(tmp_path):
++    path = tmp_path / "kernel.csv"
++    path.write_text("Kernel_Name,Start_Timestamp,End_Timestamp\n"
++                    "fused_gemm,10,20\nunknown,15,25\nmatmul_gemm,25,30\nbad,11,1\n")
++    groups = {}
++    rejected = []
++    for a, b, name, _, _ in trace_rows(path, rejected):
++        groups.setdefault(kernel_family(name), []).append((a, b))
++    whole = dispatch_breakdown(groups)
++    assert rejected == [5]
++    assert set(whole["families"]) == {"Fused or composite", "Other or fused", "Matrix multiply"}
++    assert whole["dispatch_count"] == 3 and whole["duration_sum_ns"] == 25
++    assert whole["active_union_ms"] == pytest.approx(20 / 1e6)
++    assert all(row["ms_per_output_token"] is None for row in whole["families"].values())
++    request = dispatch_breakdown(groups, request_bounds=(18, 25), output_tokens=2)
++    assert request["duration_sum_ns"] == 9
++    assert request["families"]["Fused or composite"]["ms_per_output_token"] == 1e-6
++    assert dispatch_breakdown(groups, request_bounds=(18, 25), output_tokens=0)["families"]["Other or fused"]["ms_per_output_token"] is None
++    with pytest.raises(ValueError):
++        dispatch_breakdown(groups, request_bounds=(25, 18))
++
++
++def test_memory_domains_and_perf_validity(tmp_path):
++    (tmp_path / "smaps_rollup").write_text("Rss: 10 kB\nPss: 8 kB\nSwap: 3 kB\n")
++    (tmp_path / "status").write_text("VmHWM: 12 kB\n")
++    readings = process_memory_bytes(tmp_path)
++    assert {name: row["bytes"] for name, row in readings.items()} == {
++        "process_rss": 10240, "process_pss": 8192, "process_rss_high_water": 12288,
++    }
++    path = tmp_path / "perf.csv"
++    path.write_text("10,,cycles,20,100.00\n9,,instructions,20,50.00\n<not counted>,,faults,0,0.00\n")
++    assert [row["value"] for row in perf_counters(path)] == [10, None, None]
++
++
++def test_existing_package_energy_integration_and_gap_guards():
++    constant = [(0, 20), (1_000_000_000, 20), (2_000_000_000, 20)]
++    assert integrate_power(constant, 100_000_000, 1_200_000_000, 1_000_000_001) == (22, 20)
++    assert integrate_power(constant, 100_000_000, 1_200_000_000, 999_999_999) is None
++    assert integrate_power(constant, 100_000_000, 2_200_000_000, 1_000_000_001) is None

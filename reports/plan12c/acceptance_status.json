@@ -1,0 +1,91 @@
+{
+  "experiment": "amd_feedback_plan12c_v2",
+  "gates": {
+    "G0": {
+      "status": "PASS",
+      "evidence": [
+        "transfer_audit.md",
+        "frozen-config.log",
+        "historical-preservation.log"
+      ],
+      "command": "git rev-parse HEAD; .venv/bin/python -m pytest -q tests"
+    },
+    "G1": {
+      "status": "PASS",
+      "evidence": [
+        "live_verifier.log",
+        "independent-audit.md"
+      ],
+      "command": ".venv/bin/python reports/plan12c/verify_live.py results/amd_feedback_plan12c_v2",
+      "limitation": "Existing server threads; retained interior bins; no request-phase attribution."
+    },
+    "G2": {
+      "status": "PASS",
+      "evidence": [
+        "historical-gpu-replay.log",
+        "live_verifier.log"
+      ],
+      "command": ".venv/bin/python reports/plan12c/replay_gpu.py; .venv/bin/python reports/plan12c/verify_live.py results/amd_feedback_plan12c_v2",
+      "limitation": "Capture-local per device."
+    },
+    "G3": {
+      "status": "PASS",
+      "evidence": [
+        "native-request-verification.log",
+        "metric_coverage.csv"
+      ],
+      "command": ".venv/bin/python reports/plan12c/native_requests.py results/amd_feedback_plan12c_v2",
+      "limitation": "CPU/GPU phase and target verify/rollback attribution unavailable; native phase durations and speculative counters verified."
+    },
+    "G4": {
+      "status": "PASS",
+      "evidence": [
+        "configuration_impact_report.md",
+        "configuration_impact_pairs.json",
+        "live_verifier.log"
+      ],
+      "command": ".venv/bin/python reports/plan12c/impact.py results/amd_feedback_plan12c_v2",
+      "limitation": "Single timing repeat and four development questions; no statistical inference."
+    },
+    "G5": {
+      "status": "PASS",
+      "evidence": [
+        "live_verifier.log",
+        "live-v2.log"
+      ],
+      "command": ".venv/bin/bench compare-feedback configs/experiments/feedback_12c.yaml"
+    },
+    "G6": {
+      "status": "PASS",
+      "evidence": [
+        "replay_comparison.md",
+        "replay_comparison.json",
+        "revised-replay/replay_comparison.json",
+        "revised-live-contract.json",
+        "independent-audit.md"
+      ],
+      "command": "flock results/.scheduler.lock .venv/bin/python reports/plan12c/replay.py reports/plan12c/replay-new",
+      "limitation": "Guide quality remains mixed. Replays scored all responses, and invalid proposals were never measured. Structured evidence validation does not certify free-text semantics."
+    },
+    "G7": {
+      "status": "PASS",
+      "evidence": [
+        "live_verifier.log",
+        "../../results/amd_feedback_plan12c_v2/comparison.md"
+      ],
+      "command": ".venv/bin/python reports/plan12c/verify_live.py results/amd_feedback_plan12c_v2"
+    },
+    "G8": {
+      "status": "PASS",
+      "evidence": [
+        "browser.log",
+        "advisor-analysis.png",
+        "basic-round2.png",
+        "regression.log",
+        "reproduce.sh",
+        "configuration_impact_report.md"
+      ],
+      "command": "bash reports/plan12c/reproduce.sh"
+    }
+  }
+}

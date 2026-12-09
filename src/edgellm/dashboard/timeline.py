@@ -1,4 +1,3 @@
-import csv
 import re
 from bisect import bisect_right
 from collections import defaultdict
@@ -6,37 +5,14 @@ from contextlib import closing
 from pathlib import Path
 from statistics import median
 
+from edgellm.analysis.dispatch import dispatch_breakdown, kernel_family, trace_rows
+from edgellm.analysis.resources import energy_evidence, process_evidence
 from edgellm.analysis.speculative_trace import request_windows, window_summary
 from edgellm.dashboard.evidence import read_json, read_lines
 
 TRACE_FILES = (("GPU kernels", "*_kernel_trace.csv", "kernel"), ("HIP", "*_hip_api_trace.csv", "hip_api"),
                ("HSA", "*_hsa_api_trace.csv", "hsa_api"), ("Memory copy", "*_memory_copy_trace.csv", "memory_copy"))
 EVENT_LIMIT = 1600
-
-
-def _family(name):
-    name = name.lower()
-    for family, terms in (
-        ("Attention", ("flash_att", "attention")), ("Matrix multiply", ("gemm", "gemv", "mul_mat")),
-        ("Copy", ("copy", "cpy", "memset")), ("Normalization", ("norm",)),
-        ("Activation", ("silu", "gelu", "relu")), ("Sampling", ("sample", "softmax")),
-    ):
-        if any(term in name for term in terms):
-            return family
-    return "Other or fused"
-
-
-def _trace_csv(path):
-    with path.open(encoding="utf-8", newline="") as stream:
-        for line, row in enumerate(csv.DictReader(stream), 2):
-            try:
-                start, end = int(row["Start_Timestamp"]), int(row["End_Timestamp"])
-            except (KeyError, ValueError, TypeError):
-                continue
-            if end < start:
-                continue
-            name = row.get("Kernel_Name") or row.get("Function") or row.get("Direction") or row.get("Kind")
-            yield start, end, name, line, row
 
 
 def _capture_key(path):
@@ -48,7 +24,7 @@ def _capture_origins(native):
     # Prefer the first exported dispatch so a local preview starts at GPU activity.
     for _, pattern, _ in TRACE_FILES:
         for path in native.rglob(pattern):
-            with closing(_trace_csv(path)) as rows:
+            with closing(trace_rows(path)) as rows:
                 first = next(rows, None)
                 if first:
                     key = _capture_key(path)
@@ -143,6 +119,7 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
     end_ns = start_ns + width
     event_lanes = []
     capture_stats = []
+    dispatches = []
     families = defaultdict(list)
     aligned_intervals = defaultdict(list)
     local_intervals = defaultdict(lambda: defaultdict(list))
@@ -157,13 +134,17 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
                 continue
             origin = request_window[0] if aligned else origins[capture]
             events, intervals, full = [], [], []
-            for a, b, name, line, row in _trace_csv(path):
+            kernel_groups = defaultdict(list)
+            rejected = []
+            for a, b, name, line, row in trace_rows(path, rejected):
                 full.append((a, b))
+                if lane == "GPU kernels":
+                    kernel_groups[kernel_family(name or "")].append((a, b))
                 x, y = a - origin, b - origin
                 if x >= end_ns or y <= start_ns:
                     continue
                 intervals.append((x, y))
-                family = _family(name or "") if lane == "GPU kernels" else lane
+                family = kernel_family(name or "") if lane == "GPU kernels" else lane
                 if lane == "GPU kernels":
                     group = family if aligned else f"{family} ({path.name})"
                     families[group].append((x, y))
@@ -174,6 +155,15 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
                                    "token": None,
                                    "queue": row.get("Queue_Id"), "stream": row.get("Stream_Id"),
                                    "correlation": row.get("Correlation_Id"), "source": source, "line": line})
+            if lane == "GPU kernels":
+                request_record = next((item for item in requests if item["id"] == request), {})
+                bounds = (request_window[0], request_window[2]) if aligned and request_window[2] > request_window[0] else None
+                dispatches.append({
+                    "source": source, "rejected_rows": len(rejected), "clock": "monotonic" if aligned else "capture-local",
+                    "capture": dispatch_breakdown(kernel_groups),
+                    "request": dispatch_breakdown(kernel_groups, request_bounds=bounds,
+                                                  output_tokens=request_record.get("output_tokens")) if bounds else None,
+                })
             if full:
                 a, b = min(x for x, _ in full), max(y for _, y in full)
                 capture_stats.append({"name": lane, "source": source, "span_ms": (b - a) / 1e6,
@@ -226,7 +216,8 @@ def timeline_window(run, receipt, ref, *, start_ms=0, duration_ms=30, request=No
     return {"schema_version": 1, "run_id": manifest["run_id"], "profile": manifest["spec"]["profile"],
             "request": request, "requests": requests, "window_ms": [start_ms, start_ms + duration_ms],
             "lanes": event_lanes, "series": dict(series), "archived_attribution": receipt or None,
-            "capture_stats": capture_stats,
+            "capture_stats": capture_stats, "dispatches": dispatches,
+            "process": process_evidence(native, ref), "energy": energy_evidence(run, manifest, ref),
             "overlap": _overlap(aligned_intervals, cpu_stamps, start_ns, end_ns),
             "capture_overlaps": [{"capture": ref(capture), "origin_ns": origins[capture],
                                   "hip_gpu_union_overlap_ms": _overlap(spans, None, start_ns, end_ns)["hip_gpu_union_overlap_ms"]}
@@ -249,7 +240,7 @@ def representative_windows(locations, branches, ref):
             category = mode if run["profile"] == "deep_profile" else "energy" if run["profile"] == "package_energy" else None
             if category is None:
                 continue
-            categories = {category}
+            categories = {(category, run["candidate"])} if len(data["candidates"]) <= 3 else {category}
             if run["receipts"].get("cpu_trace", {}).get("availability") == "COLLECTED":
                 categories.add("cpu")
             if categories <= found:
@@ -265,6 +256,6 @@ def representative_windows(locations, branches, ref):
             result[f"{branch}:{rid}"] = timeline_window(path, receipt, ref,
                                                        start_ms=round(start, 3), duration_ms=25)
             found.update(categories)
-            if len(found) == 5:
+            if len(data["candidates"]) > 3 and len(found) == 5:
                 break
     return result

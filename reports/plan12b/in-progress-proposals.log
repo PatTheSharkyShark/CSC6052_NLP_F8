@@ -1,0 +1,2 @@
+01 {'ubatch_size': 256} Increasing ubatch_size from 128 to 256 may improve throughput without significantly impacting pass rate. The current ubatch_size is 128, and the measured TPS is ['r-098cdc5ba5b9452383954ee3617467be']
+01 {'threads': 8} Increasing threads from 4 to 8 may improve parallelism and reduce TPOT, as the current thread count is low. The measured TPOT is 8.39 ms, and the kernel count ( ['r-fdb3e6d703014b26923223258321a054']

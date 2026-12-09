@@ -72,16 +72,27 @@ class UnixHTTPConnection(http.client.HTTPConnection):
 
 
 class LlamaCppRuntime:
-    def __init__(self, spec: LlamaLaunchSettings):
+    def __init__(self, spec: LlamaLaunchSettings, *, launch_profile="default", disable_prompt_cache=False,
+                 reasoning_budget_tokens=0):
         self.spec = spec
+        self.launch_profile = launch_profile
+        self.reasoning_budget_tokens = reasoning_budget_tokens
+        self.disable_prompt_cache = disable_prompt_cache or launch_profile == "qwen4_qualified"
         self._process = None
         self._socket_dir = None
         self._device = None
         self._wrapped = False
 
+    def _qwen4_environment(self):
+        env = os.environ.copy()
+        env.pop("LD_LIBRARY_PATH", None)
+        env["GGML_CUDA_DISABLE_GRAPHS"] = "1"
+        return env
+
     def _inspect(self, option: str) -> str:
         result = subprocess.run(
             [str(self.spec.binary), option], capture_output=True, text=True, timeout=10,
+            **({"env": self._qwen4_environment()} if self.launch_profile == "qwen4_qualified" else {}),
         )
         output = (result.stdout + result.stderr).strip()
         if result.returncode:
@@ -106,7 +117,8 @@ class LlamaCppRuntime:
             "device": self._device, "vulkan_devices": vulkan_devices,
         }
 
-    def load(self, model: ModelSpec, config: LlamaLaunchSettings, log_path: Path, *, launcher: tuple[str, ...] = ()) -> None:
+    def load(self, model: ModelSpec, config: LlamaLaunchSettings, log_path: Path, *,
+             launcher: tuple[str, ...] = (), yarn_original_context: int | None = None) -> None:
         self._socket_dir = tempfile.TemporaryDirectory(prefix="edgellm-", dir="/tmp")
         self._socket_path = Path(self._socket_dir.name) / "llama.sock"
         backend = ["--device", "none", "--gpu-layers", "0"]
@@ -119,6 +131,10 @@ class LlamaCppRuntime:
             "--ctx-size", str(config.context_capacity_tokens), "--parallel", "1",
             "--no-warmup", "--reasoning", "off", "--log-verbosity", "4", *backend,
         ]
+        if yarn_original_context is not None:
+            command.extend(("--rope-scaling", "yarn", "--rope-scale",
+                            str(config.context_capacity_tokens / yarn_original_context),
+                            "--yarn-orig-ctx", str(yarn_original_context)))
         env = None
         self._metric_counters = {}
         if config.diagnostic_metrics:
@@ -144,6 +160,19 @@ class LlamaCppRuntime:
         ):
             if value is not None:
                 command.extend([option, str(value)])
+        if self.launch_profile == "qwen4_qualified":
+            if config.backend != "rocm" or launcher or yarn_original_context is not None:
+                raise ValueError("Qwen4 qualified Advisor requires native ROCm, no launcher and no YaRN override")
+            command = [
+                str(config.binary), "--host", str(self._socket_path), "--alias", "qwen4-35b-a3b",
+                "-m", str(model.path), "-ngl", "99", "-np", "1", "-c", str(config.context_capacity_tokens),
+                "-b", "2048", "-ub", "512", "--no-cache-prompt", "--reasoning-budget", str(self.reasoning_budget_tokens),
+                "--no-mmproj", "--fit", "off", "--spec-type", "none", "--log-verbose",
+            ]
+            if self.reasoning_budget_tokens:
+                command.extend(("--reasoning", "on", "--reasoning-format", "deepseek"))
+            env = self._qwen4_environment()
+            self.qualified_argv = command
         with log_path.open("x", encoding="utf-8") as log:
             self._wrapped = bool(launcher)
             self._process = subprocess.Popen(
@@ -178,6 +207,8 @@ class LlamaCppRuntime:
             "messages": [{"role": "user", "content": prompt}], "temperature": 0,
             "seed": self.spec.seed, "max_tokens": self.spec.max_output_tokens,
             "response_format": {"type": "json_schema", "json_schema": {"schema": schema}},
+            **({"model": "qwen4-35b-a3b"} if self.launch_profile == "qwen4_qualified" else {}),
+            **({"cache_prompt": False} if self.disable_prompt_cache else {}),
         }
 
     def chat_context_capacity(self) -> int:
@@ -185,6 +216,11 @@ class LlamaCppRuntime:
         if status != 200:
             raise RuntimeError(f"Cannot read llama-server context capacity: HTTP {status}: {body}")
         return body["default_generation_settings"]["n_ctx"]
+
+    def count_text_tokens(self, content: str) -> int | None:
+        status, body = self._request("POST", "/tokenize", {"content": content, "add_special": False},
+                                     timeout=self.spec.timeout_s)
+        return len(body["tokens"]) if status == 200 else None
 
     def count_json_prompt_tokens(self, prompt: str, schema: dict) -> int:
         status, body = self._request(
@@ -196,13 +232,16 @@ class LlamaCppRuntime:
         return body["input_tokens"]
 
     def complete_json(self, prompt: str, schema: dict) -> str:
+        return self.complete_json_response(prompt, schema)["choices"][0]["message"]["content"]
+
+    def complete_json_response(self, prompt: str, schema: dict) -> dict:
         status, body = self._request(
             "POST", "/v1/chat/completions", self._json_completion_body(prompt, schema),
             timeout=self.spec.timeout_s,
         )
         if status != 200:
             raise RuntimeError(f"Structured completion failed with HTTP {status}: {body}")
-        return body["choices"][0]["message"]["content"]
+        return body
 
     def diagnostic_counters(self):
         try:

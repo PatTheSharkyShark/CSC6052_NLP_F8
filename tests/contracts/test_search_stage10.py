@@ -167,9 +167,13 @@ def test_duplicate_proposal_returns_measured_evidence_to_advisor(tmp_path, monke
             assert evidence["candidate_id"] == parents[1].candidate_id
             assert evidence["metrics"] == metrics
             assert evidence["diagnostics"]["evidence_run_ids"] == ["trace-real"]
-        return ParameterReply.model_validate({"proposals": [{
+        return ParameterReply.model_validate({
+            "observations": ["Measured parent candidates"], "bottleneck_hypotheses": ["Thread scaling"],
+            "conclusions": ["Measure another thread count"], "uncertainties": ["Scaling is unverified"],
+            "proposals": [{
             "parent": "parent-1", "changes": {"threads": 8 if len(requests) == 1 else 16},
-            "rationale": "Compare thread counts",
+            "rationale": "Compare thread counts", "expected_impact": "Lower TPOT",
+            "validation_focus": "Compare TPOT at the same pass rate",
         }]})
 
     monkeypatch.setattr(policy.advisor, "propose", propose)

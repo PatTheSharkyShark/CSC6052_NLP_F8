@@ -1,0 +1,7 @@
+qwen4-32k partial-offload [({'quantization': 'Q8_0'}, 'wrong_parent_evidence'), ({'threads': 8}, None)]
+qwen4-64k long-history [({'threads': 8}, None), ({'ubatch_size': 256}, None)]
+qwen4-64k partial-offload [({'quantization': 'Q8_0'}, 'wrong_parent_evidence'), ({'threads': 8}, None)]
+qwen3-64k partial-offload [({'gpu_layers': 12}, None), ({'threads': 8}, 'unknown_or_omitted_evidence')]
+qwen4-64k retry [({'kv_cache_precision': 'q8_0'}, 'duplicate')]
+qwen3-64k retry [({'kv_cache_precision': 'q4_0'}, None)]
+qwen3-64k long-history [({'ubatch_size': 256}, None), ({'quantization': 'Q4_K_M'}, 'parent_not_feasible')]

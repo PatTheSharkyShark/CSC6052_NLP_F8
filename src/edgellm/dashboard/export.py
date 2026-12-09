@@ -269,6 +269,9 @@ def export_dashboard(root: Path, output: Path | None = None):
                            for path in sorted(root.parent.iterdir())
                            if path != root and (path / "observatory/dashboard.html").is_file()},
     }
+    deterministic_impact = output.parent / "configuration_impact_report.md"
+    if deterministic_impact.is_file():
+        payload["deterministic_impact_report"] = ref(deterministic_impact)
     output.mkdir(parents=True, exist_ok=True)
     for name, content in {
         "index": {key: payload[key] for key in ("schema_version", "experiment", "archive_lock_sha256", "matrix", "protocol")},
