@@ -6,7 +6,8 @@ import pyarrow.parquet as parquet
 import pytest
 
 from edgellm.collectors.mock import MockCollector
-from edgellm.core.schema import ExperimentSpec, PluginSpec, Record, RunManifest
+from edgellm.core.schema import DumpSettings, ExperimentSpec, PluginSpec, Record, RunManifest, RunProfile
+from edgellm.datasets.synthetic import SyntheticDataset
 from edgellm.experiment import Experiment
 from edgellm.runtimes.mock import MockRuntime
 from edgellm.storage.artifacts import ResultStore
@@ -114,3 +115,62 @@ def test_runtime_gets_no_reference_answers_and_intrusive_collectors_are_rejected
     rejected = Experiment(spec.model_copy(update={"profiles": profiles}), app.base, registry=app.registry)
     with pytest.raises(ValueError, match="intrusive collectors"):
         rejected.run()
+
+
+def test_quality_dump_keeps_selected_raw_answers_and_all_scores_on_resume(tmp_path):
+    class SixSamples(SyntheticDataset):
+        def snapshot(self):
+            dataset, (sample,) = super().snapshot()
+            cases = tuple(sample.model_copy(update={"sample_id": f"sample/{i}", "task": "a" if i < 3 else "b"})
+                          for i in range(6))
+            return dataset.model_copy(update={"sample_ids": tuple(row.sample_id for row in cases)}), cases
+
+    app = experiment(tmp_path)
+    app.registry.register("dataset", "six_cases", Record, lambda settings, base: SixSamples())
+    spec = app.spec.model_copy(update={"dataset": PluginSpec(name="six_cases"),
+                                     "dump": DumpSettings(full_ratio_by_task={"a": 1/3, "b": 0}),
+                                     "profiles": {**app.spec.profiles, "quality": RunProfile(contributes_to_quality=True)}})
+    app = Experiment(spec, app.base, registry=app.registry)
+    directory, summary, recommendation = app.run()
+    selected = set()
+    for path in (directory / "runs").glob("*/manifest.json"):
+        manifest = RunManifest.model_validate_json(path.read_text())
+        if manifest.spec.profile != "quality":
+            continue
+        retained = manifest.start_conditions["dump"]["full_sample_ids"]
+        assert len(retained) == 1 and int(retained[0].split("/")[1]) < 3
+        selected.update(retained)
+        assert [json.loads(line)["sample_id"] for line in (path.parent / "outputs.jsonl").read_text().splitlines()] == retained
+        assert len((path.parent / "quality_scores.jsonl").read_text().splitlines()) == 6
+    assert len(selected) == 1 and all(row.quality["eligible_count"] == 6 for row in summary.trials)
+    assert app.run()[1:] == (summary, recommendation)
+
+
+def test_only_last_rocprof_repeat_keeps_raw_but_all_feed_diagnostics(tmp_path):
+    class TraceFixture(MockCollector):
+        def start(self):
+            self.path.with_name("x_kernel_trace.csv").write_text(
+                "Agent_Id,Queue_Id,Start_Timestamp,End_Timestamp\n0,0,100,200\n")
+
+    app = experiment(tmp_path)
+    profiles = {**app.spec.profiles, "deep_profile": RunProfile(
+        schedule="diagnostic", repeats=3, collectors=("trace",), score_quality=False)}
+    spec = app.spec.model_copy(update={"dump": DumpSettings(), "profiles": profiles,
+                                     "collectors": {**app.spec.collectors, "trace": PluginSpec(name="rocprofv3")}})
+    app = Experiment(spec, app.base, registry=app.registry)
+    dataset, samples, store, archive = app.components()
+    from edgellm.core.runner import execute_run
+    from edgellm.analysis.diagnostics import summarize_diagnostics
+
+    candidate = app.planner.space()[0]
+    manifests = [execute_run(run, store, dataset, samples, app.runtimes["mock"], {"trace": TraceFixture()},
+                             simulated=True, retain=archive.retain)
+                 for run in app.planner.runs(candidate, "diagnostic")]
+    for repeat, manifest in enumerate(manifests):
+        archive.observations(manifest)
+        directory = store.runs_dir / manifest.run_id
+        assert (directory / "rocprof_summary.json").exists() is (repeat < 2)
+        assert (directory / "traces/native/trace/x_kernel_trace.csv").exists() is (repeat == 2)
+    summary = summarize_diagnostics(store.runs_dir, [run.run_id for run in manifests], ())
+    kernel = next(row for row in summary["features"] if row["signal"] == "kernel_count")
+    assert summary["repeats"] == 3 and kernel["evidence_run_ids"] == [run.run_id for run in manifests]

@@ -11,6 +11,7 @@ from edgellm.explorer.search import FeedbackSearchSettings, GridThenAdvisor
 
 class MapElitesSettings(FeedbackSearchSettings):
     seed: int = Field(default=42, ge=0)
+    round0_seed_count: int = Field(default=9, gt=0, exclude_if=lambda value: value == 9)
     corner_center_seeds: bool = False
     ranked_context: bool = False
     max_duplicate_retries: int = Field(default=1, ge=0)
@@ -60,11 +61,11 @@ class MapElitesAdvisor(GridThenAdvisor):
             return corners, distance
 
         for group in groups.values():
-            if len(picked) == self.batch_size:
+            if len(picked) == self.settings.round0_seed_count:
                 break
             picked.append(max(group, key=score))
         used = {candidate.candidate_id for candidate in picked}
-        while len(picked) < self.batch_size and len(used) < len(pool):
+        while len(picked) < self.settings.round0_seed_count and len(used) < len(pool):
             candidate = max((item for item in pool if item.candidate_id not in used), key=score)
             picked.append(candidate)
             used.add(candidate.candidate_id)
@@ -90,7 +91,7 @@ class MapElitesAdvisor(GridThenAdvisor):
             return sum(abs(position - 0.5) if region == "center" else min(position, 1 - position)
                        for position in positions)
 
-        for index in range(min(self.batch_size, len(pool))):
+        for index in range(min(self.settings.round0_seed_count, len(pool))):
             region = "corner" if index % 2 == 0 else "center"
             group = groups[index] if index < len(groups) else pool
 

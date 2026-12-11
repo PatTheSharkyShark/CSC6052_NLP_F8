@@ -1,0 +1,9 @@
+schema_version: "1.0"
+include: [feedback_12d_formal_105.yaml]
+experiment_id: amd_feedback_12d_formal_105_extended_v1
+candidate_budget: 99
+search:
+  settings:
+    max_rounds: 10
+    stable_winner_rounds: 3
+    stop_on_stable_with_budget: true

@@ -1,7 +1,0 @@
-Provisional Qwen3 formal configuration. 39 development questions, 9 shared seeds, two rounds, at most 27 candidates per policy, impact enabled.
-benchmark 2 5 all
-quality 0 1 all
-deep_profile 0 3 diagnostic
-confirmation_benchmark 2 3 confirmation
-confirmation_quality 0 1 confirmation
-package_energy 0 3 all

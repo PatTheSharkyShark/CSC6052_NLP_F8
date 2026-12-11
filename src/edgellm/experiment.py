@@ -63,8 +63,15 @@ class Experiment:
             except (OSError, ValueError, RuntimeError, SubprocessError) as error:
                 checks.append({**item, "ready": False, "reason": str(error)})
         collectors = {}
+        scheduled = {name for profile in self.spec.profiles.values() for name in profile.collectors}
         for name, registration in self.spec.collectors.items():
             collector = self._create("collector", registration)
+            applies = getattr(collector, "applies", None)
+            if name not in scheduled or (applies is not None and all(
+                    not applies(item["parameters"]) for item in checks)):
+                collectors[name] = {"ready": False, "optional": True,
+                                    "reason": "Collector is outside the configured measurement profiles or backend"}
+                continue
             try:
                 collectors[name] = {"ready": True, **collector.probe()}
             except (OSError, ValueError, RuntimeError, SubprocessError) as error:

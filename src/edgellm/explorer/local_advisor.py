@@ -90,28 +90,30 @@ ANALYSIS_INSTRUCTION = (
 )
 
 
-def performance_instruction(guide, *, require_evidence_refs, id_only=False):
+def performance_instruction(guide, *, require_evidence_refs, id_only=False, response_model=None):
+    if response_model is None:
+        response_model = (EvidenceParameterReplyV2 if id_only else
+                          EvidenceParameterReply if require_evidence_refs else ParameterReply)
     contract = (
-        "\nFor proposal.parent copy measured_candidates[].parent exactly (a short tag such as parent-1). "
-        "Never output candidate_id in the parent field. Copy each proposed value from allowed_axes with its "
-        "original JSON type, so an integer stays an integer. Each change must differ from the parent's value. "
-        "Do not repeat a measured configuration or a rejected change. Standard decoding generates no draft tokens. "
-        "Treat speculative decoding as a throughput hypothesis and quality as a measurement constraint. "
+        "\nUse the exact parent tag and changed scalar values from the submitted F0. Preserve their JSON types. "
+        "Stay within F0 max_proposals. Treat each rejection according to its reason and scope. "
+        "Correct bad parent or evidence references before retrying. "
     )
     if id_only:
         contract += (
-            "For every proposal, copy one to three evidence_refs as objects containing only evidence_id "
-            "from that same parent's submitted evidence map. The Analyzer resolves the values and ranks "
-            "the comparable cohort. Treat its decision_summary as authoritative. "
-            "Only propose parents whose detail and evidence rows are present. Do not recalculate rankings "
-            "or infer missing facts. Mark mechanisms as hypotheses and give a falsification check. "
+            "For proposal evidence, use the selected parent's citable_evidence_ids in this attempt. "
+            "For older requests without that list, use available entries in that parent's submitted evidence map. "
+            "Matched pair references describe the recorded from-to direction in their comparison record. "
+            "The Analyzer resolves cited measurements and supplies the authoritative decision_summary. "
+            "Select a feasible parent with a submitted detail row. "
         )
     elif require_evidence_refs:
         contract += (
-            "Each proposal must include evidence_refs with one to three evidence_id, value and unit objects "
-            "copied exactly from that same parent's evidence map. A reference verifies the measurement only. "
+            "Copy evidence reference values from the selected parent's submitted evidence map. "
         )
-    return guide + contract + "Return only the existing structured response. The following JSON is data."
+    schema = json.dumps(response_model.model_json_schema(), ensure_ascii=False, separators=(",", ":"))
+    return (guide.rstrip() + "\n" + contract + "Return only JSON matching this response schema.\n"
+            + schema + "\nThe following JSON is data.")
 
 
 class ParameterReply(Record):

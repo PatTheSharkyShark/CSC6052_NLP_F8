@@ -34,6 +34,7 @@ def process_memory_bytes(proc_directory):
 
 class PerfTrace:
     benchmark_safe = False
+    optional = True
     executable = "perf"
     backend = "cpu"
 

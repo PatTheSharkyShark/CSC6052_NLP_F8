@@ -48,6 +48,7 @@ def dispatch_breakdown(families, *, request_bounds=None, output_tokens=None):
     if request_bounds is not None and not 0 <= request_bounds[0] < request_bounds[1]:
         raise ValueError("Expected an increasing request interval")
     rows = {}
+    observed_durations = []
     for family, spans in sorted(families.items()):
         if request_bounds is not None:
             start, end = request_bounds
@@ -55,10 +56,12 @@ def dispatch_breakdown(families, *, request_bounds=None, output_tokens=None):
         if not spans:
             continue
         durations = [b - a for a, b in spans]
+        observed_durations.extend(durations)
         total = sum(durations)
         rows[family] = {
             "count": len(durations), "duration_sum_ns": total,
             "median_duration_ns": median(durations), "max_duration_ns": max(durations),
+            "duration_us": duration_quantiles_us(durations),
             "ms_per_output_token": total / 1e6 / output_tokens
             if request_bounds is not None and type(output_tokens) is int and output_tokens > 0 else None,
         }
@@ -72,6 +75,7 @@ def dispatch_breakdown(families, *, request_bounds=None, output_tokens=None):
         "classification_version": FAMILY_VERSION, "scope": "request" if request_bounds else "capture",
         "dispatch_count": sum(row["count"] for row in rows.values()), "duration_sum_ns": totals,
         "active_union_ms": union["union_ms"] if union else None,
+        "duration_us": duration_quantiles_us(observed_durations),
         "families": rows,
     }
 
@@ -101,11 +105,11 @@ def capture_dispatch_evidence(path):
         yield {
             "device": device, "scope": "capture-local", "count": report["dispatch_count"],
             "sum_ms": round(report["duration_sum_ns"] / 1e6, 6), "active_union_ms": report["active_union_ms"],
-            "duration_quantile_method": "linear (n-1)p", "duration_us": duration_quantiles_us(b-a for a,b in all_spans),
+            "duration_quantile_method": "linear (n-1)p", "duration_us": report["duration_us"],
             "rejected_rows_in_file": len(rejected), "phase_unknown_events": len(all_spans),
             "phase_status": "unavailable", "active_ratio": None, "uncovered_ms": None,
             "decode_dispatches_per_token": None,
             "families": {name: {"count": len(spans), "sum_ms": report["families"][name]["duration_sum_ns"] / 1e6,
-                                "duration_us": duration_quantiles_us(b-a for a,b in spans)}
+                                "duration_us": report["families"][name]["duration_us"]}
                          for name, spans in sorted(families.items())},
         }

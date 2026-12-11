@@ -1,0 +1,7 @@
+schema_version: "1.0"
+include: [f8_context.yaml]
+experiment_id: amd_f8_context_smoke_v1
+profiles:
+  benchmark: {warmups: 0, repeats: 1}
+  context_4096: {warmups: 0, repeats: 1}
+  context_16384: {warmups: 0, repeats: 1}

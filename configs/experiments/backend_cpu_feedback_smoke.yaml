@@ -1,0 +1,8 @@
+schema_version: "1.0"
+include: [backend_portable_smoke.yaml]
+experiment_id: amd_plan14_cpu_smoke_v2
+goal:
+  constraints:
+    - {metric: ttft_ms, operator: "<=", value: 3000}
+    - {metric: overall_pass_rate, operator: ">=", value: 0.45}
+    - {metric: pass_rate_tinymmlu, operator: ">=", value: 0.4}

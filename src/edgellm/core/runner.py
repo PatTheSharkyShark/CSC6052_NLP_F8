@@ -23,6 +23,7 @@ def execute_run(
     advisor_active: bool | None = None,
     start_conditions: dict | None = None,
     request_duration_s: int | None = None,
+    retain=None,
 ) -> RunManifest:
     if request_duration_s is not None and (request_duration_s <= 0 or spec.contributes_to_comparison):
         raise ValueError("A sustained run requires positive duration and a diagnostic profile")
@@ -141,6 +142,8 @@ def execute_run(
         advisor_active=advisor_active,
         start_conditions=start_conditions or {},
     )
+    if retain is not None and manifest.status == "COMPLETED":
+        manifest = retain(raw.directory, manifest)
     store.commit(raw, manifest)
     if interrupted:
         raise KeyboardInterrupt

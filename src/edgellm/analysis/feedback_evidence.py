@@ -80,6 +80,42 @@ def parent_evidence(detail, *, trial=None):
     return evidence
 
 
+def expose_submitted_pairs(payload):
+    """Derive V2 citation permissions from the current fitted set of parent rows."""
+    if "evidence_scope" not in payload:
+        return
+    rows = payload["measured_candidates"]
+    parents = {row["candidate_id"]: row for row in rows}
+    for row in rows:
+        row["evidence"] = {key: record for key, record in row.get("evidence", {}).items()
+                           if not key.startswith(f"{row['parent']}/pair.")}
+
+    pairs = [pair for pair in payload.get("pair_evidence", ()) if all(cid in parents for cid in pair["candidate_ids"])]
+    payload["pair_evidence"] = pairs
+    for pair in pairs:
+        left, right = (parents[cid] for cid in pair["candidate_ids"])
+        if pair["parents"] != [left["parent"], right["parent"]]:
+            continue
+        for metric, values in pair["metrics"].items():
+            run_ids = values.get("run_ids")
+            if not values.get("signature") or not run_ids or len(run_ids) != 2 or not all(run_ids):
+                continue
+            comparison = {"metric": metric, "axis": pair["axis"], "parents": pair["parents"],
+                          "candidate_ids": pair["candidate_ids"], "from": pair["from"], "to": pair["to"],
+                          "from_value": values["parent"], "to_value": values["child"],
+                          "partition": pair["partition"], "signature": values["signature"], "run_ids": run_ids}
+            for owner, other in ((left, right), (right, left)):
+                tag = other["parent"].removeprefix("parent-")
+                owner["evidence"][f"{owner['parent']}/pair.{tag}.{metric}"] = {
+                    "value": values["delta"], "unit": values["unit"], "scope": pair["scope"],
+                    "source": "pair_evidence", "comparison": comparison,
+                    "run_ids": list(dict.fromkeys(rid for ids in run_ids for rid in ids)),
+                }
+    for row in rows:
+        row["citable_evidence_ids"] = [key for key, item in row["evidence"].items()
+                                       if item.get("value") is not None and item.get("status", "available") == "available"]
+
+
 def evidence_error(suggestion, payload):
     parent = next((row for row in payload["measured_candidates"] if row["parent"] == suggestion.parent), None)
     if parent is None:
@@ -186,6 +222,9 @@ def resolve_evidence(suggestion, fitted, *, submitted_hash, f0_hash, scope, know
             return "unknown_or_omitted_evidence", []
         if item.get("value") is None or item.get("status", "available") != "available":
             return "unavailable_evidence", []
+        # Older archives are replayable against their original parent evidence maps.
+        if "citable_evidence_ids" in parent and ref.evidence_id not in parent["citable_evidence_ids"]:
+            return "unknown_or_omitted_evidence", []
         result.append({**item, "evidence_id": ref.evidence_id, "candidate_id": parent["candidate_id"],
                        "availability": "available", "request_sha256": submitted_hash, "f0_sha256": f0_hash,
                        "attempt_scope": scope})

@@ -3,9 +3,10 @@ from collections import defaultdict
 from itertools import combinations
 from pathlib import Path
 from statistics import median
+from typing import Literal
 from uuid import uuid4
 
-from pydantic import Field
+from pydantic import Field, create_model, field_validator
 
 from edgellm.analysis.recommend import PACKAGE_ENERGY
 from edgellm.core.planner import fingerprint
@@ -19,6 +20,13 @@ METRICS = ("overall_pass_rate", "tpot_ms", PACKAGE_ENERGY, "decode_tps", "ttft_m
 
 class AxisInterpretation(Record):
     claims: tuple[str, ...] = Field(min_length=1, max_length=3)
+
+    @field_validator("claims")
+    @classmethod
+    def unique_claims(cls, claims):
+        if len(claims) != len(set(claims)):
+            raise ValueError("Duplicate measured pair references")
+        return claims
 
 
 def _read(path):
@@ -152,12 +160,20 @@ def _advisor_reply(advisor, folder, name, payload, *, replay):
         "claims 是字符串列表，每项使用原始配对 ID 和其 effects 内的指标名，中间用 / 分隔。"
         "只选择 JSON 中存在的指标。报告会引用对应实测数值。"
     )
+    allowed = sorted({f"{pair['id']}/{key}" for pair in payload["pairs"] for key in pair["effects"]})
+    if not allowed:
+        raise ValueError(f"No measured pair references for {name}")
+    claim_type = Literal[tuple(allowed)]
+    response_model = create_model(
+        "MeasuredAxisInterpretation", __base__=AxisInterpretation,
+        claims=(tuple[claim_type, ...], Field(min_length=1, max_length=3)),
+    )
     digest = fingerprint({"instruction": instruction, "evidence": payload})
     if path.is_file():
         archived = _read(path)
         if archived["sha256"] != digest:
             raise ValueError(f"Archived Advisor evidence changed for {name}")
-        return AxisInterpretation.model_validate(archived["reply"])
+        return response_model.model_validate(archived["reply"])
     if replay:
         raise ValueError(f"Missing archived Advisor interpretation for {name}")
     request = {"sha256": digest, "instruction": instruction, "evidence": payload}
@@ -170,7 +186,6 @@ def _advisor_reply(advisor, folder, name, payload, *, replay):
         request["input_tokens"], request["input_token_limit"] = tokens, limit
         return prompt
 
-    allowed = {f"{pair['id']}/{key}" for pair in payload["pairs"] for key in pair["effects"]}
     errors = []
     for attempt in range(2):
         log = folder / f"{name}-{uuid4().hex}.log"
@@ -178,15 +193,17 @@ def _advisor_reply(advisor, folder, name, payload, *, replay):
         if attempt:
             request["effective_instruction"] += " 上一次引用无效。任选一个真实存在的组合，不要自行改写名称。"
         try:
-            reply = advisor.propose(render, log, response_model=AxisInterpretation)
-            if len(reply.claims) != len(set(reply.claims)) or not set(reply.claims) <= allowed:
-                raise ValueError("Invalid or missing measured pair references")
+            reply = advisor.propose(render, log, response_model=response_model)
+            reply = response_model.model_validate(reply.model_dump(mode="json"))
         except (OSError, ValueError, RuntimeError) as error:
             errors.append({"log": log.name, "error": str(error)})
         else:
             _save(path, {**request, "log": log.name, "prior_errors": errors, "reply": reply.model_dump(mode="json")})
             return reply
-    _save(folder / f"{name}-errors.json", {**request, "errors": errors})
+    failure = folder / f"{name}-errors.json"
+    if failure.exists():
+        failure = folder / f"{name}-errors-{uuid4().hex}.json"
+    _save(failure, {**request, "errors": errors})
     raise ValueError(f"Impact Advisor could not interpret {name}: {errors[-1]['error']}")
 
 

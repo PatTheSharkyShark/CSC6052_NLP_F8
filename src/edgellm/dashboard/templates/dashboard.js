@@ -1,14 +1,17 @@
 "use strict";
 const D = JSON.parse(document.getElementById("archive-data").textContent);
+document.body.classList.toggle("suite", Boolean(D.suite));
 const metricDefinitions = D.registry.metrics;
 const W = document.getElementById("workspace");
 const I = document.getElementById("inspector");
 const NS = "http://www.w3.org/2000/svg";
 const branchNames = {llm_guided_search: "LLM", heuristic_local_search: "Basic", archive: "Archive", shared: "Round 0"};
 const metrics = ["overall_pass_rate", "tpot_ms", "decode_tps", "package_j_per_100_tokens", "ttft_ms",
-  "peak_memory_bytes", "trace_repeats", "tpot_ms_stdev"];
-const views = ["Overview", "Config Map", "Feedback", "Timeline", "Resources", "Evidence"];
+  D.suite ? "process_rss_high_water" : "peak_memory_bytes", "trace_repeats", "tpot_ms_stdev", "weighted_score"];
+const views = ["Overview", "Config Map", "Feedback", "Timeline", "Resources",
+  ...(D.suite ? ["Comparison"] : []), "Evidence"];
 const params = new URLSearchParams(location.hash.slice(1));
+window.addEventListener("hashchange",()=>location.reload());
 const state = {
   view: views.includes(params.get("view")) ? params.get("view") : "Overview",
   branch: D.branches[params.get("branch")] ? params.get("branch") : "all",
@@ -20,7 +23,7 @@ const state = {
   graphFit: true, graphReveal: false, graphOnly: false, showAllEdges: false, advanced: false, inspector: null,
   origin: "all", outcome: "all", cellFilter: "all", pins: [], slices: {},
   mode: "Request overview", run: null, secondRun: null, event: null, eventPin: null, eventFamily: "", range: null,
-  resourceScope: "window", resourceValue: "sum", evidenceSearch: ""
+  resourceScope: "window", resourceValue: "sum", evidenceSearch: "", overviewBackend: ""
 };
 if(state.view==="Feedback"&&D.graph.nodes[state.node]?.kind==="candidate"){
   state.expanded.add(`${state.focusBranch}:${state.round}`);
@@ -128,6 +131,11 @@ function describe(cid, branch) {
 }
 function metricValue(row, name) {
   if (name === "trace_repeats") return row?.diagnostics?.repeats ?? null;
+  if (name === "weighted_score") return D.decisions[currentBranch()]?.scores[row?.id]?.at(-1)?.total ?? null;
+  if (name === "process_rss_high_water") {
+    const values=(row?.process_memory??[]).map(r=>r.values[name]).filter(Number.isFinite);
+    return values.length ? Math.max(...values) : null;
+  }
   return row?.metrics?.[name] ?? null;
 }
 function display(value, key = "") {
@@ -186,6 +194,36 @@ function overview() {
   const content = heading("Overview & Results", "Archived clean measurements and independent confirmation");
   const kpis = element("div", null, "tiles");
   const selected = candidate(bs[0].trajectory.at(-1)?.candidate_id,bs[0].id);
+  if(D.suite){
+    const models=new Set(), devices=new Set(), runtimes=new Set();
+    for(const branch of bs)for(const run of Object.values(branch.runs)){
+      if(run.status!=="COMPLETED"||run.simulation)continue;
+      if(run.runtime?.model_id)models.add(run.runtime.model_id);
+      if(run.runtime?.backend)devices.add(run.runtime.backend);
+      if(run.runtime?.adapter)runtimes.add([run.runtime.adapter,run.runtime.revision?.slice(0,12)].filter(Boolean).join(" @ "));
+    }
+    const archiveRuns=Object.values(bs[0].runs);
+    const profiles=Object.entries(D.protocol.profiles||{}).map(([name,p])=>[
+      name,p.workload,p.schedule,p.repeats,archiveRuns.filter(r=>r.profile===name&&r.status==="COMPLETED").length]);
+    content.push(pane("Experiment coverage",pairs({
+      Cohort:D.archive.includes("_smoke_")?"Hardware smoke":"Formal",
+      Benchmark_backend:[...devices].join(", ")||null, Model:[...models].join(", ")||null,
+      Runtime:[...runtimes].join(", ")||null, Candidate_budget:D.protocol.candidate_budget,
+      Archive_status:D.comparison_source?"Completed comparison":archiveRuns.some(r=>r.status==="Pending commit")?"In progress":"Recorded runs",
+      Shared_initial_configurations:D.shared.length||null
+    }),scroll(table(["Profile","Workload","Schedule","Repeats per configuration","Completed runs"],profiles),
+      "Profile coverage")));
+    const backends=D.suite.find(section=>section.name==="CPU, ROCm and Vulkan on llama.cpp");
+    if(backends){
+      const options=[...new Set(backends.rows.map(row=>row[0]))];
+      const selectedBackend=options.includes(state.overviewBackend)?state.overviewBackend:
+        options.find(name=>devices.has(name))??options[0];
+      content.push(pane("Formal backend measurements",toolbar(select("Backend",options.map(name=>[name,name]),
+        selectedBackend,value=>{state.overviewBackend=value;render();})),
+        scroll(table(backends.columns,backends.rows.filter(row=>row[0]===selectedBackend)),"Selected backend measurements"),
+        link(backends.source,"Verified measurements")));
+    }
+  }
   for (const m of metrics.slice(0,6)) {
     const [label,unit]=metricDefinitions[m];
     const tile=element("div",null,"tile");
@@ -195,7 +233,8 @@ function overview() {
     tile.append(element("span",label,"muted"),element("strong",value),element("small",unit));
     kpis.append(tile);
   }
-  content.push(pane(`${bs[0].name} incumbent`,kpis));
+  content.push(pane(`${bs[0].name} development incumbent`,
+    ...(selected?[button(describe(selected.id,bs[0].id),()=>highlightCandidate(selected.id,bs[0].id,"Config Map"))]:[]),kpis));
   const metricOptions=metrics.slice(0,5).map(k=>[k,metricDefinitions[k][0]]);
   content.push(pane("Same-budget trajectory", toolbar(select("Metric",metricOptions,state.metric,v=>{state.metric=v;render();})),
     toolbar(...bs.map((branch,i)=>{const key=element("span",branch.name,"pill");key.style.color=i?"#91e6b8":"#94bdff";return key;})),
@@ -204,13 +243,18 @@ function overview() {
     const rows=b.trajectory.map(r=>[r.round,r.evaluated,button(short(r.candidate_id),()=>highlightCandidate(r.candidate_id,b.id)),
       display(r.pass_rate,"pass_rate"), display(r.tpot_ms),display(r.ttft_ms),display(r.package_energy),display(r.weighted_score)]);
     content.push(pane(`${b.name} development trajectory`,scroll(table(["Round","Completed","Incumbent","Pass","TPOT","TTFT","J/100","Score"],rows),"Development trajectory"),
-      element("p",`Stop: ${b.stop.stop_reason || "Not recorded"}`,"muted"),link(D.comparison_source,"Archived comparison")));
+      element("p",`Stop: ${b.stop.stop_reason || "Not recorded"}`,"muted"),
+      ...(b.feedback_elapsed_s!=null?[pairs({Feedback_decision_seconds:display(b.feedback_elapsed_s)})]:[]),
+      link(D.comparison_source,"Archived comparison")));
     const final=b.final;
+    const confirmation=final.confirmation_metrics||{};
     content.push(pane(`${b.name} independent confirmation`,
       pairs({status:final.status||"Not recorded",candidate:final.selected_candidate_id,
-        held_out_pass:display(final.confirmation_metrics?.overall_pass_rate,"pass_rate"),
-        TPOT:display(final.confirmation_metrics?.tpot_ms), TTFT:display(final.confirmation_metrics?.ttft_ms),
-        repeats:final.confirmation_run_ids?.length}),
+        held_out_pass:display(confirmation.overall_pass_rate,"pass_rate"),
+        decode_tokens_per_second:display(confirmation.decode_tps),
+        TPOT_ms:display(confirmation.tpot_ms), TTFT_ms:display(confirmation.ttft_ms),
+        package_J_per_100_tokens:display(confirmation.package_j_per_100_tokens),
+        confirmation_runs:final.confirmation_run_ids?.length}),
       ...((final.confirmation_run_ids||[]).map(id=>link(b.runs[id]?.source,short(id)))),
       link(b.final_source,"Archived recommendation")));
   }
@@ -219,13 +263,15 @@ function overview() {
 
 function matrix() {
   const M=D.matrix, b=D.branches[currentBranch()], rows=[];
-  const cellState=(cell,row)=>cell.legal===false?"illegal":row?.status==="FAILED"||row?.status==="INVALID"?"failed":row?.valid?"tested":"unknown";
+  const cellState=(cell,row)=>cell.legal===false?"illegal":row?.status==="FAILED"||row?.status==="INVALID"?"failed":
+    row?.valid?"tested":cell.legal===true&&!row?.attempted?"unmeasured":"unavailable";
   const rowMatches = (values, axes)=>axes.every((axis,i)=>state.slices[axis]==null || String(values[i])===state.slices[axis]);
   const selectedCols=M.columns.map((cols,i)=>rowMatches(cols,M.column_axes)?i:-1).filter(i=>i>=0);
   const values=b ? Object.values(b.candidates).map(r=>metricValue(r,state.metric)).filter(Number.isFinite) : [];
   const min=Math.min(...values),max=Math.max(...values);
   const contents=heading("Configuration Map",`${M.rows.length} × ${M.columns.length} · ${M.theoretical.toLocaleString()} theoretical · ${M.legal_count ?? M.recorded_legal_count ?? "Unknown"} legal${M.mask_verified?" · mask verified against archive":" · mask partial"}`);
-  const filters = [["all","All cells"],["tested","Verified measurements"],["failed","Failed or invalid"],["illegal","Unsupported"],["unmeasured","Unmeasured"],["feasible","Feasible"]];
+  const filters = [["all","All cells"],["tested","Verified measurements"],["failed","Failed or invalid"],
+    ["illegal","Unsupported"],["unmeasured","Unmeasured"],["unavailable","Unavailable"],["feasible","Feasible"]];
   contents.push(toolbar(select("Metric",metrics.map(m=>[m,metricDefinitions[m][0]]),state.metric,v=>{state.metric=v;render();}),
     select("Coverage",filters,state.cellFilter,v=>{state.cellFilter=v;render();}),button("Reset slices",()=>{state.slices={};render();})));
   const axes=D.protocol.matrix;
@@ -233,9 +279,9 @@ function matrix() {
     state.slices[key]??"*",value=>{if(value==="*")delete state.slices[key];else state.slices[key]=value;render();}))));
   const allCells=M.cells.flat();
   contents.push(element("p",`Policy: ${policy(currentBranch())} · Attempted ${Object.values(b.candidates).filter(x=>x.attempted).length} · Valid ${Object.values(b.candidates).filter(x=>x.valid).length} · Failed or invalid ${Object.values(b.candidates).filter(x=>["FAILED","INVALID"].includes(x.status)).length} · Unsupported ${allCells.filter(x=>x.legal===false).length}`,"status-line"));
-  contents.push(element("p",`${metricDefinitions[state.metric][0]} · ${metricDefinitions[state.metric][1]} · ${values.length ? `${display(min,state.metric)} to ${display(max,state.metric)}`:"No archived values"} · — unmeasured · × unsupported · ! failed`,"status-line"));
+  contents.push(element("p",`${metricDefinitions[state.metric][0]} · ${metricDefinitions[state.metric][1]} · ${values.length ? `${display(min,state.metric)} to ${display(max,state.metric)}`:"No archived values"} · — unmeasured · ? unavailable · × unsupported · ! failed`,"status-line"));
   const filtersMatch=(s,row)=>state.cellFilter==="all"||state.cellFilter===s||
-    state.cellFilter==="unmeasured"&&s==="unknown"||state.cellFilter==="feasible"&&row?.feasible;
+    state.cellFilter==="feasible"&&row?.feasible;
   const t=element("table",null,"table matrix"), thd=element("thead"), tb=element("tbody"), hr=element("tr");
   hr.append(element("th", M.row_axes.join(" / "), "row-label"));
   for(const ci of selectedCols)hr.append(element("th",M.columns[ci].join(" / ")));
@@ -249,7 +295,7 @@ function matrix() {
       if(filtersMatch(s,entry)){
         visible++;
         const v=metricValue(entry,state.metric);
-        const pick=button(s==="illegal"?"×":s==="failed"?"!":v===null?"—":display(v,state.metric),()=>{
+        const pick=button(s==="illegal"?"×":s==="failed"?"!":s==="unavailable"?"?":v===null?"—":display(v,state.metric),()=>{
           state.candidate=cell.id;state.focusBranch=currentBranch();state.cell={row:ri,col:ci};
           if(entry) highlightCandidate(cell.id,currentBranch()); else {state.node=null;renderInspector();}
         },state.candidate===cell.id);
@@ -990,9 +1036,11 @@ function captureEvidence(w){
     const requestScope=state.resourceScope==="request";
     const report=requestScope ? (request?.id===w.request?capture.request:null) : capture.capture;
     content.push(pane("Kernel families",
-      ...(report?[table(["Family","Dispatches","Sum ms","Median µs","Max µs","ms/output token"],
+      ...(report?[scroll(table(["Family","Dispatches","Sum ms","P10 µs","P50 µs","P90 µs","P99 µs","ms/output token"],
         Object.entries(report.families).map(([name,row])=>[name,row.count,display(row.duration_sum_ns/1e6),
-          display(row.median_duration_ns/1e3),display(row.max_duration_ns/1e3),display(row.ms_per_output_token)])),
+          display(row.duration_us?.p10),display(row.duration_us?.p50??row.median_duration_ns/1e3),
+          display(row.duration_us?.p90),display(row.duration_us?.p99),display(row.ms_per_output_token)])),
+        "Dispatch duration quantiles"),
         element("p",`${report.scope} · ${report.dispatch_count} dispatches · active union ${display(report.active_union_ms)} ms · ${capture.rejected_rows} rejected rows`,"status-line")]:
         [element("p","Request scope unavailable for this profiler clock.","status-line")]),
       link(capture.source,"Raw dispatch CSV")));
@@ -1143,7 +1191,8 @@ function evidence(){
       const value=metricValue(selected,key)??feature?.median??null;
       const available=value!=null?"Available":key==="hardware_occupancy"||key==="memory_bandwidth"?"Unverified capability":"Not collected or unavailable";
       return [key,m[0],m[1],display(value,key),m[2],selected?available:(measured[key] ? `${measured[key]} candidates` : available),selected?.missing?.[key]||m[3],
-        selected&&value!=null?link(selected.outcome_source,"Summary"):null];
+        selected&&value!=null?link(key==="process_rss_high_water"?
+          selected.process_memory.find(r=>r.values[key]===value)?.source:selected.outcome_source,"Source"):null];
     });
     const runs=Object.entries(b.runs).filter(([id,run])=>term ?
       id.includes(term)||run.profile.includes(term)||run.requests.some(r=>r.id.toLowerCase().includes(term)) :
@@ -1158,9 +1207,15 @@ function evidence(){
     policy(branch),row.collector,row.profile,row.availability,row.receipts.length,row.reason||"—",
     row.simulated?"Simulated":"Archived",link(row.receipts[0]?.source,"Example receipt")]));
   return [...content,toolbar(search,button("Export metric registry",()=>save("evidence_registry.json",D.registry))),result,
+    ...(Object.keys(D.matrices||{}).length?[pane("Capability and validation matrices",
+      toolbar(...Object.entries(D.matrices).map(([name,source])=>link(source,name))))]:[]),
     pane("Archived collector coverage",collectors.length ?
       scroll(table(["Policy","Collector","Profile","Availability","Runs","Reason","Evidence","Raw receipt"],collectors),"Collector receipts") :
       element("p","No collector receipts are present in this archive.","status-line")),
+    ...(D.cold_archive ? [pane("Cold native trace availability",
+      scroll(table(["Experiment","Archived files","Availability"],D.cold_archive.rows),"Cold traces"),
+      toolbar(link(D.cold_archive.manifest,"Per-file manifest and restore commands"),
+        link(D.cold_archive.instructions,"Restoration instructions")))] : []),
     pane("Archive provenance",pairs({protocol_lock_sha256:D.archive_lock_sha256,legal_pool_sha256:D.matrix.legal_pool_sha256,
       shared_verified_seeds:D.shared.length}),link(D.protocol.source,"Pinned experiment"),details("Resolved experiment",D.protocol))];
 }
@@ -1241,7 +1296,28 @@ function renderInspector(){
   I.append(element("p","Select a configuration, round, edge or trace event to inspect its source.","inspector-empty"));
 }
 
-const renderers={Overview:overview,"Config Map":matrix,Feedback:graph,Timeline:timeline,Resources:resources,Evidence:evidence};
+function comparison(){
+  const content=heading("Experiment Comparison","Measured formal cohorts with their original protocols");
+  for(const {name,columns,rows,source,details} of D.suite){
+    const csv=value=>`"${String(value??"").replaceAll('"','""')}"`;
+    const filename=name.toLowerCase().replaceAll(/[^a-z0-9]+/g,"-");
+    const visible=rows.map((row,index)=>[
+      ...row.map(value=>typeof value==="number"?Number(value.toFixed(6)):value),
+      ...(details?[toolbar(...details[index].map(entry=>link(entry.href,entry.label)))]:[])
+    ]);
+    content.push(pane(name,scroll(table(details?[...columns,"Evidence"]:columns,visible),name),
+    toolbar(link(source,"Archived evidence"),button("Export JSON",()=>save(filename+".json",{columns,rows})),
+      button("Export CSV",()=>{
+        const data=[columns,...rows].map(row=>row.map(csv).join(",")).join("\n");
+        const url=URL.createObjectURL(new Blob([data],{type:"text/csv"}));
+        const a=element("a");a.href=url;a.download=filename+".csv";a.click();
+        setTimeout(()=>URL.revokeObjectURL(url),1000);
+      }))));
+  }
+  return content;
+}
+const renderers={Overview:overview,"Config Map":matrix,Feedback:graph,Timeline:timeline,Resources:resources,
+  Comparison:comparison,Evidence:evidence};
 function render(jump=false){
   const oldGraph=document.getElementById("graph-scroll"),oldGraphLeft=oldGraph?.scrollLeft??state.graphLeft??0;
   const oldGraphTop=oldGraph?.scrollTop??state.graphTop??0;

@@ -1,8 +1,0 @@
-development questions 39 split hash 1212906fc4577c358139dd987cd8833b72537efd4539af1730438f08ef7075d2
-benchmark all 2 5 speed
-quality all 0 1 default
-deep_profile diagnostic 0 3 speed
-confirmation_benchmark confirmation 2 3 speed
-confirmation_quality confirmation 0 1 held_out
-package_energy all 0 3 speed
-legal 1728 shared seeds 9 max novel per arm 18

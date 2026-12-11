@@ -43,7 +43,8 @@ def draft_snapshots(lines, mode):
 def native_requests(directory: Path, windows):
     outputs = [json.loads(line) for line in (directory / "outputs.jsonl").read_text().splitlines()]
     log = directory / "traces/native/llama-server.log"
-    manifest = json.loads((directory / "manifest.json").read_text())
+    path = directory / "manifest.json"
+    manifest = json.loads((path if path.is_file() else directory / "run_intent.json").read_text())
     mode = manifest["spec"]["parameters"].get("decoding", "standard")
     snapshots = draft_snapshots(log.read_text().splitlines(), mode.replace("_", "-")) if log.is_file() else []
     # Cumulative records include warmups. Without all records, attribution is ambiguous.

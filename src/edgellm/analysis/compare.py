@@ -2,6 +2,8 @@ import csv
 import io
 import json
 from collections import defaultdict
+from dataclasses import replace
+from hashlib import sha256
 from statistics import mean, median, stdev
 from uuid import uuid4
 
@@ -9,14 +11,14 @@ import pyarrow as pa
 import pyarrow.parquet as parquet
 
 from edgellm.analysis.normalize import load_evidence, normalize
-from edgellm.analysis.diagnostics import summarize_diagnostics
+from edgellm.analysis.diagnostics import rocprof_evidence, summarize_diagnostics
 from edgellm.analysis.energy import package_energy_observations
 from edgellm.analysis.pareto import frontier
 from edgellm.analysis.recommend import recommend
 from edgellm.analysis.run_log import RUN_LOG_FILENAME, render_run_log
 from edgellm.analysis.validate import partition, signature, validate_evidence
 from edgellm.core.planner import fingerprint
-from edgellm.core.schema import FeedbackSummary, NormalizedObservation, TrialSummary
+from edgellm.core.schema import FeedbackSummary, NormalizedObservation, TaskScore, TrialSummary
 from edgellm.datasets.base import workload_samples
 from edgellm.storage.artifacts import write_atomic
 
@@ -58,7 +60,58 @@ class ConfigurationArchive:
         self.analyzers = analyzers
         self._diagnostics_cache = {}
 
-    def observations(self, manifest):
+    def retain(self, directory, manifest):
+        """Apply the configured retention to a successful run before its atomic commit."""
+        policy = self.spec.dump
+        run = manifest.spec
+        profile = self.spec.profiles[run.profile]
+        artifacts = dict(manifest.artifacts)
+        if profile.score_quality and (profile.contributes_to_quality or profile.schedule == "confirmation"):
+            dataset, samples = self.workloads[run.workload]
+            groups = defaultdict(list)
+            ratios = policy.full_ratio_by_task
+            for sample in workload_samples((dataset, samples)):
+                groups[sample.task if ratios is not None else "all"].append(sample.sample_id)
+            retained = {
+                sample for group, ids in groups.items()
+                for sample in sorted(ids, key=lambda key: fingerprint([dataset.fingerprint, key]))[
+                    :round(len(ids) * (ratios.get(group, policy.full_ratio) if ratios is not None else policy.full_ratio))]
+            }
+            kept = [key for key in dataset.sample_ids if key in retained]
+            info = {"type": "full", "full_sample_ids": kept}
+            if len(kept) < len(dataset.sample_ids):
+                _, _, scores = self.observations(manifest, directory=directory)
+                encoded = "".join(score.model_dump_json() + "\n" for score in scores)
+                write_atomic(directory / "quality_scores.jsonl", encoded)
+                artifacts["quality_scores.jsonl"] = "quality_scores.jsonl"
+                for name in ("samples_manifest.jsonl", "outputs.jsonl", "events.jsonl"):
+                    path = directory / name
+                    kept_rows = [line for line in path.read_text(encoding="utf-8").splitlines()
+                                 if (sample_id := json.loads(line).get("sample_id")) is None or sample_id in retained]
+                    write_atomic(path, "".join(line + "\n" for line in kept_rows))
+                info.update(type="score_only" if not kept else "mixed", other_samples="score_only",
+                            scores_sha256=sha256(encoded.encode()).hexdigest())
+            return manifest.model_copy(update={"artifacts": artifacts,
+                                                "start_conditions": {**manifest.start_conditions, "dump": info}})
+
+        if policy.rocprof_last_only and run.repeat < profile.repeats - 1:
+            prefixes = tuple(f"traces/native/{name}/" for name in run.collectors
+                             if self.spec.collectors[name].name == "rocprofv3")
+            discarded = [name for name in artifacts if name.startswith(prefixes)
+                         and not name.endswith("/collector.json")]
+            if discarded:
+                encoded = json.dumps(rocprof_evidence(directory)) + "\n"
+                write_atomic(directory / "rocprof_summary.json", encoded)
+                artifacts["rocprof_summary.json"] = "rocprof_summary.json"
+                for name in discarded:
+                    (directory / artifacts.pop(name)).unlink()
+                return manifest.model_copy(update={"artifacts": artifacts, "start_conditions": {
+                    **manifest.start_conditions, "dump": {"type": "rocprof_summary", "discarded_raw": discarded,
+                                                          "summary_sha256": sha256(encoded.encode()).hexdigest()},
+                }})
+        return manifest
+
+    def observations(self, manifest, *, directory=None):
         run = manifest.spec
         profile = self.spec.profiles.get(run.profile)
         if profile is None or run.workload != profile.workload:
@@ -74,17 +127,39 @@ class ConfigurationArchive:
                 or run.collectors != profile.collectors
                 or run.contributes_to_comparison != profile.contributes_to_comparison):
             raise ValueError("Run does not match a slot in the pinned measurement profile")
-        evidence = load_evidence(self.store, manifest)
-        validate_evidence(evidence)
+        evidence = load_evidence(self.store, manifest, directory)
+        if "rocprof_summary.json" in manifest.artifacts and (
+                sha256((evidence.raw_dir / "rocprof_summary.json").read_bytes()).hexdigest()
+                != manifest.start_conditions["dump"]["summary_sha256"]):
+            raise ValueError("Invalid compact ROCprof evidence")
+        compact = "quality_scores.jsonl" in manifest.artifacts
+        if compact:
+            dump = manifest.start_conditions["dump"]
+            encoded = (evidence.raw_dir / "quality_scores.jsonl").read_bytes()
+            if not profile.score_quality or sha256(encoded).hexdigest() != dump["scores_sha256"]:
+                raise ValueError("Invalid compact quality evidence")
+            scores = [TaskScore.model_validate_json(line) for line in encoded.splitlines()]
+            if tuple(score.sample_id for score in scores) != dataset.sample_ids:
+                raise ValueError("Compact scores do not cover the pinned workload")
+            retained = tuple(dump["full_sample_ids"])
+            retained_ids = set(retained)
+            if tuple(key for key in dataset.sample_ids if key in retained_ids) != retained:
+                raise ValueError("Invalid retained sample IDs")
+            reduced = dataset.model_copy(update={"sample_ids": retained})
+            validate_evidence(replace(evidence, manifest=manifest.model_copy(update={"dataset": reduced})))
+        else:
+            validate_evidence(evidence)
+            scores = []
         values = [normalize(item) for plugin in self.analyzers for item in plugin.analyze(evidence)]
         values.extend(package_energy_observations(evidence))
-        scores = []
-        for output in evidence.outputs if profile.score_quality else ():
+        for output in evidence.outputs if profile.score_quality and not compact else ():
             sample = samples[output.sample_id]
             score = self.evaluators[sample.scorer].score(sample, output)
             if score.sample_id != output.sample_id:
                 raise ValueError("Evaluator returned a score for the wrong sample")
             scores.append(score)
+        for score in scores:
+            sample = samples[score.sample_id]
             values.append(NormalizedObservation(
                 run_id=manifest.run_id, sample_id=score.sample_id, metric=score.metric,
                 value=score.value, unit="ratio", scope="sample", domain=sample.task,

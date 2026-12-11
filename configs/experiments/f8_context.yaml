@@ -1,0 +1,25 @@
+schema_version: "1.0"
+include: [f8_backend.yaml]
+experiment_id: amd_f8_context_formal_v1
+matrix:
+  backend: [rocm]
+workloads:
+  context_4096:
+    name: controlled_speed
+    settings: {prompt: ../speed_4096_prompt.txt, sha256: f2ed3199e255bb0d2197d0dbb897300ffc4a8b0ce47ddead3260e90c7967350b, input_tokens: 4096}
+  context_16384:
+    name: controlled_speed
+    settings: {prompt: ../speed_16384_prompt.txt, sha256: 51299850c8259adf2dfec56d0af1dd671c1a133aaf71941f8a05f3847da4a2a2, input_tokens: 16384}
+profiles:
+  context_4096:
+    workload: context_4096
+    warmups: 2
+    repeats: 5
+    collectors: [native]
+    score_quality: false
+  context_16384:
+    workload: context_16384
+    warmups: 2
+    repeats: 5
+    collectors: [native]
+    score_quality: false

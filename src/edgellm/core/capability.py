@@ -53,7 +53,8 @@ def thermal_start_c() -> dict[str, float]:
     temperatures = {}
     for name in Path("/sys/class/hwmon").glob("hwmon*/name"):
         driver = name.read_text().strip()
-        if driver in {"k10temp", "amdgpu"} and (sensor := name.with_name("temp1_input")).is_file():
+        if driver in {"k10temp", "amdgpu", "coretemp", "zenpower", "k8temp"} and (
+                sensor := name.with_name("temp1_input")).is_file():
             temperatures[driver] = max(temperatures.get(driver, 0), int(sensor.read_text()) / 1000)
     return temperatures
 

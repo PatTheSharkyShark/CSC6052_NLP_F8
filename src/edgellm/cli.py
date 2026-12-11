@@ -78,6 +78,7 @@ def main(argv: list[str] | None = None) -> int:
     sustained_cmd.add_argument("archive", type=Path)
     sustained_cmd.add_argument("--branch", choices=POLICIES, required=True)
     sustained_cmd.add_argument("--execute", action="store_true", help="Run the 10-minute assessment; default prints the archived-input plan")
+    sustained_cmd.add_argument("--smoke", action="store_true", help="Use a separate 15-second smoke assessment")
     datasets_cmd = commands.add_parser("datasets", help="Validate pinned evaluation data")
     dataset_commands = datasets_cmd.add_subparsers(dest="dataset_command", required=True)
     verify_cmd = dataset_commands.add_parser("verify")
@@ -94,7 +95,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "sustained":
             from edgellm.sustained import sustained
 
-            print(json.dumps(sustained(args.archive, args.branch, execute=args.execute), indent=2))
+            print(json.dumps(sustained(args.archive, args.branch, execute=args.execute, smoke=args.smoke), indent=2))
             return 0
         if args.command == "observatory":
             from edgellm.dashboard.export import export_dashboard, export_window

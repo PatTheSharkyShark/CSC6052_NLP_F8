@@ -10,7 +10,19 @@ case "${1:-}" in
         shift
         ;;
     --formal)
-        config="configs/experiments/feedback_12d_final_formal.yaml"
+        config="configs/experiments/feedback_12d_formal_105_extended.yaml"
+        shift
+        ;;
+    --formal-105-two-rounds)
+        config="configs/experiments/feedback_12d_formal_105.yaml"
+        shift
+        ;;
+    --formal-default-dataset)
+        config="configs/experiments/feedback_12d_formal_default_dataset.yaml"
+        shift
+        ;;
+    --formal-5-seeds)
+        config="configs/experiments/feedback_12d_final_formal_5seeds.yaml"
         shift
         ;;
     --formal-weighted)

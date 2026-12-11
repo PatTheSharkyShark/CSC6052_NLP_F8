@@ -1,0 +1,5 @@
+schema_version: "1.0"
+include: [f8_backend.yaml]
+experiment_id: amd_f8_backend_smoke_v1
+profiles:
+  benchmark: {warmups: 0, repeats: 1}

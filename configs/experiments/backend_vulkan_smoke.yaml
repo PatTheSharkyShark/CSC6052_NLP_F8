@@ -1,0 +1,10 @@
+schema_version: "1.0"
+include: [backend_portable_smoke.yaml]
+experiment_id: amd_plan14_vulkan_smoke_v1
+fixed:
+  backend: vulkan
+matrix:
+  gpu_layers: [12, all]
+  flash_attention: [true]
+profiles:
+  deep_profile: {collectors: [gpu, cpu_trace]}

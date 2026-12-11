@@ -74,20 +74,23 @@ class FixtureGpuCollector(MockCollector):
         ),)
 
 
-@pytest.mark.parametrize(("stable_rounds", "promotion_round", "expected_streaks", "stop_reason"), [
-    (2, None, [1, 2], "stable_winner"),
-    (None, 3, [1, 2, 1, 2, 3], "stable_winner"),
-    (20, None, list(range(1, 10)), "no_legal_candidates"),
+@pytest.mark.parametrize(("stable_rounds", "promotion_round", "expected_streaks", "stop_reason", "budget"), [
+    (2, None, [1, 2], "stable_winner", {}),
+    (None, 3, [1, 2, 1, 2, 3], "stable_winner", {}),
+    (20, None, list(range(1, 10)), "no_legal_candidates", {}),
+    (3, None, [1, 2, 3], "stable_winner", {"max_rounds": 5, "stop_on_stable_with_budget": True}),
+    (6, None, [1, 2, 3, 4, 5], "budget_limit", {"max_rounds": 5, "stop_on_stable_with_budget": True}),
+    (1, None, [1, 2], "legacy_budget", {"max_rounds": 2}),
 ])
 def test_feedback_convergence_and_independent_confirmation(
-    tmp_path, stable_rounds, promotion_round, expected_streaks, stop_reason,
+    tmp_path, stable_rounds, promotion_round, expected_streaks, stop_reason, budget,
 ):
     config = ROOT / "configs/experiments/feedback_3x3.yaml"
     spec = ExperimentSpec.from_file(config)
     raw_settings = {key: value for key, value in spec.search.settings.items() if key != "stable_winner_rounds"}
     if stable_rounds is not None:
         raw_settings["stable_winner_rounds"] = stable_rounds
-    settings = FeedbackSearchSettings.model_validate(raw_settings)
+    settings = FeedbackSearchSettings.model_validate({**raw_settings, **budget})
     runtime = MockTraceTiming()
     received = []
     holdout_calls = []

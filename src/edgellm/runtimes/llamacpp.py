@@ -22,7 +22,9 @@ from edgellm.runtimes.base import EventSink
 class LlamaLaunchSettings(Record):
     binary: Path
     revision: str = Field(pattern=r"^[0-9a-f]{40}$")
-    backend: Literal["cpu", "rocm", "vulkan"]
+    backend: Literal["cpu", "rocm", "vulkan", "cuda"]
+    device: str | None = None
+    environment: dict[str, str] = Field(default_factory=dict)
     context_capacity_tokens: int = Field(gt=0)
     max_output_tokens: int = Field(gt=0)
     seed: int = Field(ge=0)
@@ -90,9 +92,12 @@ class LlamaCppRuntime:
         return env
 
     def _inspect(self, option: str) -> str:
+        env = self._qwen4_environment() if self.launch_profile == "qwen4_qualified" else (
+            {**os.environ, **self.spec.environment} if self.spec.environment else None
+        )
         result = subprocess.run(
             [str(self.spec.binary), option], capture_output=True, text=True, timeout=10,
-            **({"env": self._qwen4_environment()} if self.launch_profile == "qwen4_qualified" else {}),
+            **({"env": env} if env is not None else {}),
         )
         output = (result.stdout + result.stderr).strip()
         if result.returncode:
@@ -106,15 +111,21 @@ class LlamaCppRuntime:
         devices = self._inspect("--list-devices")
         rocm_devices = re.findall(r"^\s*(ROCm\d+):", devices, flags=re.MULTILINE)
         vulkan_devices = re.findall(r"^\s*(Vulkan\d+):", devices, flags=re.MULTILINE)
-        matching = {"cpu": ["cpu"], "rocm": rocm_devices, "vulkan": vulkan_devices}[self.spec.backend]
+        cuda_devices = re.findall(r"^\s*(CUDA\d+):", devices, flags=re.MULTILINE)
+        matching = {"cpu": ["cpu"], "rocm": rocm_devices, "vulkan": vulkan_devices,
+                    "cuda": cuda_devices}[self.spec.backend]
+        if self.spec.device is not None:
+            matching = [device for device in matching if device == self.spec.device]
         if not matching:
-            raise ValueError(f"The pinned llama-server build reports no {self.spec.backend} devices")
+            requested = f" matching {self.spec.device}" if self.spec.device else ""
+            raise ValueError(f"The pinned llama-server build reports no {self.spec.backend} devices{requested}")
         self._device = matching[0]
         return {
             "adapter": "llama_cpp", "binary": str(self.spec.binary),
             "revision": self.spec.revision, "version": version,
             "backend": self.spec.backend, "rocm_devices": rocm_devices,
             "device": self._device, "vulkan_devices": vulkan_devices,
+            **({"cuda_devices": cuda_devices} if self.spec.backend == "cuda" else {}),
         }
 
     def load(self, model: ModelSpec, config: LlamaLaunchSettings, log_path: Path, *,
@@ -135,13 +146,13 @@ class LlamaCppRuntime:
             command.extend(("--rope-scaling", "yarn", "--rope-scale",
                             str(config.context_capacity_tokens / yarn_original_context),
                             "--yarn-orig-ctx", str(yarn_original_context)))
-        env = None
+        env = {**os.environ, **config.environment} if config.environment else None
         self._metric_counters = {}
         if config.diagnostic_metrics:
             command.extend(("--metrics", "--log-timestamps"))
         if config.diagnostic_debug:
             command.extend(("--log-verbosity", "5"))
-            env = {**os.environ, "LLAMA_TRACE": "1"}
+            env = {**(env if env is not None else os.environ), "LLAMA_TRACE": "1"}
         if config.decoding == "ngram_simple":
             command.extend(("--spec-type", "ngram-simple",
                             "--spec-ngram-simple-size-n", str(config.ngram_lookup_tokens),
@@ -388,6 +399,8 @@ class LlamaSettings(Record):
     seed: int = Field(default=42, ge=0)
     timeout_s: float = Field(default=120, gt=0)
     probe_matrix: bool = False
+    device: str | None = Field(default=None, exclude_if=lambda value: value is None)
+    environment: dict[str, str] = Field(default_factory=dict, exclude_if=lambda value: not value)
     benchmark_binary: Path | None = None
     benchmark_input_tokens: int = Field(default=512, gt=0)
     ngram_lookup_tokens: int = Field(default=3, ge=1, le=1024)
@@ -412,8 +425,8 @@ class LlamaCppAdapter:
         }
         if extra := parameters.keys() - allowed:
             return f"Unsupported llama.cpp parameters: {', '.join(sorted(extra))}"
-        if parameters.get("backend") not in {"cpu", "rocm", "vulkan"}:
-            return "llama.cpp supports CPU, ROCm, and Vulkan in this adapter"
+        if parameters.get("backend") not in {"cpu", "rocm", "vulkan", "cuda"}:
+            return "llama.cpp supports CPU, ROCm, Vulkan, and CUDA in this adapter"
         if parameters.get("quantization") not in self.settings.models:
             return "The requested quantization has no configured artifact"
         decoding = parameters.get("decoding", "standard")
@@ -488,7 +501,7 @@ class LlamaCppAdapter:
         implementation = binary.with_name("libllama-server-impl.so")
         if implementation.is_file():
             metadata["server_implementation_sha256"] = self._digest(implementation)
-        for backend in ("hip", "vulkan"):
+        for backend in ("hip", "vulkan", "cuda"):
             library = binary.with_name(f"libggml-{backend}.so")
             if library.is_file():
                 metadata[f"{backend}_library_sha256"] = self._digest(library)
@@ -521,6 +534,7 @@ class LlamaCppAdapter:
             ngram_lookup_tokens=self.settings.ngram_lookup_tokens,
             ngram_draft_tokens=self.settings.ngram_draft_tokens,
             seed=self.settings.seed, timeout_s=self.settings.timeout_s,
+            device=self.settings.device, environment=self.settings.environment,
         )
         return model, spec
 
@@ -549,7 +563,8 @@ class LlamaCppAdapter:
                 command.extend([option, str(value)])
         with ((artifacts / "llama-bench.jsonl").open("x") as output,
               (artifacts / "llama-bench.log").open("x") as log):
-            subprocess.run(command, stdout=output, stderr=log, timeout=spec.timeout_s, check=True)
+            subprocess.run(command, stdout=output, stderr=log, timeout=spec.timeout_s, check=True,
+                           **({"env": {**os.environ, **spec.environment}} if spec.environment else {}))
 
     def load_candidate(self, run: RunSpec, artifacts: Path, *, launcher: tuple[str, ...] = ()) -> dict:
         model, spec = self._inputs(run.parameters)

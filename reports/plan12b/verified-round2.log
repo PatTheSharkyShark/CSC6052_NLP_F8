@@ -1,7 +1,0 @@
-Prompt tokens 25587
-Prompt tokens 22726
-False already_measured {'gpu_layers': 12} gpu_activity_peak_pct (85.0) suggests potential GPU underutilization. Reducing gpu_layers to 12 may improve resource efficiency without sacrificing performance. r-7c8e85df99f4482086f4fa2ffd29f7e7
-False already_measured {'kv_cache_precision': 'f16'} kernel_duration_ms (1982.406) indicates high kernel activity. Switching to f16 precision may reduce computational overhead and improve performance. r-f9fcc49bb1314424a2d49d66aa053221
-True None {'decoding': 'draft_simple'} The current 'standard' decoding has a pass rate of 0.5, but switching to 'draft_simple' could improve draft acceptance and potentially increase the pass rate. ' r-01bab3178adf436e90a1cc0ca6ae9154
-True None {'threads': 8} Increasing threads from 4 to 8 may improve parallelism and throughput, as the current thread count is low and could be a bottleneck. r-1978915607bc46df978ee97c8a439be7
-Expanded 9

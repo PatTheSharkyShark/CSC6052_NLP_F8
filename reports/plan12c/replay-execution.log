@@ -1,6 +1,0 @@
-early legacy [{'candidate_id': None, 'valid_new': False, 'reason': 'invalid_axis_or_value'}, {'candidate_id': 'c-3eb8c879f466ace0f14e35f97c187e6bccfc1d6c7ffbad639dc8fa88be5c963f', 'valid_new': True, 'reason': None}]
-early guide [{'candidate_id': None, 'valid_new': False, 'reason': 'unknown_parent'}, {'candidate_id': None, 'valid_new': False, 'reason': 'unknown_parent'}]
-long legacy [{'candidate_id': 'c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958', 'valid_new': False, 'reason': 'already_measured_or_proposed'}, {'candidate_id': 'c-9ad5233bea2d7d97129670c788a52f1acec03bdfd1eb1ba73b8163bb1a2677fe', 'valid_new': True, 'reason': None}]
-long guide [{'candidate_id': None, 'valid_new': False, 'reason': 'unchanged_parameter'}, {'candidate_id': None, 'valid_new': False, 'reason': 'unchanged_parameter'}]
-retry legacy [{'candidate_id': 'c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958', 'valid_new': False, 'reason': 'already_measured_or_proposed'}, {'candidate_id': 'c-7668403c482e831eb4550bd5aa0b5e2920d6c67d971f7a1aecee34b19c88a97a', 'valid_new': True, 'reason': None}]
-retry guide [{'candidate_id': 'c-e27d76a41ef57382630338ea39f5134b42940f05e39cb2517c85815d4c2ad958', 'valid_new': False, 'reason': 'already_measured_or_proposed'}]

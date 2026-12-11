@@ -1,0 +1,16 @@
+schema_version: "1.0"
+include: [feedback_12d_final_formal.yaml]
+experiment_id: amd_feedback_12d_formal_105_v1
+dataset:
+  settings: {manifest: ../mlperf_f8_formal_105.yaml, split: development_105}
+workloads:
+  held_out:
+    settings: {manifest: ../mlperf_f8_formal_105.yaml, split: held_out_100}
+dump:
+  full_ratio: 0.3333333333333333
+  full_ratio_by_task:
+    tinymmlu: 0.3333333333333333
+    summarization: 0.3333333333333333
+    bfcl: 0.3333333333333333
+    ifeval: 0.3333333333333333
+  rocprof_last_only: true

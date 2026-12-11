@@ -13,6 +13,7 @@ METRICS = {
     "package_average_w": ("Mean package power", "W", "Measured request duration", "Integrated package joules divided by request duration"),
     "package_peak_w": ("Sampled peak package power", "W", "Named package domain", "Maximum package sample in the declared window"),
     "peak_memory_bytes": ("Peak memory", "B", "Named memory domain", "Comparable archived process or device peak"),
+    "process_rss_high_water": ("Process RSS high-water", "B", "Server process", "Maximum reported VmHWM across archived diagnostic snapshots"),
     "trace_repeats": ("Diagnostic repetitions", "runs", "Candidate", "Archive diagnostic evidence run IDs"),
     "tpot_ms_stdev": ("TPOT repeat spread", "ms/token", "Clean repetitions", "Archive sample standard deviation"),
     "weighted_score": ("Weighted score", "points", "Archive ranking cohort", "Published ranking output"),

@@ -1,6 +1,45 @@
 # On-Device LLM Benchmark & Optimization Framework
 
-> **Architecture proposal · Work in progress.** A modular framework for comparing local LLM inference configurations, collecting existing profiler traces, and recommending verified configurations through a lightweight feedback loop.
+A modular framework for comparing local llama.cpp inference configurations, collecting profiler evidence, and recommending verified configurations through a feedback loop.
+
+## Select a backend and run an experiment
+
+Choose a configuration with a fixed benchmark backend for feedback runs. CPU,
+ROCm and Vulkan share the same llama.cpp adapter. CUDA requires a compatible
+pinned build and visible NVIDIA GPU. Capability detection checks the device
+reported by the selected binary, and startup verifies effective GPU layer
+placement. Configure the device, model hashes and backend environment in YAML.
+
+```bash
+python -m pip install -e '.[test]'
+bench plan configs/experiments/backend_cpu_basic.yaml
+bench probe --config configs/experiments/backend_cpu_basic.yaml
+bench run configs/experiments/backend_cpu_basic.yaml
+bench compare-feedback configs/experiments/backend_vulkan_smoke.yaml
+python -m pytest -q tests
+python reports/plan14/build-observatory.py
+```
+
+The Basic CPU and Vulkan profiles work without an LLM Advisor. The paired
+smokes use the separately configured frozen Qwen4 ROCm Advisor after each
+benchmark phase. Use the CUDA sample to configure a CUDA build and its
+physical NVIDIA SMI device. CPU perf and NVIDIA SMI evidence depend on host
+permissions and tool availability. Vulkan never schedules HIP profiling in
+the portable profiles. GPU-only power, package power and process memory have
+separate measurement domains.
+
+| Experiment class | Configuration files under `configs/experiments/` |
+|---|---|
+| Frozen feedback | `feedback_12d_final_formal.yaml`, `feedback_12d_final_formal_5seeds.yaml` |
+| Frozen F8 measurements | `f8_backend.yaml`, `f8_context.yaml` |
+| Portable feedback smoke | `backend_cpu_feedback_smoke.yaml`, `backend_vulkan_smoke.yaml`, `backend_cuda_smoke.yaml` |
+| Basic-only portability | `backend_cpu_basic.yaml`, `backend_vulkan_basic.yaml` |
+| Historical qualification and replay | `feedback_09a*`, `feedback_10*`, `feedback_12b*`, `feedback_12c*` and `feedback_12d_qwen4*` |
+
+Open `reports/plan14/observatory/dashboard.html` for the offline comparison
+suite. It also links to original evidence and the historical cold-trace
+restoration manifest. See the [Plan 14 operational record](reports/plan14/baseline.md)
+for local qualification details.
 
 ## Run the 2×2 baseline
 
@@ -9,7 +48,7 @@ Install the CLI from the repository root. The simulated experiment exercises the
 ```bash
 python -m pip install -e '.[test]'
 bench run configs/experiments/mock_2x2.yaml
-python -m pytest -q
+python -m pytest -q tests
 ```
 
 For real runs, build HIP-enabled `llama-server` from the pinned upstream checkout under `third_party/llama.cpp`. The [experiment](configs/experiments/mvp_2x2.yaml) includes the [AMD device settings](configs/devices/amd395.yaml) and the [Q4/Q8 model paths and hashes](configs/models/qwen35_2b.yaml). The paths resolve relative to the experiment YAML directory. Keep both dataset snapshots under `data/benchmarks/` as configured.
@@ -90,14 +129,26 @@ comparison.
 .venv/bin/python scripts/verify_llama_replay_fix.py
 ./boot.sh --test
 ./boot.sh --formal
+./boot.sh --formal-default-dataset
 ```
 
-`./boot.sh` defaults to the hardware regression, which exercises three feedback
-rounds per policy using four development samples, one untraced measurement,
-one energy sample run and one diagnostic repetition. `--formal` uses the full
-pinned development suite, five untraced measurements, three separate package
-energy runs and three repetitions per diagnostic selection. The package power
+`./boot.sh` defaults to hardware regression. `--formal` uses 105 pinned
+development cases and a separate 100-case confirmation workload.
+It stops after three consecutive follow-up rounds with the same winner, or
+after ten follow-up rounds at most. Use `--formal-105-two-rounds` to select
+the archived fixed-budget protocol.
+`--formal-default-dataset` uses the original development split with the same
+confirmation workload and a different experiment ID. Formal runs perform five
+untraced speed measurements, three separate package energy runs and three
+repetitions per diagnostic selection. The package power
 source is the configured APU's amdgpu hwmon PPT sensor. [Linux amdgpu power sensors](https://docs.kernel.org/gpu/amdgpu/thermal.html)
+
+`dump.full_ratio` sets the global fraction of quality answers retained in full.
+`dump.full_ratio_by_task` overrides that fraction by task in the expanded
+configuration. The deterministic selection is shared across candidates and
+policies. All cases are scored, and compact cases retain their score records.
+With `dump.rocprof_last_only`, all diagnostic repeats contribute to feedback,
+and only the last repeat retains the native ROCprof capture files.
 
 Both formal policies run to their configured automatic stopping conditions.
 The paired run writes `comparison.md` and `comparison.json` under `results/`.

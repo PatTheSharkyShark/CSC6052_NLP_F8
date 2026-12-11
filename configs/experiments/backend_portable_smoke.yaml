@@ -1,0 +1,31 @@
+schema_version: "1.0"
+include: [feedback_12d_final_formal.yaml]
+experiment_id: amd_plan14_cpu_smoke_v1
+candidate_budget: 4
+search:
+  settings:
+    round0_seed_count: 2
+    max_rounds: 1
+    round_size: 2
+    max_candidates: 2
+    impact_report: false
+    resource_feedback: false
+    trace_followups: true
+fixed:
+  backend: cpu
+matrix:
+  quantization: [Q4_K_M, Q8_0]
+  decoding: [standard]
+  kv_cache_precision: [f16]
+  threads: [4, 8]
+  batch_size: [512]
+  ubatch_size: [256]
+  gpu_layers: [0]
+  flash_attention: [false]
+profiles:
+  benchmark: {repeats: 1, warmups: 0}
+  deep_profile: {repeats: 1, collectors: [cpu_trace]}
+  package_energy: {repeats: 1, collectors: []}
+  confirmation_benchmark: {repeats: 1, warmups: 0}
+goal:
+  weighted_ranking: null

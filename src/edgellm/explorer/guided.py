@@ -4,6 +4,8 @@ from datetime import datetime, timezone
 from hashlib import sha256
 from time import monotonic
 
+import yaml
+
 from edgellm.analysis.feedback_evidence import decision_summary, evidence_error, parent_evidence, resolve_evidence, single_axis_pairs
 from edgellm.analysis.resources import feedback_resources
 from edgellm.analysis.recommend import PACKAGE_ENERGY, rank_feasible, rank_trials, scoring_metrics, weighted_scores
@@ -14,6 +16,29 @@ from edgellm.explorer.local_advisor import (
 )
 from edgellm.explorer.map_elites import with_parent
 from edgellm.explorer.search import fit_advisor_prompt, fit_ranked_prompt
+
+
+def benchmark_scope(lock_path):
+    """Project the pinned benchmark and development workloads without confirmation data."""
+    lock = yaml.safe_load(lock_path.read_text(encoding="utf-8"))
+    profiles = {name: profile for name, profile in lock["experiment"]["profiles"].items()
+                if profile["contributes_to_comparison"] or profile["contributes_to_quality"]}
+    provenance = lock["provenance"]
+    workloads = {"default": provenance["dataset"], **provenance.get("workloads", {})}
+    fields = ("source", "revision", "split", "fingerprint", "source_mode")
+    runtimes = {}
+    for key, runtime in lock["experiment"]["runtimes"].items():
+        settings = runtime["settings"]
+        models = {name: {field: model[field] for field in ("model_id", "revision", "quantization")}
+                  for name, model in settings.get("models", {}).items()}
+        runtimes[key] = {"runtime_revision": settings.get("revision"), "target_models": models}
+        if draft := settings.get("draft_model"):
+            runtimes[key]["draft_model"] = {field: draft[field] for field in ("model_id", "revision", "quantization")}
+    return {"runtimes": runtimes, "profiles": {
+        name: {"workload": {field: workloads[profile["workload"]][field] for field in fields
+                            if field in workloads[profile["workload"]]},
+               "repeats": profile["repeats"], "warmups": profile["warmups"]}
+        for name, profile in profiles.items()}}
 
 
 class LLMGuidedSearch(DirectAnchorPolicy):
@@ -54,6 +79,7 @@ class LLMGuidedSearch(DirectAnchorPolicy):
         v2 = self.settings.deterministic_evidence
         if v2 and not detailed:
             raise ValueError("Deterministic evidence requires a versioned performance guide")
+        schema = EvidenceParameterReplyV2 if v2 else EvidenceParameterReply if detailed else ParameterReply
         legal = {item.candidate_id: item for item in candidates if item.supported}
         by_id = {trial.candidate_id: trial for trial in history}
         ranked = []
@@ -123,9 +149,12 @@ class LLMGuidedSearch(DirectAnchorPolicy):
             base_payload["pair_evidence"] = list(single_axis_pairs(history, tags, include_provenance=v2))[-12:]
             base_payload["fixed_parameters"] = {key: value for key, value in history[0].parameters.items()
                                                 if key not in allowed_axes} if history else {}
+            lock_path = log_path.parent.parent / "experiment.yaml"
+            if v2 and lock_path.is_file():
+                base_payload["benchmark_scope"] = benchmark_scope(lock_path)
             for detail in base_payload["measured_candidates"]:
                 detail["evidence"] = parent_evidence(detail, trial=by_id[detail["candidate_id"]] if v2 else None)
-            instruction = performance_instruction(self.guide, require_evidence_refs=True, id_only=v2)
+            instruction = performance_instruction(self.guide, require_evidence_refs=True, id_only=v2, response_model=schema)
         proposals, events, errors, requests = [], [], [], []
         used, duplicates = set(), {}
 
@@ -141,23 +170,24 @@ class LLMGuidedSearch(DirectAnchorPolicy):
                 payload["evidence_scope"] = scope
             if self.settings.ranked_context:
                 payload["duplicate_results"] = list(duplicates.values())
-            if self.settings.resource_feedback and events:
+            if (v2 or self.settings.resource_feedback) and events:
                 payload["rejected_proposals"] = [
-                    {"parent": event["parent"], "changes": event["changes"], "reason": event["reason"]}
+                    {key: event[key] for key in ("parent", "changes", "reason", "rejection_scope", "candidate_id")
+                     if key in event}
                     for event in events if not event["accepted"]
                 ]
             attempt_instruction = instruction
-            if self.settings.resource_feedback and payload.get("rejected_proposals"):
+            if payload.get("rejected_proposals"):
                 attempt_instruction = (
-                    "Retry using a different parent or different parameter changes. "
-                    "Every parent and changes combination in rejected_proposals is forbidden. "
-                    "Consult duplicate_results for the already measured outcomes. " + instruction
+                    "Use rejected_proposals to correct the specific error. A rejected proposal does not ban a scalar value. "
+                    "Use duplicate_results to avoid repeating measured full configurations. " + instruction
                 )
             budget = {}
             attempt_log = log_path if attempt == 0 else log_path.with_name(f"{log_path.stem}-retry-{attempt}.log")
             request = {"feedback": payload, "instruction": attempt_instruction, "prompt_budget": budget, "log": attempt_log.name}
             if detailed:
-                request.update(guide_version="2.0" if v2 else "1.0", guide_sha256=sha256(self.guide.encode()).hexdigest(),
+                version = self.guide.partition("\n")[0].removeprefix("# Advisor Performance Guide v")
+                request.update(guide_version=version, guide_sha256=sha256(self.guide.encode()).hexdigest(),
                                response_schema="performance-evidence-v2" if v2 else "performance-evidence-v1",
                                advisor_model=self.advisor.model.model_dump(mode="json"),
                                sampling={"temperature": 0, "seed": self.advisor.runtime.spec.seed})
@@ -174,7 +204,6 @@ class LLMGuidedSearch(DirectAnchorPolicy):
                         request["f0_sha256"] = sha256(prompt.rsplit("\n", 1)[-1].encode()).hexdigest()
                     return prompt
 
-                schema = EvidenceParameterReplyV2 if v2 else EvidenceParameterReply if detailed else ParameterReply
                 reply = self.advisor.propose(render, attempt_log, response_model=schema)
             except (OSError, ValueError, RuntimeError, subprocess.SubprocessError, KeyError) as error:
                 errors.append(f"{type(error).__name__}: {error}")
@@ -200,32 +229,34 @@ class LLMGuidedSearch(DirectAnchorPolicy):
                     event.update(resolved_evidence=resolved, evidence_validation=resolution_error or "resolved",
                                  request_attempt=attempt, request_sha256=completion["submitted_prompt_sha256"])
                 if parent is None:
-                    event["reason"] = "unknown_parent"
+                    event.update(reason="unknown_parent", rejection_scope="parent_reference")
                 elif v2 and parent.candidate_id not in ranked:
-                    event["reason"] = "parent_not_feasible"
+                    event.update(reason="parent_not_feasible", rejection_scope="parent_reference")
                 elif not changes or any(not any(type(value) is type(allowed) and value == allowed
                                                 for allowed in allowed_axes.get(name, ()))
                                         for name, value in changes.items()):
-                    event["reason"] = "invalid_axis_or_value"
+                    event.update(reason="invalid_axis_or_value", rejection_scope="parameter_selection")
                 else:
                     key = f"c-{fingerprint({**parent.parameters, **changes})}"
                     event.update(parent_candidate_id=parent.candidate_id, candidate_id=key)
                     if self.settings.ranked_context and key in by_id:
                         previous = by_id[key]
-                        event["reason"] = "already_measured"
+                        event.update(reason="already_measured", rejection_scope="full_configuration")
                         duplicates[key] = {"candidate_id": key, "parameters": previous.parameters,
                                            "metrics": previous.metrics, "diagnostics": self._prompt_diagnostics(previous.diagnostics),
                                            "run_ids": previous.run_ids}
-                    elif key not in legal or key in used:
-                        event["reason"] = "tested_duplicate_or_unsupported"
+                    elif key in used:
+                        event.update(reason="already_proposed", rejection_scope="full_configuration")
+                    elif key not in legal:
+                        event.update(reason="not_in_current_legal_pool", rejection_scope="full_configuration")
                     elif detailed and any(parent.parameters.get(name) == value for name, value in changes.items()):
-                        event["reason"] = "unchanged_parameter"
+                        event.update(reason="unchanged_parameter", rejection_scope="parent_change")
                     elif v2 and resolution_error:
-                        event["reason"] = resolution_error
+                        event.update(reason=resolution_error, rejection_scope="evidence_reference")
                     elif detailed and not v2 and (error := evidence_error(suggestion, payload)):
-                        event["reason"] = error
+                        event.update(reason=error, rejection_scope="evidence_reference")
                     elif len(proposals) >= limit:
-                        event["reason"] = "limit"
+                        event.update(reason="limit", rejection_scope="round_budget")
                     else:
                         proposal = with_parent(legal[key], parent.candidate_id).proposal
                         proposals.append(proposal.model_copy(update={"rationale": suggestion.rationale}))

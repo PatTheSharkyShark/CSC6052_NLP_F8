@@ -2,6 +2,8 @@ AGENTS.md
 /third_party/llama.cpp/
 /data/benchmarks/
 /results/
+/docs/
+/reports/
 __pycache__/
 *.egg-info/
 .ipynb_checkpoints/

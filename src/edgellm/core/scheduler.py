@@ -141,20 +141,21 @@ class ExperimentScheduler:
         seen = set(baseline)
         settings = self.search.settings
         legacy_limit = settings.max_rounds is not None or settings.max_candidates is not None
+        stop_on_stable = settings.stop_on_stable_with_budget or not legacy_limit
         winner, streak = None, 0
         rounds = []
         previous_round_ids = ()
         axes = self.spec.matrix if map_pool is not None else self.spec.followup_matrix
         for number in count(1):
             path = folder / f"{number:02}.json"
-            if not legacy_limit and streak >= settings.stable_winner_rounds and not path.exists():
+            if stop_on_stable and streak >= settings.stable_winner_rounds and not path.exists():
                 stop_reason = "stable_winner"
                 break
             limit = settings.round_size
             if settings.max_candidates is not None:
                 limit = min(limit, settings.max_candidates - len(seen - baseline))
             if limit <= 0 or (settings.max_rounds is not None and number > settings.max_rounds):
-                stop_reason = "legacy_budget"
+                stop_reason = "budget_limit" if settings.stop_on_stable_with_budget else "legacy_budget"
                 break
             if path.is_file():
                 record = json.loads(path.read_text(encoding="utf-8"))
@@ -261,6 +262,7 @@ class ExperimentScheduler:
                 run, self.store, snapshot[0], workload_samples(snapshot), self.runtimes[run.parameters["runtime"]],
                 self.collectors, simulated=self.spec.simulated, advisor_active=advisor.active if advisor is not None else None,
                 start_conditions=conditions,
+                retain=self.archive.retain if self.spec.dump is not None else None,
             )
             executed = True
         return executed

@@ -1,0 +1,7 @@
+schema_version: "1.0"
+include: [feedback_12d_final_formal.yaml]
+experiment_id: amd_feedback_12d_final_formal_5seeds_v1
+candidate_budget: 23
+search:
+  settings:
+    round0_seed_count: 5

@@ -1,0 +1,10 @@
+schema_version: "1.0"
+include: [backend_portable_smoke.yaml]
+experiment_id: plan14_cpu_basic_v1
+device_id: portable_cpu_host
+thermal_start_max_c: null
+search: {name: heuristic_local_search}
+collectors:
+  host_sensors: {name: linux_sensors, settings: {host_cpu_activity: true}}
+profiles:
+  deep_profile: {collectors: [cpu_trace, host_sensors]}

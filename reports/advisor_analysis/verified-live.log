@@ -1,9 +1,0 @@
-01 prompt/output tokens 13121 503 rationale characters [203, 158]
-01 prompt/output tokens 13505 638 rationale characters [203]
-01 prompt/output tokens 13640 858 rationale characters [210]
-01 {'flash_attention': False} fresh hardware benchmark r-93d64e108fc44b129014b27cd98dcda1
-01 {'kv_cache_precision': 'q8_0'} fresh hardware benchmark r-2352debd36804ad1a837a43a7fe35172
-02 prompt/output tokens 36664 596 rationale characters [200, 200]
-02 prompt/output tokens 38821 855 rationale characters [279, 184]
-02 {'decoding': 'draft_simple'} fresh hardware benchmark r-7453f1ceab9f4f9da84cf45c918e8c7d
-02 {'threads': 8} fresh hardware benchmark r-8bcd893d7c7f45b29c245107a8c8c42e

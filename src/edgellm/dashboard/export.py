@@ -8,6 +8,7 @@ from urllib.parse import quote
 
 import yaml
 
+from edgellm.analysis.resources import process_memory_summary
 from edgellm.core.planner import fingerprint
 from edgellm.core.schema import ExperimentSpec
 from edgellm.dashboard.decision import project_decisions
@@ -108,7 +109,7 @@ def _f0(value):
     return value
 
 
-def _branch(path, ref, comparison, spec):
+def _branch(path, ref, comparison, spec, *, include_memory=False):
     archive = read_json(path / "analysis/feedback.json", {})
     recorded = {item["candidate_id"]: item
                 for file in sorted((path / "candidates").glob("*.json"))
@@ -189,6 +190,16 @@ def _branch(path, ref, comparison, spec):
                 for rule in spec.goal.constraints),
             "development_scores": evaluations.get(quality.get("evidence_run_id"), []),
         }
+        if include_memory:
+            memory = []
+            for key in kids:
+                if runs[key]["status"] != "COMPLETED" or runs[key]["simulation"]:
+                    continue
+                source = path / "runs" / key / "traces/native/cpu_trace/process_memory.jsonl"
+                if source.is_file():
+                    values = process_memory_summary(read_lines(source))
+                    memory.append({"source": ref(source), "run": key, "values": values})
+            candidates[cid]["process_memory"] = memory
     for number, row in sorted(rounds.items()):
         ids = [cid for cid, candidate in candidates.items() if candidate["round"] == number]
         decision = row.get("decision", {})
@@ -232,7 +243,7 @@ def _sustained_reports(root, branches, ref):
     return reports
 
 
-def export_dashboard(root: Path, output: Path | None = None):
+def export_dashboard(root: Path, output: Path | None = None, *, suite=None):
     from edgellm.dashboard.timeline import representative_windows
 
     root = root.resolve()
@@ -248,7 +259,7 @@ def export_dashboard(root: Path, output: Path | None = None):
     def ref(path):
         return _ref(output, path)
     report = read_json(root / "comparison.json", {})
-    branches = {name: _branch(path, ref, report.get("policies", {}).get(name), spec)
+    branches = {name: _branch(path, ref, report.get("policies", {}).get(name), spec, include_memory=suite is not None)
                 for name, path in locations.items()}
     shared = _shared_seeds(root, snapshot, locations)
     matrix = _matrix(spec, base, snapshot, {cid: item for branch in branches.values()
@@ -269,6 +280,25 @@ def export_dashboard(root: Path, output: Path | None = None):
                            for path in sorted(root.parent.iterdir())
                            if path != root and (path / "observatory/dashboard.html").is_file()},
     }
+    if suite is not None:
+        payload["other_archives"] = {name: ref(path) for name, path in suite["pages"].items()
+                                     if path != output / "dashboard.html"}
+        payload["matrices"] = {name: ref(path) for name, path in suite.get("matrices", {}).items()}
+        for name, branch in branches.items():
+            branch["feedback_elapsed_s"] = report.get("policies", {}).get(name, {}).get("feedback_elapsed_s")
+        payload["suite"] = []
+        for section in suite["sections"]:
+            links = section.get("details")
+            payload["suite"].append({
+                "name": section["name"], "columns": section["columns"], "rows": section["rows"],
+                "source": ref(section["source"]),
+                "details": [[{"label": item["label"],
+                              "href": ref(item["path"]) + ("#" + item["fragment"] if item.get("fragment") else "")}
+                             for item in row] for row in links] if links is not None else None,
+            })
+        if suite.get("cold"):
+            payload["cold_archive"] = {**suite["cold"], "manifest": ref(suite["cold"]["manifest"]),
+                                       "instructions": ref(suite["cold"]["instructions"])}
     deterministic_impact = output.parent / "configuration_impact_report.md"
     if deterministic_impact.is_file():
         payload["deterministic_impact_report"] = ref(deterministic_impact)

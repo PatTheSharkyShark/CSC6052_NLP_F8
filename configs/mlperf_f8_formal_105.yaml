@@ -1,0 +1,312 @@
+# Pinned F8 formal development and independent confirmation samples.
+sources:
+  tinymmlu:
+    repo: tinyBenchmarks/tinyMMLU
+    revision: cd6a8ee9e1e6f3f18f683535f6c096c386a85da3
+    path: ../data/benchmarks/tinyMMLU/all/test-00000-of-00001.parquet
+    sha256: 256f81ffdd6e64699df096c02afafba33626bfca08baed484c275e351993f317
+  summarization:
+    repo: abisee/cnn_dailymail
+    revision: 96df5e686bee6baa90b8bee7c28b81fa3fa6223d
+    path: ../data/benchmarks/CNN-DailyMail/test.parquet
+    sha256: 04e322d2634a96dba76bf9a6294fbbe48e0b36abeae43f13d86ba2c3bebffe4e
+  bfcl:
+    repo: ShishirPatil/gorilla
+    revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+    path: ../data/benchmarks/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/BFCL_v4_simple_python.json
+    sha256: 82dd63ba502eb2520c6b5d1d9a5c4b590e03ff261565175561f6228a367d1991
+  bfcl_answers:
+    repo: ShishirPatil/gorilla
+    revision: 6ea57973c7a6097fd7c5915698c54c17c5b1b6c8
+    path: ../data/benchmarks/gorilla/berkeley-function-call-leaderboard/bfcl_eval/data/possible_answer/BFCL_v4_simple_python.json
+    sha256: 90cd5bc653690ee8e459b5b3f3fc9458606f7f3fcbf795bb51b7dc581f8c86dc
+  ifeval:
+    repo: google/IFEval
+    revision: 966cd89545d6b6acfd7638bc708b98261ca58e84
+    path: ../data/benchmarks/IFEval/ifeval_input_data.jsonl
+    sha256: 6a85310ca8ce15eff755aa08a3a4ff931c7e273e7515ebb3c492ea85fd8288f2
+splits:
+  development:
+    tinymmlu:
+    - 0
+    - 1
+    - 2
+    - 3
+    - 4
+    - 5
+    - 6
+    - 7
+    - 8
+    - 9
+    - 10
+    - 11
+    - 12
+    - 13
+    - 14
+    - 15
+    summarization:
+    - f001ec5c4704938247d27a44948eebb37ae98d01
+    - 230c522854991d053fe98a718b1defa077a8efef
+    - 4495ba8f3a340d97a9df1476f8a35502bcce1f69
+    - a38e72fed88684ec8d60dd5856282e999dc8c0ca
+    - c27cf1b136cc270023de959e7ab24638021bc43f
+    - 1b2cc634e2bfc6f2595260e7ed9b42f77ecbb0ce
+    - e2706dce6cf26bc61b082438188fdb6e130d9e40
+    - 0d3c8c276d079c4c225f034c69aa024cdab7869d
+    - 6222f33c2c79b80be437335eeb3f488509e92cf5
+    - 2bd8ada1de6a7b02f59430cc82045eb8d29cf033
+    - ee17dfb574feca82ccac5689595e47483bd23f12
+    - 384175be1c8d41610fbeddbd9d9cb46e716e2529
+    bfcl:
+    - simple_python_0
+    - simple_python_1
+    - simple_python_2
+    - simple_python_3
+    - simple_python_4
+    - simple_python_5
+    - simple_python_6
+    - simple_python_7
+    ifeval:
+    - 1629
+    - 2028
+    - 2328
+    image:
+    - blue-square-v1
+  held_out:
+    tinymmlu:
+    - 16
+    - 17
+    - 18
+    - 19
+    summarization:
+    - 203886369feea77bbc35715e6d7e518b751f57de
+    - 1dd00c89d71a5611797bb34da8a6eada8f058405
+    - eeafdc8b2d8130cabda5aafe352eab1198d0b9f8
+    bfcl:
+    - simple_python_8
+    - simple_python_9
+    ifeval:
+    - 3445
+  held_out_100:
+    tinymmlu:
+    - 47
+    - 84
+    - 68
+    - 27
+    - 74
+    - 49
+    - 25
+    - 31
+    - 82
+    - 63
+    - 56
+    - 34
+    - 98
+    - 58
+    - 51
+    - 59
+    - 35
+    - 37
+    - 67
+    - 32
+    - 44
+    - 96
+    - 33
+    - 29
+    - 99
+    summarization:
+    - de3e9bc514d1e63829b9198c6b710cbc6d5ffffe
+    - c965689f5be9c8fa5c1aab5c28c014344f4cab0f
+    - 3419a3bf8d882e360839731c454e4b6057e272b5
+    - 3ed0425946d59e614ce5dcf367660c99f0c4b300
+    - 8ed633f0085dda5f1ae0b45e022542886dd04bf9
+    - 14bb29c3ecc54a552530aca193f9f36007364e22
+    - c03d03f52c0ad7da983f15641cbe4cf7d9d6fa27
+    - 4269313587d3f45ee3d5c3030e35baee9c1c7cba
+    - db9780538651f83bbf8ef86b700ce6e7c6faf1f3
+    - 151ac17654a77f03ace5bf7d40c890feb918d244
+    - 2fd4fcd92e0273c29682886465568e1e81612a5f
+    - a0abb91790a63da5a60ac3bccf37ca8fa8658192
+    - 1d77e7f19d2ac6399a1d8e17246ec7db97b86514
+    - e72570689fc0aae25e299390a6d89245125d7284
+    - 953c6754f1926c570b94ad722fe1a070a0786266
+    - 89032b4863372f8fe898211187bbdd4466bfed96
+    - be751280d82f4853b52a628d0606e141f460729e
+    - 844114525e49b3c2884ab650b192d1e5f09887fc
+    - 9ab1d75e54d3f863fc1c42cbefa4f6f93ac6928a
+    - 66be954d6c99b1b3f6a48adc0bfd8760734ad917
+    - 8b3041a6b97cd774b4253c9c3109cdcc1af4dc3f
+    - 8e85635525895dc108c87c9e1d96ed287255aff6
+    - cbb01e9ec8b24e25df651305e31f0540ab503d8f
+    - 6bf5e581019f7062cab48478691aae874e0bdaaf
+    - 01418b5de4674df1ce81bfb400dec3ca1207dac2
+    bfcl:
+    - simple_python_71
+    - simple_python_49
+    - simple_python_150
+    - simple_python_256
+    - simple_python_232
+    - simple_python_108
+    - simple_python_158
+    - simple_python_156
+    - simple_python_170
+    - simple_python_35
+    - simple_python_26
+    - simple_python_198
+    - simple_python_351
+    - simple_python_154
+    - simple_python_74
+    - simple_python_180
+    - simple_python_157
+    - simple_python_330
+    - simple_python_359
+    - simple_python_149
+    - simple_python_129
+    - simple_python_159
+    - simple_python_284
+    - simple_python_393
+    - simple_python_328
+    ifeval:
+    - 2034
+    - 2828
+    - 3081
+    - 2677
+    - 2811
+    - 3156
+    - 1902
+    - 3439
+    - 3001
+    - 1220
+    - 2957
+    - 1531
+    - 2567
+    - 3203
+    - 1128
+    - 2602
+    - 2475
+    - 3386
+    - 1147
+    - 3595
+    - 1675
+    - 1580
+    - 2268
+    - 1446
+    - 3079
+  development_105:
+    tinymmlu:
+    - 28
+    - 24
+    - 53
+    - 66
+    - 80
+    - 64
+    - 72
+    - 22
+    - 90
+    - 50
+    - 20
+    - 45
+    - 21
+    - 91
+    - 36
+    - 78
+    - 23
+    - 54
+    - 93
+    - 73
+    - 42
+    - 92
+    - 81
+    - 43
+    - 38
+    - 39
+    - 55
+    - 89
+    - 65
+    - 94
+    summarization:
+    - 970f75d6e5b23e11c15b05c59a109ccbb160b289
+    - ff92d0a17373801039b704e07f500c0f77f17732
+    - 1c65bbeb5b1ca9a37d4f0a428ed4e99751065a58
+    - 280d5930fb82ad2958fd1dcf452c6a4f1b5ad39f
+    - 20e6d0d3071c6588894885da2c015064095c66af
+    - d79fecb09db177001f4b4c28f2449e1569346d4b
+    - 84b727701a058446b864bb4c8cc77a113994580a
+    - 032b0a3aaa082590469d7de612fbd4fc8fa5f0f8
+    - f7e9643a778f40504a4c2c99e17a9cc0f4e85e07
+    - e1e657cbf6bb1380f5d9d93d51049617935414e4
+    - 23ec4f8029ed6ebef623b7aeb8f39849712ad114
+    - 34bab7a531230f561b61da7d3b732b40b70c192d
+    - 77f70c79a3307a72975257341ef836c8c51bf602
+    - c5269ae7047b60aa4139dd72c74046757238e30d
+    - 70f60e008fc246f7cbe40c80f0e255576d794391
+    - a343fbd2c6d9661c202f01fedfd9b54112657bae
+    - d4deeb3c308f73c25be23ef13bf160210cde915a
+    - d96576c5c5e667d33e2f2117584bf796bd66389a
+    - b10c4244b897674913422d5e6565600a78202d1e
+    - 49414fb8b1dc8cd81d99ca329d0c165a6bd5554a
+    - 6b0e45982d28f4036fcdefe8d84b461291dcd6a8
+    - 2bf4fc4a6593909cbc31218939af75a04f1f195c
+    - c0f2f29866b4c87d9a53fbd3fb729e6b8dd92fdb
+    - 81905e0e0f501ca40d84f1beab357fb8d2487cf5
+    - 5517cf167b2b21d84d1afdf251793aa02ad7b030
+    - ec6d1c360be0b7d0e7ead4691ba022e9c5a92f3b
+    - 909ea172f59b88421bcb5c417b5b6f53ebc202f9
+    - f49698c8662bc06d2b830968f9724998f28e6d22
+    - ed4029423a8b90781acc1ca38f1c52db4c4d98b2
+    - b0044ced0a7046da9708cadc0b782d512b70e497
+    bfcl:
+    - simple_python_397
+    - simple_python_293
+    - simple_python_228
+    - simple_python_161
+    - simple_python_98
+    - simple_python_223
+    - simple_python_23
+    - simple_python_178
+    - simple_python_295
+    - simple_python_80
+    - simple_python_205
+    - simple_python_162
+    - simple_python_124
+    - simple_python_160
+    - simple_python_253
+    - simple_python_89
+    - simple_python_202
+    - simple_python_345
+    - simple_python_102
+    - simple_python_118
+    - simple_python_52
+    - simple_python_153
+    - simple_python_222
+    - simple_python_227
+    - simple_python_37
+    - simple_python_373
+    - simple_python_266
+    - simple_python_341
+    - simple_python_83
+    - simple_python_155
+    ifeval:
+    - 1939
+    - 3166
+    - 3732
+    - 2432
+    - 1893
+    - 3401
+    - 2207
+    - 2485
+    - 3198
+    - 2534
+    - 1659
+    - 2662
+    - 301
+    - 2505
+    - 3048
+vision_unavailable_reason: "The pinned 3\xD73 llama.cpp configuration omits a multimodal\
+  \ projector and accepts text only."
+image:
+  path: vision_blue_square.svg
+  sha256: 2349f9cba9be7e8c48aea1e7627064c9d1bd3c30cdc56e53705ab098c07f01bc
+  source: Original synthetic fixture
+  license: CC0-1.0
+  rubric: Answer blue

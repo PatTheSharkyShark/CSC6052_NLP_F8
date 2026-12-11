@@ -2,6 +2,7 @@ import json
 
 import pytest
 import yaml
+from pydantic import ValidationError
 
 from edgellm.analysis.configuration_impact import AxisInterpretation
 from edgellm.cli import main
@@ -15,12 +16,20 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
 
     def propose(self, render_prompt, log_path, *, response_model):
         payload = json.loads(render_prompt(len, 100_000).split("\n", 1)[1])
-        if response_model is AxisInterpretation:
+        if issubclass(response_model, AxisInterpretation):
             assert all((tmp_path / f"results/comparison_fixture/{arm}/comparison_fixture/analysis/feedback_stop.json").is_file()
                        for arm in ("llm_guided_search", "heuristic_local_search"))
             interpretations.append(payload["axis"])
             pair = payload["pairs"][0]
-            return AxisInterpretation(claims=(f"{pair['id']}/{next(iter(pair['effects']))}",))
+            claim = f"{pair['id']}/{next(iter(pair['effects']))}"
+            items = response_model.model_json_schema()["properties"]["claims"]["items"]
+            allowed = {f"{p['id']}/{metric}" for p in payload["pairs"] for metric in p["effects"]}
+            assert set(items.get("enum", [items.get("const")])) == allowed
+            with pytest.raises(ValidationError):
+                response_model(claims=(claim + "/tpot_ms",))
+            with pytest.raises(ValidationError):
+                response_model(claims=(claim, claim))
+            return response_model(claims=(claim,))
         assert response_model is ParameterReply
         number = payload["round"]
         assert "options" not in payload and payload["legal_pool_size"] == 36 - 9 * number

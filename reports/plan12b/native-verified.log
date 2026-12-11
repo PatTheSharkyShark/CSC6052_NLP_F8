@@ -1,4 +1,0 @@
-standard results/amd_feedback_12b_verified_v2/heuristic_local_search/amd_feedback_12b_verified_v2/runs/r-0742352cd55b4d0fb50a119cc510c9d4/manifest.json speed/512-v1 512 256 165.483 3156.148 None None
-ngram_simple results/amd_feedback_12b_verified_v2/heuristic_local_search/amd_feedback_12b_verified_v2/runs/r-0928e49ad28342b087e328347772ced1/manifest.json speed/512-v1 512 256 181.062 2840.345 223 0
-draft_simple results/amd_feedback_12b_verified_v2/heuristic_local_search/amd_feedback_12b_verified_v2/runs/r-3b96d9c95bd84ac296ed14d13af3e8f0/manifest.json speed/512-v1 512 256 246.538 2379.234 205 202
-Native request timing/counters verified. GPU prefill/decode, target verify and rollback attribution unavailable without calibrated boundaries.

@@ -1,0 +1,7 @@
+schema_version: "1.0"
+include: [feedback_12d_formal_105.yaml]
+experiment_id: amd_feedback_12d_formal_default_dataset_v1
+dataset:
+  settings: {split: development}
+dump:
+  full_ratio_by_task: null

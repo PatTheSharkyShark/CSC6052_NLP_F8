@@ -103,6 +103,14 @@ def process_evidence(native, ref):
     return result
 
 
+def process_memory_summary(observations):
+    """Report maxima within distinct archived process-memory domains."""
+    keys = ("process_rss_high_water", "process_rss", "process_pss")
+    rows = [row for row in observations if row.get("scope") == "post_request_process_snapshot"]
+    return {key: max((row["metrics"][key]["bytes"] for row in rows if key in row["metrics"]), default=None)
+            for key in keys}
+
+
 def energy_evidence(run, manifest, ref):
     if manifest["spec"]["profile"] != "package_energy":
         return []
@@ -120,7 +128,8 @@ def energy_evidence(run, manifest, ref):
 
 def feedback_resources(root, trial, *, detailed=False):
     """Project one completed diagnostic per candidate into bounded Advisor evidence."""
-    for run_id in trial.diagnostics.get("evidence_run_ids", ()):
+    runs = trial.diagnostics.get("evidence_run_ids", ())
+    for run_id in sorted(runs, key=lambda key: (root / key / "rocprof_summary.json").is_file()):
         result = _feedback_capture(root / run_id, trial.candidate_id, detailed)
         if result:
             return result

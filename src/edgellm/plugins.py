@@ -3,6 +3,8 @@ from edgellm.collectors.amdsmi import AMDSMICollector, AMDSMISettings
 from edgellm.collectors.energy import PackagePower, PackagePowerSettings
 from edgellm.collectors.mock import MockCollector
 from edgellm.collectors.native_timing import NativeTiming
+from edgellm.collectors.linux_sensors import LinuxSensorSettings, LinuxSensors
+from edgellm.collectors.nvidia import NvidiaSettings, NvidiaTelemetry
 from edgellm.collectors.perf import PerfSettings, PerfTrace
 from edgellm.collectors.rocprofv3 import RocprofTrace
 from edgellm.core.registry import Registry
@@ -40,6 +42,8 @@ def default_registry() -> Registry:
     registry.register("dataset", "controlled_speed", SpeedSettings, ControlledSpeedDataset)
     registry.register("evaluator", "rouge_l", RougeSettings, RougeLEvaluator)
     registry.register("collector", "amd_smi", AMDSMISettings, AMDSMICollector)
+    registry.register("collector", "nvidia_smi", NvidiaSettings, NvidiaTelemetry)
+    registry.register("collector", "linux_sensors", LinuxSensorSettings, LinuxSensors)
     registry.register("collector", "perf", PerfSettings, PerfTrace)
     registry.register("collector", "package_power", PackagePowerSettings, PackagePower)
     registry.register("search", "grid_then_local_advisor", FeedbackSearchSettings, GridThenAdvisor)

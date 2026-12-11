@@ -3,7 +3,7 @@ from pathlib import Path
 from typing import Annotated, Literal
 
 import yaml
-from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, JsonValue, StringConstraints, model_validator
+from pydantic import BaseModel, ConfigDict, Field, FiniteFloat, JsonValue, StringConstraints, field_validator, model_validator
 
 
 def _merge(base: dict, updates: dict) -> dict:
@@ -81,6 +81,12 @@ class RunProfile(Record):
     score_quality: bool = True
 
 
+class DumpSettings(Record):
+    full_ratio: FiniteFloat = Field(default=1 / 3, ge=0, le=1)
+    full_ratio_by_task: dict[str, Annotated[FiniteFloat, Field(ge=0, le=1)]] | None = None
+    rocprof_last_only: bool = True
+
+
 class Objective(Record):
     metric: str
     direction: Direction
@@ -151,6 +157,12 @@ class ExperimentSpec(Contract):
     simulated: bool = False
     device_id: Identifier | None = None
     thermal_start_max_c: dict[str, FiniteFloat] = Field(default_factory=dict)
+    dump: DumpSettings | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @field_validator("thermal_start_max_c", mode="before")
+    @classmethod
+    def clear_inherited_thermal_limits(cls, value):
+        return {} if value is None else value
 
     @classmethod
     def from_file(cls, path: Path) -> "ExperimentSpec":

@@ -1,8 +1,0 @@
-Prompt 2d443a0e99516cbea4dd84722f313a7ddf556dc16930c3991770c67321e341be 13007
-parent-1 r-4d8939e551b747fc8971f97d30cb2f9f [25, 25] kernel dispatches [176563] CPU [] memory [['process_rss', 'process_pss', 'process_rss_high_water']]
-parent-4 r-e15ef5603e634c45ba1edec3cae454be [12, 25] kernel dispatches [208088] CPU [('task-clock', 16214.41), ('cycles', 71455071394.0), ('page-faults', 40637.0), ('context-switches', 24725.0)] memory [['process_rss', 'process_pss', 'process_rss_high_water']]
-parent-9 r-d6e696567a2742a797d8bfcb39ff5e3a [25, 25] kernel dispatches [182846] CPU [] memory [['process_rss', 'process_pss', 'process_rss_high_water']]
-{'parent': 'parent-1', 'changes': {'gpu_layers': 12}, 'rationale': 'gpu_activity_peak_pct (85.0) suggests potential for reducing GPU layers to improve efficiency.'}
-{'parent': 'parent-4', 'changes': {'kv_cache_precision': 'f16'}, 'rationale': 'kernel_duration_ms (1532.16) indicates potential for improvement with lower precision.'}
-True None c-627b30b015b9982f107110f6f89373497ec2ac69aacfc74fb57ee41ad3e8119f
-True None c-e813f146d81126f7acf474141cd25897de3bfa169c5ca556e340219336c227cd

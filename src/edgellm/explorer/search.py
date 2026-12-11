@@ -4,7 +4,7 @@ from pathlib import Path
 
 from pydantic import Field
 
-from edgellm.analysis.feedback_evidence import exposed_summary
+from edgellm.analysis.feedback_evidence import expose_submitted_pairs, exposed_summary
 from edgellm.core.schema import Candidate, CandidateProposal, FeedbackSummary, Record, ResearchGoal
 from edgellm.explorer.grid import GridSearch
 from edgellm.explorer.local_advisor import AdvisorSettings, LocalAdvisor
@@ -24,6 +24,7 @@ def fit_advisor_prompt(instruction, payload, count_tokens, input_limit, budget):
 
     def render(omitted):
         history.update(rows=rows[omitted:], total_rows=len(rows), oldest_rows_omitted=omitted)
+        expose_submitted_pairs(payload)
         text = instruction + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         tokens = count_tokens(text)
         budget.update(input_tokens=tokens, input_token_limit=input_limit, oldest_rows_omitted=omitted)
@@ -59,6 +60,7 @@ def fit_ranked_prompt(instruction, payload, count_tokens, input_limit, budget, *
         if summary is not None:
             payload["decision_summary"] = exposed_summary(
                 summary, {row["candidate_id"] for row in payload["measured_candidates"]})
+        expose_submitted_pairs(payload)
         prompt = instruction + "\n" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
         return prompt, count_tokens(prompt)
 
@@ -128,9 +130,10 @@ def fit_ranked_prompt(instruction, payload, count_tokens, input_limit, budget, *
 class FeedbackSearchSettings(Record):
     advisor: AdvisorSettings
     stable_winner_rounds: int = Field(default=3, ge=1)
+    stop_on_stable_with_budget: bool = False
     trace_followups: bool = False
     # Keep explicit limits readable when resuming a pinned legacy experiment.
-    max_rounds: int | None = Field(default=None, ge=1, le=3)
+    max_rounds: int | None = Field(default=None, ge=1)
     max_candidates: int | None = Field(default=None, ge=1, le=6)
     round_size: int = Field(default=2, ge=1, le=2)
     option_limit: int = Field(default=16, ge=2, le=24)

@@ -1,16 +1,15 @@
 import hashlib
 import json
 import re
-import threading
-import time
 from pathlib import Path
 from statistics import fmean
 
 import yaml
 
+from edgellm.collectors.linux_sensors import LinuxSensorSettings, LinuxSensors
 from edgellm.core.capability import hardware_info, measure_host_policy, thermal_start_c
 from edgellm.core.runner import execute_run
-from edgellm.core.schema import ExperimentSpec, RunManifest, TelemetrySample
+from edgellm.core.schema import ExperimentSpec, RunManifest
 from edgellm.dashboard.evidence import read_json, read_lines
 from edgellm.feedback_comparison import POLICIES, _hardware_lock
 from edgellm.plugins import default_registry
@@ -42,61 +41,6 @@ def _confirmed_inputs(archive, branch):
                 and raw.spec.candidate_id == final.get("selected_candidate_id")):
             return lock, spec, raw, manifest_path
     raise ValueError("No completed speed confirmation matches the archived recommendation")
-
-
-class SustainedSensors:
-    """Sample the same temperatures used by the scheduler plus readable clocks."""
-
-    def __init__(self, pci):
-        self.device = Path("/sys/bus/pci/devices") / pci if pci else None
-
-    def prepare(self, run, directory):
-        self.done = threading.Event()
-        self.samples = []
-
-    def start(self):
-        self.worker = threading.Thread(target=self._collect, name="sustained-sensors", daemon=True)
-        self.worker.start()
-
-    def _collect(self):
-        while not self.done.is_set():
-            stamp = time.monotonic_ns()
-            for name, value in self._read_sensors():
-                self.samples.append(TelemetrySample(
-                    name=name, timestamp_ns=stamp, clock="monotonic", source="sysfs",
-                    value=value, unit="°C" if name.endswith("_temp") else "MHz", domain=name,
-                ))
-            self.done.wait(1.0)
-
-    def _read_sensors(self):
-        try:
-            yield from ((name + "_temp", value) for name, value in thermal_start_c().items())
-        except (ValueError, OSError):
-            pass
-        frequencies = []
-        for path in Path("/sys/devices/system/cpu/cpufreq").glob("policy*/scaling_cur_freq"):
-            try:
-                frequencies.append(int(path.read_text()) / 1000)
-            except (ValueError, OSError):
-                continue
-        if frequencies:
-            yield "cpu_policy_mean_clock", fmean(frequencies)
-        if self.device:
-            try:
-                table = (self.device / "pp_dpm_sclk").read_text()
-                current = re.search(r"(\d+)\s*Mhz\s*\*", table, re.IGNORECASE)
-                if current:
-                    yield "gpu_selected_dpm_clock", int(current.group(1))
-            except OSError:
-                pass
-
-    def observe(self, output):
-        pass
-
-    def stop(self):
-        self.done.set()
-        self.worker.join()
-        return tuple(self.samples)
 
 
 def summarize_run(run_dir, manifest):
@@ -139,7 +83,7 @@ def summarize_run(run_dir, manifest):
             "overrun_s": (finished - timing["deadline_ns"]) / 1e9, "windows": windows}
 
 
-def sustained(archive: Path, branch: str, *, execute=False):
+def sustained(archive: Path, branch: str, *, execute=False, smoke=False):
     archive = archive.resolve()
     lock, spec, confirmed, reference = _confirmed_inputs(archive, branch)
     settings = lock["provenance"]
@@ -154,8 +98,9 @@ def sustained(archive: Path, branch: str, *, execute=False):
         "profile": "sustained", "contributes_to_comparison": False, "repeat": 0,
         "collectors": (*collectors, "sustained_sensors"), "workload": profile.workload,
     })
-    destination = archive / "sustained" / branch
-    plan = {"branch": branch, "duration_s": DURATION_S, "window_s": WINDOW_S,
+    duration = 15 if smoke else DURATION_S
+    destination = archive / ("sustained_smoke" if smoke else "sustained") / branch
+    plan = {"branch": branch, "duration_s": duration, "window_s": min(WINDOW_S, duration),
             "confirmation_manifest": str(reference), "confirmation_sha256": hashlib.sha256(reference.read_bytes()).hexdigest(),
             "dataset_fingerprint": confirmed.dataset.fingerprint, "run": run.model_dump(mode="json"),
             "collector_settings": {key: item.model_dump(mode="json") for key, item in collectors.items()},
@@ -178,7 +123,7 @@ def sustained(archive: Path, branch: str, *, execute=False):
         if item.name == "package_power":
             pci = item.settings.get("apu_pci_address")
         active[key] = registry.create("collector", item, base)
-    active["sustained_sensors"] = SustainedSensors(pci)
+    active["sustained_sensors"] = LinuxSensors(LinuxSensorSettings(pci_address=pci))
     with _hardware_lock(archive.parent):
         hardware = hardware_info()
         archived_kernel = confirmed.hardware.get("kernel")
@@ -193,7 +138,7 @@ def sustained(archive: Path, branch: str, *, execute=False):
         with store.exclusive():
             manifest = execute_run(run, store, dataset, samples, runtime, active, simulated=False,
                                    start_conditions={"temperatures_c": temperatures, "sustained_plan": plan},
-                                   request_duration_s=DURATION_S)
+                                   request_duration_s=duration)
             run_dir = store.runs_dir / manifest.run_id
             if manifest.status != "COMPLETED":
                 raise RuntimeError(f"Sustained run {manifest.run_id} {manifest.status}: {manifest.error}")

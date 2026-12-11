@@ -80,9 +80,10 @@ def _baseline(spec, root, base, registry, retry_failed):
                 name: _digest(store.runs_dir / manifest.run_id / name) for name in sorted(set(files))
             }
     seeds = _json(directory / "round0_selection.json")
-    if (len(seeds) != 9 or set(seeds) != {trial.candidate_id for trial in feedback.trials}
+    expected_seeds = MapElitesSettings.model_validate(seed_search.settings).round0_seed_count
+    if (len(seeds) != expected_seeds or set(seeds) != {trial.candidate_id for trial in feedback.trials}
             or any(trial.status != "COMPLETED" or trial.missing.get("profiles") for trial in feedback.trials)):
-        raise ValueError("Shared Round 0 requires nine verified benchmark and quality results")
+        raise ValueError(f"Shared Round 0 requires {expected_seeds} verified benchmark and quality results")
     diagnostic = _json(directory / "diagnostic_selection.json")
     expected_traces = sum(profile.repeats for profile in spec.profiles.values() if profile.schedule == "diagnostic")
     diagnostics = {trial.candidate_id: trial.diagnostics.get("repeats", 0) for trial in feedback.trials}

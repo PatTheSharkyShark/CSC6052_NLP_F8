@@ -1,0 +1,41 @@
+schema_version: "1.0"
+include: [../devices/amd395.yaml, ../models/qwen35_2b.yaml, llama_replay_fix.yaml]
+experiment_id: amd_f8_backend_formal_v1
+results_dir: ../../results
+device_id: amd_ai_max_395_linux
+thermal_start_max_c: {k10temp: 80, amdgpu: 75}
+search: {name: grid}
+dataset:
+  name: controlled_speed
+  settings:
+    prompt: ../speed_512_prompt.txt
+    sha256: 33c9a01c81719ef915403193266ac15c5e6eb72cd1d2e5ca049402cbe388c541
+    input_tokens: 512
+runtimes:
+  llama_cpp:
+    settings: {probe_matrix: true, timeout_s: 300}
+fixed:
+  quantization: Q4_K_M
+  context_capacity_tokens: 32768
+  max_output_tokens: 256
+  batch_size: 512
+  ubatch_size: 256
+  flash_attention: true
+  kv_cache_precision: f16
+matrix:
+  backend: [cpu, rocm, vulkan]
+collectors:
+  native: {name: native_timing}
+analyzers:
+  - {name: native_performance}
+profiles:
+  benchmark:
+    warmups: 2
+    repeats: 5
+    collectors: [native]
+    contributes_to_comparison: true
+    score_quality: false
+goal:
+  objectives:
+    - {metric: decode_tps, direction: max}
+    - {metric: ttft_ms, direction: min}

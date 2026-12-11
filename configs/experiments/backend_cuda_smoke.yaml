@@ -1,0 +1,22 @@
+schema_version: "1.0"
+include: [backend_portable_smoke.yaml]
+experiment_id: plan14_cuda_smoke_v1
+device_id: nvidia_cuda_host
+thermal_start_max_c: null
+search: {name: heuristic_local_search}
+fixed:
+  backend: cuda
+matrix:
+  gpu_layers: [12, all]
+  flash_attention: [true]
+runtimes:
+  llama_cpp:
+    settings:
+      binary: ../../third_party/llama.cpp/build-cuda/bin/llama-server
+      device: CUDA0
+      environment: {CUDA_VISIBLE_DEVICES: "0"}
+collectors:
+  nvidia: {name: nvidia_smi, settings: {device: "0"}}
+  host_sensors: {name: linux_sensors, settings: {host_cpu_activity: true}}
+profiles:
+  deep_profile: {collectors: [nvidia, cpu_trace, host_sensors]}

@@ -1,4 +1,0 @@
-0.00.600.867 I load_tensors: offloaded 41/41 layers to GPU
-/opt/venvs/rocm102-venv/lib/python3.14/site-packages/_rocm_sdk_devel/lib/libamdhip64.so.7
-/opt/venvs/rocm102-venv/lib/python3.14/site-packages/_rocm_sdk_devel/lib/libhsa-runtime64.so.1
-The capital of France is Paris.

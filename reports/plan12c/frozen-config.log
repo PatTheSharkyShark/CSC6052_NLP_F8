@@ -1,4 +1,0 @@
-rocm, same benchmark/profile/ranking/workload/model; advisor 65536/4096; benchmark 32768/256
-new settings limited to performance_guide and diagnostic paired_intervals
-pool 1728 41cffd4ec1f7ffd6b678daf40be11f62827007f66659d7e29a7cf3a8b03a3a17
-resolved weighted score {"energy_scale_j_per_100_tokens": 300.0, "energy_weight": 0.1, "pass_rate_weight": 0.7, "tpot_scale_ms": 40.0, "tpot_weight": 0.15, "ttft_scale_ms": 500.0, "ttft_weight": 0.05}
