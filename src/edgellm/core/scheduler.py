@@ -90,7 +90,11 @@ class ExperimentScheduler:
             selected = json.loads(path.read_text(encoding="utf-8"))
             if any(candidate_id not in pool for candidate_id in selected):
                 raise ValueError("A pinned Round 0 configuration is no longer available")
-            return tuple(pool[candidate_id] for candidate_id in selected)
+            seeds = tuple(pool[candidate_id] for candidate_id in selected)
+            minimum = self.search.settings.round0_min_runtimes
+            if minimum > 1 and len({c.proposal.parameters["runtime"] for c in seeds}) < minimum:
+                raise ValueError("Pinned Round 0 does not meet the runtime minimum")
+            return seeds
         if self.search.settings.corner_center_seeds:
             selection = self.search.seed_strata(full_space, self.spec.search_axes)
             seeds = tuple(candidate for candidate, _ in selection)

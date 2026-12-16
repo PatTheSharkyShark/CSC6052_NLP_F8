@@ -70,3 +70,25 @@ def test_combined_dashboard_matches_planner():
     view = _matrix(spec, root, {"legal_pool_size": len(pool), "legal_pool_sha256": fingerprint(pool)}, {})
     assert view["mask_verified"] and view["legal_count"] == 1744
     assert len(view["extra_rows"]) == 16
+
+
+def test_round0_runtime_minimum():
+    from edgellm.explorer.heuristic import HeuristicSearchPolicy
+    from edgellm.explorer.map_elites import MapElitesSettings
+
+    root = Path(__file__).resolve().parents[2] / "configs/experiments"
+    spec = ExperimentSpec.from_file(root / "feedback_runtime12.yaml")
+    app = Experiment(spec, root)
+    pool, seeds = app._planned_space()
+    settings = MapElitesSettings.model_validate(spec.search.settings)
+    assert settings.round0_min_runtimes == 4
+    assert {c.proposal.parameters["runtime"] for c in seeds} == set(spec.runtimes)
+    policy = HeuristicSearchPolicy(settings, root)
+    assert policy.seeds(reversed(pool), spec.search_axes) == seeds
+    for seed in range(10):
+        policy = HeuristicSearchPolicy(settings.model_copy(update={"seed": seed}), root)
+        selected = policy.seeds(pool, spec.search_axes)
+        assert len({c.candidate_id for c in selected}) == 9
+        assert len({c.proposal.parameters["runtime"] for c in selected}) == 4
+    with pytest.raises(ValueError, match="distinct supported runtimes"):
+        policy.seeds([c for c in pool if c.proposal.parameters["runtime"] != "mlx_lm"], spec.search_axes)

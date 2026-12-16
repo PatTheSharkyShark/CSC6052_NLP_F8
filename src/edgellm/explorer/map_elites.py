@@ -12,6 +12,7 @@ from edgellm.explorer.search import FeedbackSearchSettings, GridThenAdvisor
 class MapElitesSettings(FeedbackSearchSettings):
     seed: int = Field(default=42, ge=0)
     round0_seed_count: int = Field(default=9, gt=0, exclude_if=lambda value: value == 9)
+    round0_min_runtimes: int = Field(default=1, ge=1, exclude_if=lambda value: value == 1)
     corner_center_seeds: bool = False
     ranked_context: bool = False
     max_duplicate_retries: int = Field(default=1, ge=0)
@@ -55,7 +56,7 @@ class MapElitesAdvisor(GridThenAdvisor):
         )
 
     def seeds(self, candidates, axes):
-        if self.settings.corner_center_seeds:
+        if self.settings.corner_center_seeds or self.settings.round0_min_runtimes > 1:
             return tuple(candidate for candidate, _ in self.seed_strata(candidates, axes))
         pool = sorted((item for item in candidates if item.supported), key=lambda item: item.candidate_id)
         Random(self.settings.seed).shuffle(pool)
@@ -83,6 +84,11 @@ class MapElitesAdvisor(GridThenAdvisor):
         rng = Random(self.settings.seed)
         pool = sorted((candidate for candidate in candidates if candidate.supported),
                       key=lambda candidate: candidate.candidate_id)
+        minimum = self.settings.round0_min_runtimes
+        if minimum > 1:
+            available = {c.proposal.parameters.get("runtime") for c in pool} - {None}
+            if min(self.settings.round0_seed_count, len(available)) < minimum:
+                raise ValueError(f"Round 0 requires at least {minimum} distinct supported runtimes")
         groups = list(self._groups(pool).values())
         rng.shuffle(groups)
         rng.shuffle(pool)
@@ -99,9 +105,15 @@ class MapElitesAdvisor(GridThenAdvisor):
             return sum(abs(position - 0.5) if region == "center" else min(position, 1 - position)
                        for position in positions)
 
-        for index in range(min(self.settings.round0_seed_count, len(pool))):
+        count = min(self.settings.round0_seed_count, len(pool))
+        covered = set()
+        for index in range(count):
             region = "corner" if index % 2 == 0 else "center"
             group = groups[index] if index < len(groups) else pool
+            # Preserve the original sampling order until every remaining slot is needed.
+            if minimum > 1 and count - index == minimum - len(covered):
+                missing = available - covered
+                group = [c for c in pool if c.proposal.parameters.get("runtime") in missing]
 
             def score(candidate):
                 nearest = min((self._distance(candidate.proposal.parameters, prior.proposal.parameters, axes)
@@ -115,6 +127,10 @@ class MapElitesAdvisor(GridThenAdvisor):
                                     "distance": distance(chosen, region),
                                     "fallback": distance(chosen, region) > requested_distance + 1e-9}))
             used.add(chosen.candidate_id)
+            if minimum > 1:
+                runtime = chosen.proposal.parameters["runtime"]
+                covered.add(runtime)
+                picked[-1][1]["runtime"] = runtime
         return tuple(picked)
 
     def elites(self, feedback, goal, *, simulated):

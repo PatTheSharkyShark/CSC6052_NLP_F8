@@ -278,7 +278,7 @@ and cannot establish a runtime speed ranking.
 to the 1,728 legal ROCm configurations. The planner unions complete rows with
 the original matrix. The sampler groups native formats by nominal bit width,
 while measurements and duplicate checks retain each exact configuration.
-Nine seeds enter the shared archive. Qwen4 may propose up to two anchors
+Nine seeds cover at least four runtimes before feedback starts. Qwen4 may propose up to two anchors
 per follow-up, expanded to at most nine unseen configurations.
 
 Run with the project HF interpreter, with HQQ 0.2.8.post2, MLX and MLX CPU

@@ -1,7 +1,7 @@
 schema_version: '1.0'
 include:
 - feedback_12d_formal_105_extended.yaml
-experiment_id: amd_feedback_runtime12_v1
+experiment_id: amd_feedback_runtime12_v2
 dataset:
   settings:
     sample_ids:
@@ -36,6 +36,7 @@ workloads:
 search:
   name: llm_guided_search
   settings:
+    round0_min_runtimes: 4
     impact_report: false
 analyzers:
 - name: stream_performance
