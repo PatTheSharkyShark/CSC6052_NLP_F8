@@ -271,3 +271,27 @@ and a 256-token limit. Transformers repeats the workload separately for AMD
 SMI verification. MNN's blocking API leaves TTFT unavailable. These single
 passes with different precisions and timing sources are integration checks
 and cannot establish a runtime speed ranking.
+
+### Unified runtime feedback search
+
+`configs/experiments/feedback_runtime12.yaml` adds 16 explicit CPU configurations
+to the 1,728 legal ROCm configurations. The planner unions complete rows with
+the original matrix. The sampler groups native formats by nominal bit width,
+while measurements and duplicate checks retain each exact configuration.
+Nine seeds enter the shared archive. Qwen4 may propose up to two anchors
+per follow-up, expanded to at most nine unseen configurations.
+
+Run with the project HF interpreter, with HQQ 0.2.8.post2, MLX and MLX CPU
+0.32.5, MLX-LM 0.32.2 and mistralrs 0.9.5 available on its import path.
+
+```sh
+export RAYON_NUM_THREADS=8 OMP_NUM_THREADS=8 OPENBLAS_NUM_THREADS=8 HF_HUB_OFFLINE=1
+.venv-hf/bin/python -IB -m edgellm.cli run configs/experiments/feedback_runtime12.yaml
+```
+
+The development and confirmation sets each contain three prompts per text task.
+Speed uses the original controlled prompt. Client TTFT measures request start
+to first content. Client TPOT divides the remaining delivery time by reported
+completion tokens minus one. Compare within this protocol only. The archived
+runtime payload retains native timings and model provenance. A configuration
+passing static checks still needs successful hardware measurement.

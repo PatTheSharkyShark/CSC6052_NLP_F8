@@ -56,7 +56,9 @@ def _mode_title(mode, baselines, axes):
     cell = (parameters.get("backend"), parameters.get("quantization"), parameters.get("decoding"))
     decoding = {"ngram_simple": "N-gram", "draft_simple": "Draft"}.get(cell[2])
     title = " / ".join(str(label) for label in (_label("backend", cell[0]), cell[1], decoding) if label) or "Default"
-    baseline = baselines.get(cell, {})
+    if parameters.get("runtime") in {"mlx_lm", "transformers", "mistralrs"}:
+        title = f"{parameters['runtime']} / {title}"
+    baseline = baselines.get((*cell, parameters.get("runtime")), {})
     changes = ", ".join(
         f"{CONFIG_LABELS.get(key, key)} {_label(key, parameters[key])}"
         for key in axes if key in parameters and parameters[key] != baseline.get(key)
@@ -117,10 +119,10 @@ def render_run_log(directory: Path, spec, feedback, recommendation) -> str:
 
     baseline_trials = [trial for candidate_id, trial in trials.items() if candidate_id not in followup_ids]
     baseline_trials.sort(key=lambda trial: tuple(
-        values.index(trial.parameters[key]) for key, values in spec.matrix.items()
+        values.index(trial.parameters[key]) for key, values in spec.search_axes.items()
     ))
     baselines = {
-        tuple(trial.parameters.get(key) for key in ("backend", "quantization", "decoding")): trial.parameters
+        tuple(trial.parameters.get(key) for key in ("backend", "quantization", "decoding", "runtime")): trial.parameters
         for trial in baseline_trials
     }
     baseline = {trial.candidate_id: trial.parameters for trial in baseline_trials}

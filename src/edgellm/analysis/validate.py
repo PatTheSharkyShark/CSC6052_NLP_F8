@@ -44,3 +44,28 @@ def partition(evidence: RunEvidence) -> str:
         "profile": manifest.spec.profile, "simulated": manifest.simulated,
         "protocol": manifest.runtime.get("protocol"),
     })
+
+
+def stream_partition(evidence, spec):
+    """Bind a shared timing cohort to every configured artifact, including the active revision."""
+    manifest = evidence.manifest
+    params, meta = manifest.spec.parameters, manifest.runtime
+    runtime = spec.runtimes[params["runtime"]]
+    settings = runtime.settings
+    if runtime.name == "llama_cpp":
+        model = settings["models"][params["quantization"]]
+        if (meta.get("model_revision") != model["revision"]
+                or meta.get("model_artifact", {}).get("sha256") != model["sha256"]
+                or meta.get("protocol") != "single_stream_chat_no_prompt_cache_v1"):
+            raise ValueError("Unpinned GGUF stream")
+    elif (meta.get("adapter") != runtime.name or meta.get("files") != settings["files"]
+          or meta.get("model_revision") != settings["revision"]):
+        raise ValueError("Unpinned stream snapshot")
+    if meta.get("model_id") != "Qwen/Qwen3.5-2B":
+        raise ValueError("Unexpected stream comparison model")
+    return fingerprint({
+        "protocol": "client_stream_delivery_v1", "model_id": meta["model_id"],
+        "runtime_pins": {key: value.model_dump(mode="json") for key, value in spec.runtimes.items()},
+        "dataset": manifest.dataset.model_dump(mode="json"), "hardware": manifest.hardware,
+        "profile": manifest.spec.profile, "simulated": manifest.simulated,
+    })

@@ -67,7 +67,18 @@ class LLMGuidedSearch(DirectAnchorPolicy):
         for trial in base_payload["measured_candidates"]:
             trial["parent"] = tags[trial["candidate_id"]]
         base_payload["legal_pool_size"] = len(candidates)
+        if "runtime" in allowed_axes:
+            # Only expose complete, still available CPU extensions for this experiment.
+            rows = [c.proposal.parameters for c in candidates if c.proposal.parameters["backend"] == "cpu"]
+            base_payload["available_cpu_rows"] = [
+                {key: row[key] for key in allowed_axes} for row in rows
+            ]
         base_payload["constraints"] = ["ubatch_size <= batch_size", "quantized KV requires Flash Attention"]
+        if "available_cpu_rows" in base_payload:
+            base_payload["constraints"].append(
+                "CPU changes must produce an exact available_cpu_rows entry. For non-llama CPU rows "
+                "batch, ubatch, KV, flash and GPU layer settings are inactive placeholders. "
+                "ROCm requires llama_cpp and its original non-BF16 quantizations.")
         instruction = (
             "Generate new configurations by changing parameters on a measured parent. "
             "Reply with proposals, each with parent (the short parent tag), changes (JSON object), and rationale. "

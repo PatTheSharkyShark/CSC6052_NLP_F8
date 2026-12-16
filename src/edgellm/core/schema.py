@@ -149,6 +149,7 @@ class ExperimentSpec(Contract):
     analyzers: tuple[PluginSpec, ...] = ()
     fixed: dict[str, AxisValue] = Field(default_factory=dict)
     matrix: dict[str, tuple[AxisValue, ...]] = Field(default_factory=dict)
+    extra_rows: tuple[dict[str, AxisValue], ...] = Field(default=(), exclude_if=lambda v: not v)
     followup_matrix: dict[str, tuple[AxisValue, ...]] = Field(default_factory=dict)
     exclude: tuple[dict[str, AxisValue], ...] = ()
     profiles: dict[Identifier, RunProfile] = Field(min_length=1)
@@ -158,6 +159,19 @@ class ExperimentSpec(Contract):
     device_id: Identifier | None = None
     thermal_start_max_c: dict[str, FiniteFloat] = Field(default_factory=dict)
     dump: DumpSettings | None = Field(default=None, exclude_if=lambda value: value is None)
+
+    @property
+    def search_axes(self):
+        # Expand the proposal vocabulary only. The planner never multiplies extra rows.
+        axes = dict(self.matrix)
+        for row in self.extra_rows:
+            for key, value in row.items():
+                if key in self.fixed and value == self.fixed[key]:
+                    continue
+                options = axes[key] if key in axes else (self.fixed[key],)
+                if not any(type(value) == type(v) and value == v for v in options):
+                    axes[key] = (*options, value)
+        return axes
 
     @field_validator("thermal_start_max_c", mode="before")
     @classmethod
@@ -170,6 +184,12 @@ class ExperimentSpec(Contract):
 
     @model_validator(mode="after")
     def validate_configuration(self):
+        for row in self.extra_rows:
+            if row.keys() != self.fixed.keys() | self.matrix.keys():
+                raise ValueError("Extra rows must specify every parameter exactly once")
+            for key, value in self.fixed.items():
+                if key not in {"runtime", "backend"} and (type(row[key]) != type(value) or row[key] != value):
+                    raise ValueError(f"Extra row changes fixed parameter {key}")
         if self.fixed.keys() & self.matrix.keys():
             raise ValueError("Fixed parameters and matrix axes must be disjoint")
         if not (self.fixed.keys() | self.matrix.keys()) >= {"runtime"}:

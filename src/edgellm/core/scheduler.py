@@ -92,12 +92,12 @@ class ExperimentScheduler:
                 raise ValueError("A pinned Round 0 configuration is no longer available")
             return tuple(pool[candidate_id] for candidate_id in selected)
         if self.search.settings.corner_center_seeds:
-            selection = self.search.seed_strata(full_space, self.spec.matrix)
+            selection = self.search.seed_strata(full_space, self.spec.search_axes)
             seeds = tuple(candidate for candidate, _ in selection)
             write_atomic(self.store.directory / "round0_sampling.json",
                          json.dumps([record for _, record in selection], indent=2) + "\n")
         else:
-            seeds = self.search.seeds(full_space, self.spec.matrix)
+            seeds = self.search.seeds(full_space, self.spec.search_axes)
         write_atomic(path, json.dumps([candidate.candidate_id for candidate in seeds], indent=2) + "\n")
         return seeds
 
@@ -145,7 +145,7 @@ class ExperimentScheduler:
         winner, streak = None, 0
         rounds = []
         previous_round_ids = ()
-        axes = self.spec.matrix if map_pool is not None else self.spec.followup_matrix
+        axes = self.spec.search_axes if map_pool is not None else self.spec.followup_matrix
         for number in count(1):
             path = folder / f"{number:02}.json"
             if stop_on_stable and streak >= settings.stable_winner_rounds and not path.exists():

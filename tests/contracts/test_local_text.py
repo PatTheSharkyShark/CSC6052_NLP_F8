@@ -22,3 +22,51 @@ def test_runtime_smoke_plan(name, backend):
     with pytest.raises(ValueError):
         adapter.check_length(32768)
     assert experiment.spec.profiles["benchmark"].collectors == ("native",)
+
+
+def test_sparse_runtime_pool_preserves_original_candidates():
+    root = Path(__file__).resolve().parents[2] / "configs/experiments"
+    spec = ExperimentSpec.from_file(root / "feedback_runtime12.yaml")
+    old = ExperimentSpec.from_file(root / "feedback_12d_formal_105_extended.yaml")
+    previous = {c.candidate_id for c in Experiment(old, root).planner.space() if c.supported}
+    experiment = Experiment(spec, root)
+    space, seeds = experiment._planned_space()
+    pool = {c.candidate_id for c in space if c.supported}
+    assert len(previous) == 1728 and previous < pool and len(pool - previous) == 16
+    assert len(space) == 108 * 27 + 16
+    assert len({c.candidate_id for c in seeds}) == 9
+    assert all(c.candidate_id in pool for c in seeds)
+    assert spec.goal == old.goal
+    assert spec.fixed == old.fixed and spec.matrix == old.matrix
+    assert len(spec.search_axes["runtime"]) == 4
+    assert len(spec.dataset.settings["sample_ids"]) == 12
+    assert len(spec.workloads["held_out"].settings["sample_ids"]) == 12
+    assert not set(spec.dataset.settings["sample_ids"]) & set(spec.workloads["held_out"].settings["sample_ids"])
+    assert experiment._create("search", spec.search).batch_size == 9
+
+
+def test_stream_timing_uses_request_boundaries():
+    from types import SimpleNamespace as NS
+    from edgellm.analysis.metrics import StreamPerformance
+
+    events = [NS(clock="monotonic", sample_id="a", event=e, timestamp_ns=t) for e, t in (
+        ("REQUEST_START", 0), ("FIRST_CONTENT_CHUNK", 10000000), ("REQUEST_END", 50000000))]
+    output = NS(sample_id="a", native={"source": "mlx_lm", "usage": {"completion_tokens": 3}})
+    evidence = NS(manifest=NS(run_id="r"), events=events, outputs=[output])
+    metrics = {m.metric: m.value for m in StreamPerformance().analyze(evidence)}
+    assert metrics == {"ttft_ms": 10, "tpot_ms": 20, "decode_tps": 50}
+    events.pop(1)
+    with pytest.raises(ValueError):
+        list(StreamPerformance().analyze(evidence))
+
+
+def test_combined_dashboard_matches_planner():
+    from edgellm.core.planner import fingerprint
+    from edgellm.dashboard.export import _matrix
+
+    root = Path(__file__).resolve().parents[2] / "configs/experiments"
+    spec = ExperimentSpec.from_file(root / "feedback_runtime12.yaml")
+    pool = sorted(c.candidate_id for c in Experiment(spec, root).planner.space() if c.supported)
+    view = _matrix(spec, root, {"legal_pool_size": len(pool), "legal_pool_sha256": fingerprint(pool)}, {})
+    assert view["mask_verified"] and view["legal_count"] == 1744
+    assert len(view["extra_rows"]) == 16

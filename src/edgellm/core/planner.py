@@ -24,6 +24,9 @@ class Planner:
             parameters = {**self.spec.fixed, **dict(zip(axes, values))}
             candidate = self._candidate(parameters)
             candidates[candidate.candidate_id] = candidate
+        for row in self.spec.extra_rows:
+            candidate = self._candidate(row)
+            candidates.setdefault(candidate.candidate_id, candidate)
         return tuple(candidates.values())
 
     def _candidate(self, parameters, parent_id=None) -> Candidate:

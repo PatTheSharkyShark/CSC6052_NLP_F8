@@ -269,7 +269,7 @@ function matrix() {
   const selectedCols=M.columns.map((cols,i)=>rowMatches(cols,M.column_axes)?i:-1).filter(i=>i>=0);
   const values=b ? Object.values(b.candidates).map(r=>metricValue(r,state.metric)).filter(Number.isFinite) : [];
   const min=Math.min(...values),max=Math.max(...values);
-  const contents=heading("Configuration Map",`${M.rows.length} × ${M.columns.length} · ${M.theoretical.toLocaleString()} theoretical · ${M.legal_count ?? M.recorded_legal_count ?? "Unknown"} legal${M.mask_verified?" · mask verified against archive":" · mask partial"}`);
+  const contents=heading("Configuration Map",`${M.rows.length} × ${M.columns.length}${M.extra_rows?.length ? " + "+M.extra_rows.length : ""} · ${M.theoretical.toLocaleString()} theoretical · ${M.legal_count ?? M.recorded_legal_count ?? "Unknown"} legal${M.mask_verified?" · mask verified against archive":" · mask partial"}`);
   const filters = [["all","All cells"],["tested","Verified measurements"],["failed","Failed or invalid"],
     ["illegal","Unsupported"],["unmeasured","Unmeasured"],["unavailable","Unavailable"],["feasible","Feasible"]];
   contents.push(toolbar(select("Metric",metrics.map(m=>[m,metricDefinitions[m][0]]),state.metric,v=>{state.metric=v;render();}),
@@ -277,7 +277,7 @@ function matrix() {
   const axes=D.protocol.matrix;
   contents.push(toolbar(...Object.entries(axes).map(([key,opts])=>select(key,[["*","All"],...opts.map(v=>[String(v),String(v)])],
     state.slices[key]??"*",value=>{if(value==="*")delete state.slices[key];else state.slices[key]=value;render();}))));
-  const allCells=M.cells.flat();
+  const allCells=M.cells.flat().concat(M.extra_rows||[]);
   contents.push(element("p",`Policy: ${policy(currentBranch())} · Attempted ${Object.values(b.candidates).filter(x=>x.attempted).length} · Valid ${Object.values(b.candidates).filter(x=>x.valid).length} · Failed or invalid ${Object.values(b.candidates).filter(x=>["FAILED","INVALID"].includes(x.status)).length} · Unsupported ${allCells.filter(x=>x.legal===false).length}`,"status-line"));
   contents.push(element("p",`${metricDefinitions[state.metric][0]} · ${metricDefinitions[state.metric][1]} · ${values.length ? `${display(min,state.metric)} to ${display(max,state.metric)}`:"No archived values"} · — unmeasured · ? unavailable · × unsupported · ! failed`,"status-line"));
   const filtersMatch=(s,row)=>state.cellFilter==="all"||state.cellFilter===s||
@@ -308,6 +308,20 @@ function matrix() {
     }
     if(visible)tb.append(tr);
   });
+  for(const cell of M.extra_rows||[]){
+    const p=cell.parameters, entry=b.candidates[cell.id], kind=cellState(cell,entry);
+    if(!filtersMatch(kind,entry)||Object.entries(state.slices).some(([k,v])=>v!=null&&String(p[k])!==v))continue;
+    const tr=element("tr"), td=element("td");
+    tr.append(element("th",[p.runtime,p.backend,p.quantization].join(" / "),"row-label"));
+    td.colSpan=Math.max(1,selectedCols.length);
+    const value=metricValue(entry,state.metric);
+    const pick=button(value==null?kind:display(value,state.metric),()=>highlightCandidate(cell.id,currentBranch()));
+    pick.disabled=!entry;
+    pick.classList.add(kind);
+    pick.dataset.candidate=cell.id;
+    td.append(pick,element("span","  ·  "+p.threads+" threads · "+p.decoding,"muted"));
+    tr.append(td);tb.append(tr);
+  }
   contents.push(scroll(t,"Configuration matrix"));
   if(state.pins.length)contents.push(pane("Pinned configurations",...state.pins.map(p=>element("p",`${policy(p.branch)} · ${describe(p.id,p.branch)}`)),
     ...(state.pins.length===2?[pairs(comparePinned())]:[]),button("Clear pins",()=>{state.pins=[];render();})));

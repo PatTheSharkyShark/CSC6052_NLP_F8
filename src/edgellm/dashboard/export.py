@@ -46,10 +46,29 @@ def _matrix(spec, base, snapshot, recorded):
                 legal.append(cid)
             line.append({"id": cid, "legal": False if reason else None, "reason": reason})
         cells.append(line)
+    extras = []
+    if spec.extra_rows:
+        from edgellm.plugins import default_registry
+        registry = default_registry()
+        adapters = {name: registry.create("runtime", item, base)
+                    for name, item in spec.runtimes.items() if name != "llama_cpp"}
+        adapters["llama_cpp"] = runtime
+        seen = {cell["id"] for line in cells for cell in line}
+        for row in spec.extra_rows:
+            cid = f"c-{fingerprint(row)}"
+            if cid in seen:
+                continue
+            seen.add(cid)
+            reason = adapters[row["runtime"]].rejection(row)
+            if any(all(row[k] == v for k, v in rule.items()) for rule in spec.exclude):
+                reason = "Excluded by pinned experiment"
+            if not reason:
+                legal.append(cid)
+            extras.append({"id": cid, "parameters": row, "reason": reason, "legal": False if reason else None})
     pinned = snapshot.get("legal_pool_sha256")
     matched = bool(runtime and pinned and snapshot.get("legal_pool_size") == len(legal)
                    and fingerprint(sorted(legal)) == pinned)
-    for line in cells:
+    for line in [*cells, extras]:
         for cell in line:
             if matched:
                 cell["legal"] = not bool(cell["reason"])
@@ -59,7 +78,7 @@ def _matrix(spec, base, snapshot, recorded):
             elif not cell["reason"]:
                 cell["reason"] = "Legal pool fingerprint unavailable or unmatched"
     return {"row_axes": m_axes, "column_axes": n_axes, "rows": rows, "columns": cols, "cells": cells,
-            "theoretical": len(rows) * len(cols), "legal_count": len(legal) if matched else None,
+            "extra_rows": extras, "theoretical": len(rows) * len(cols) + len(extras), "legal_count": len(legal) if matched else None,
             "recorded_legal_count": snapshot.get("legal_pool_size"), "mask_verified": matched,
             "legal_pool_sha256": pinned}
 

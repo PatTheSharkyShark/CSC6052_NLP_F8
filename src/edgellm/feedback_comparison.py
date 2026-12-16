@@ -184,7 +184,7 @@ def _result(spec, directory, snapshot):
         record = _json(path)
         ids = [f"c-{fingerprint(item['parameters'])}" for item in record["proposals"]]
         anchors = [f"c-{fingerprint(item['parameters'])}" for item in record.get("advisor_anchors", ())]
-        _verify_decision(record, anchors, seen, trials, spec.matrix)
+        _verify_decision(record, anchors, seen, trials, spec.search_axes)
         if set(ids) & seen or not set(anchors) <= set(ids):
             raise ValueError("Comparison reports a repeated candidate or an unmeasured anchor")
         if ids:

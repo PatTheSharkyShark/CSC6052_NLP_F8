@@ -22,7 +22,15 @@ class MapElitesSettings(FeedbackSearchSettings):
 
 
 def niche(parameters):
-    return parameters["quantization"], parameters["decoding"]
+    # Use nominal precision for sampling so format aliases do not create extra strata.
+    # Fingerprints and recorded parameters always keep the native format.
+    families = {
+        "HQQ8": "Q8_0", "Affine8": "Q8_0",
+        "HQQ4": "Q4_K_M", "Affine4": "Q4_K_M", "Q4K": "Q4_K_M",
+        "HQQ2": "IQ2_XS", "Affine2": "IQ2_XS", "Q2K": "IQ2_XS",
+    }
+    quant = parameters["quantization"]
+    return families.get(quant, quant), parameters["decoding"]
 
 
 def with_parent(candidate, parent_id):

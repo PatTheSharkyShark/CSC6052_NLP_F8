@@ -29,7 +29,7 @@ class Experiment:
         space = self.planner.space()
         search = self._create("search", self.spec.search)
         if isinstance(search, MapElitesAdvisor):
-            return space, search.seeds(space, self.spec.matrix)
+            return space, search.seeds(space, self.spec.search_axes)
         return space, None
 
     def plan(self):

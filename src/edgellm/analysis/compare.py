@@ -16,7 +16,7 @@ from edgellm.analysis.energy import package_energy_observations
 from edgellm.analysis.pareto import frontier
 from edgellm.analysis.recommend import recommend
 from edgellm.analysis.run_log import RUN_LOG_FILENAME, render_run_log
-from edgellm.analysis.validate import partition, signature, validate_evidence
+from edgellm.analysis.validate import partition, signature, stream_partition, validate_evidence
 from edgellm.core.planner import fingerprint
 from edgellm.core.schema import FeedbackSummary, NormalizedObservation, TaskScore, TrialSummary
 from edgellm.datasets.base import workload_samples
@@ -174,6 +174,8 @@ class ConfigurationArchive:
                 raise ValueError(f"Duplicate observation for {key}")
             seen.add(key)
             signature(item)
+        if any(a.name == "stream_performance" for a in self.spec.analyzers):
+            return stream_partition(evidence, self.spec), values, scores
         return partition(evidence), values, scores
 
     def _summarize(self, candidate, manifests, observed):

@@ -75,3 +75,29 @@ class NativePerformance:
                     reason=None if value is not None else "no tokens drafted" if metric == "draft_acceptance_rate"
                     else "runtime measurement unavailable",
                 )
+
+
+class StreamPerformance:
+    """Compare first content and post-first-token delivery on one runner clock."""
+
+    def analyze(self, evidence):
+        stamps = {(e.sample_id, e.event): e.timestamp_ns for e in evidence.events if e.clock == "monotonic"}
+        for output in evidence.outputs:
+            key = output.sample_id
+            start = stamps[key, "REQUEST_START"]
+            first = stamps.get((key, "FIRST_CONTENT_CHUNK"))
+            end = stamps[key, "REQUEST_END"]
+            tokens = (output.native.get("usage") or {}).get("completion_tokens")
+            if first is None or not start <= first <= end:
+                raise ValueError("Missing or invalid first-content event")
+            tpot = (end-first)/1e6/(tokens-1) if type(tokens) is int and tokens > 1 and end > first else None
+            for metric, value, unit in (
+                ("ttft_ms", (first-start)/1e6, "ms"),
+                ("tpot_ms", tpot, "ms/token"),
+                ("decode_tps", 1000/tpot if tpot else None, "token/s"),
+            ):
+                yield NormalizedObservation(
+                    run_id=evidence.manifest.run_id, sample_id=key, metric=metric, value=value,
+                    scope="request", domain="inference", unit=unit, method="client_stream_delivery_v1",
+                    source=output.native["source"], reason=None if value is not None else "No decode interval",
+                )
