@@ -8,7 +8,7 @@ const NS = "http://www.w3.org/2000/svg";
 const branchNames = {llm_guided_search: "LLM", heuristic_local_search: "Basic", archive: "Archive", shared: "Round 0"};
 const metrics = ["overall_pass_rate", "tpot_ms", "decode_tps", "package_j_per_100_tokens", "ttft_ms",
   D.suite ? "process_rss_high_water" : "peak_memory_bytes", "trace_repeats", "tpot_ms_stdev", "weighted_score"];
-const views = ["Overview", "Config Map", "Feedback", "Timeline", "Resources",
+const views = ["Overview", "Config Map", "Feedback", "Replay", "Timeline", "Resources",
   ...(D.suite ? ["Comparison"] : []), "Evidence"];
 const params = new URLSearchParams(location.hash.slice(1));
 window.addEventListener("hashchange",()=>location.reload());
@@ -939,9 +939,114 @@ function traceEvents(w){
     button("Previous event",()=>stepEvent(-1)),button("Next event",()=>stepEvent(1)),
     button("Pin event",()=>{state.eventPin=eventEntry(w)?.event;renderInspector();})),results);
 }
+let playbackTimer, replayStep=0, replaySpeed=1, replayBranch;
+function replay(){
+  const branch=currentBranch(), data=D.branches[branch], graph=D.graph;
+  const rounds=(data.trajectory||[]).filter(t=>t.round>0);
+  if(!rounds.length)return [pane("Decision replay",element("p","No archived follow-up rounds for this policy."))];
+  if(replayBranch!==branch){replayBranch=branch;replayStep=0;}
+  const stages=["Measured batch","Feedback summary","Anchor selection","Candidate expansion","Measured result"];
+  const last=rounds.length*stages.length-1;
+  const slider=element("input");
+  slider.type="range";slider.min=0;slider.max=last;slider.setAttribute("aria-label","Decision progress");
+  const frame=element("div"), status=element("strong"), ticks=toolbar();
+  const play=button("▶ Play",()=>playbackTimer?pause():start());
+  function pause(){
+    clearInterval(playbackTimer);playbackTimer=null;
+    play.textContent=replayStep===last?"↻ Replay":"▶ Play";
+  }
+  function start(){
+    pause();
+    if(replayStep===last){replayStep=0;draw();}
+    play.textContent="Ⅱ Pause";
+    playbackTimer=setInterval(()=>{replayStep++;draw();if(replayStep===last)pause();},2000/replaySpeed);
+  }
+  function seek(i){replayStep=Math.max(0,Math.min(last,i));pause();draw();}
+  slider.oninput=()=>seek(Number(slider.value));
+  rounds.forEach((r,i)=>ticks.append(button("R"+r.round,()=>seek(i*stages.length))));
+  const controls=toolbar(play,button("‹ Step",()=>seek(replayStep-1)),button("Step ›",()=>seek(replayStep+1)),
+    select("Speed",[.5,1,2,4].map(v=>[v,v+"×"]),replaySpeed,v=>{replaySpeed=Number(v);if(playbackTimer)start();}),status);
+  function draw(){
+    const index=Math.floor(replayStep/stages.length), phase=replayStep%stages.length;
+    const result=rounds[index], r=result.round, prev=data.trajectory.find(t=>t.round===r-1);
+    slider.value=replayStep;
+    status.textContent="R"+(r-1)+" → R"+r+"  /  "+stages[phase];
+    Array.from(ticks.children).forEach((b,i)=>b.setAttribute("aria-pressed",i===index));
+    const nodes=Object.values(graph.nodes);
+    const batch=num=>nodes.filter(n=>n.kind==="candidate"&&n.round===num&&(n.branch===branch||n.branch==="shared"));
+    const anchors=nodes.filter(n=>n.kind==="proposal"&&n.branch===branch&&n.round===r&&
+      graph.edges.some(e=>e.from===n.id&&e.relation==="materialized_as"));
+    const before=batch(r-1),after=batch(r);
+    const chart=svg("svg",{viewBox:"0 0 900 292",class:"replay-flow","aria-label":"Archived decision flow"});
+    const mint="#65dfcf", violet="#c59aff", muted="#9ab1c3";
+    function label(x,y,text,fill=muted){
+      chart.append(svg("text",{x,y,fill,"text-anchor":"middle"},text));
+    }
+    function line(x,y,u,v,color,stage){
+      if(phase<stage)return;
+      const mid=(x+u)/2;
+      chart.append(svg("path",{d:`M${x} ${y} C${mid} ${y} ${mid} ${v} ${u} ${v}`,stroke:color,
+        fill:"none","stroke-width":2,pathLength:1,class:phase===stage?"flow-in":""}));
+    }
+    function dot(x,y,color,tip,radius=7){
+      const c=svg("circle",{cx:x,cy:y,r:radius,fill:color,stroke:"#12212c"});
+      c.append(svg("title",{},tip));chart.append(c);
+    }
+    const pos=(i,list)=>151+(i-(list.length-1)/2)*Math.min(23,202/Math.max(1,list.length-1));
+    label(85,25,"Round "+(r-1),mint);label(304,25,"Evidence");label(468,25,policy(branch)+" policy");
+    label(634,25,"Anchors",violet);label(813,25,"Round "+r);
+    before.forEach((n,i)=>line(85,pos(i,before),238,151,mint,1));
+    line(370,151,405,151,mint,2);
+    const cards=element("div",null,"grid2");
+    anchors.forEach((n,i)=>{
+      const y=pos(i,anchors)+(i-(anchors.length-1)/2)*80;
+      const parent=graph.edges.find(e=>e.to===n.id&&e.relation==="proposed_from");
+      const target=graph.edges.find(e=>e.from===n.id&&e.relation==="materialized_as").to;
+      const children=graph.edges.filter(e=>e.from===target&&e.relation==="expanded_from").map(e=>e.to);
+      line(531,151,634,y,violet,2);
+      after.forEach((c,j)=>{if(c.id===target||children.includes(c.id))line(634,y,813,pos(j,after),c.id===target?violet:"#748cb2",3);});
+      if(phase<2)return;
+      dot(634,y,violet,"Anchor "+(i+1),13);label(634,y+5,i+1,"#151e32");
+      const changes=Object.entries(parent?.changes||{}).map(([k,v])=>k+"  "+v.join(" → ")).join(" · ");
+      const p=graph.nodes[parent?.from], config=candidate(p?.candidate,branch)?.parameters;
+      const card=pane("Anchor "+(i+1)+(phase>=3?" · "+children.length+" expansions":""),
+        element("strong",changes||"No archived delta"),element("p",config?"Parent R"+p.round+" · "+Object.entries(config).map(([k,v])=>k+"="+v).join(" · "):"Parent unavailable","muted"),
+        element("div",n.event?.rationale||"No archived rationale."));
+      if(phase===4){
+        const m=candidate(graph.nodes[target]?.candidate,branch)?.metrics;
+        card.append(element("p",metricsText(m?.decode_tps,m?.overall_pass_rate),"replay-result"));
+      }
+      card.append(button("Inspect decision",()=>{state.view="Feedback";state.graphMode="Decision evidence";graphNodeJump(n.id);}));
+      cards.append(card);
+    });
+    function metricsText(tps,pass){
+      return (tps==null?"—":tps.toFixed(2))+" TPS  ·  "+(pass==null?"—":(100*pass).toFixed(1)+"%")+" pass";
+    }
+    function batchDots(list,x,winner){
+      list.forEach((n,i)=>{
+        const c=candidate(n.candidate,branch);
+        dot(x,pos(i,list),winner===n.candidate?"#ffd495":mint,Object.entries(c?.parameters||{}).map(([k,v])=>k+"="+v).join(" · "));
+      });
+    }
+    batchDots(before,85,prev?.candidate_id);
+    if(phase>=3)batchDots(after,813,phase===4?result.candidate_id:null);
+    for(const [x,title,stage] of [[304,"F0 + history",1],[468,branch==="llm_guided_search"?"LLM Advisor":"Local search",2]]){
+      chart.append(svg("rect",{x:x-65,y:126,width:130,height:50,rx:10,fill:"#192e42",stroke:phase>=stage?violet:"#41566a"}));
+      label(x,156,title,phase>=stage?"white":muted);
+    }
+    label(85,280,before.length+" measured");if(phase>=3)label(813,280,after.length+" candidates");
+    const best=phase===4?result:prev;
+    set(frame,chart,element("p","Selected through R"+best?.round+"   ·   "+metricsText(best?.tps,best?.pass_rate)+
+      "   ·   Score "+(best?.weighted_score?.toFixed(3)??"—")+"   ·   "+(best?.evaluated??"—")+" evaluated","replay-result"),cards);
+  }
+  draw();
+  return [pane(policy(branch)+" · Decision replay",controls,slider,ticks,frame,
+    element("small","Stage playback, not wall time. Gold marks the selected configuration when present in the batch. Purple links identify direct proposals."))];
+}
+
 function timeline(){
   const content=heading("Execution Replay","Archived requests, bounded events and source records");
-  content.push(timelineTools());
+  content.push(button("▶ Decision replay",()=>{state.view="Replay";render();}),timelineTools());
   const item=matchingWindow();
   if(!item)return [...content,element("p","No representative intervals are available for this archive.","muted")];
   const [,w]=item;
@@ -1068,7 +1173,7 @@ function captureEvidence(w){
 
 function resources(){
   const content=heading("Resource & Impact","Wall-time unions, workload-normalized aggregates and paired evidence");
-  content.push(timelineTools());
+  content.push(button("▶ Decision replay",()=>{state.view="Replay";render();}),timelineTools());
   const w=matchingWindow()?.[1],req=w&&requestEntry(w);
   content.push(toolbar(select("Scope",[["window","Selected window"],["request","Archived request"],["capture","Whole trace capture"]],state.resourceScope,v=>{state.resourceScope=v;render();}),
     select("Statistic",[["sum","Duration sum"],["union","Active union"],["token","Sum per output token"]],state.resourceValue,v=>{state.resourceValue=v;render();})));
@@ -1316,9 +1421,11 @@ function comparison(){
   }
   return content;
 }
-const renderers={Overview:overview,"Config Map":matrix,Feedback:graph,Timeline:timeline,Resources:resources,
+const renderers={Overview:overview,"Config Map":matrix,Feedback:graph,Replay:replay,Timeline:timeline,Resources:resources,
   Comparison:comparison,Evidence:evidence};
 function render(jump=false){
+  clearInterval(playbackTimer);playbackTimer=null;
+  document.body.classList.toggle("replaying",state.view==="Replay");
   const oldGraph=document.getElementById("graph-scroll"),oldGraphLeft=oldGraph?.scrollLeft??state.graphLeft??0;
   const oldGraphTop=oldGraph?.scrollTop??state.graphTop??0;
   if(oldGraph){state.graphLeft=oldGraphLeft;state.graphTop=oldGraphTop;}

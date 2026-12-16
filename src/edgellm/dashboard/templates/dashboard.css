@@ -85,3 +85,18 @@ main{overflow:auto;padding:.9rem;min-width:0;min-height:0}
 .suite .rail button{max-width:100%;white-space:normal}
 .matrix .unmeasured{color:var(--muted);background:#172731}
 .matrix .unavailable{color:var(--gold);background:#29312e}
+
+body.replaying .layout{grid-template-columns:var(--rail-width,11rem) minmax(0,1fr)}
+body.replaying #inspector{display:none}
+.replaying main{overflow:auto}
+.replaying main input[type=range]{width:100%;accent-color:var(--accent);cursor:pointer;margin:0 0 1rem}
+.replay-flow{display:block;width:100%;max-height:38vh;background:#0c1925;border-radius:10px;font:600 16px system-ui}
+.replay-result{color:var(--gold);font-weight:600;margin:.8rem 0}
+.replaying .grid2 .pane{font-size:.9rem;overflow-wrap:anywhere}
+.replaying .grid2 strong{color:#c59aff}
+.replaying .grid2 button{margin-top:.8rem}
+@media(prefers-reduced-motion:no-preference){
+  .flow-in{stroke-dasharray:1;animation:draw-flow .45s ease-out}
+  @keyframes draw-flow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+}
+@media(max-width:860px){body.replaying .layout{grid-template-columns:minmax(0,1fr)}}
