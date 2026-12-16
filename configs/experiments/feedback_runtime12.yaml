@@ -37,6 +37,7 @@ search:
   name: llm_guided_search
   settings:
     round0_min_runtimes: 4
+    llm_direct_only: true
     impact_report: false
 analyzers:
 - name: stream_performance

@@ -185,6 +185,9 @@ def _result(spec, directory, snapshot):
         ids = [f"c-{fingerprint(item['parameters'])}" for item in record["proposals"]]
         anchors = [f"c-{fingerprint(item['parameters'])}" for item in record.get("advisor_anchors", ())]
         _verify_decision(record, anchors, seen, trials, spec.search_axes)
+        if (spec.search.settings.get("llm_direct_only") and directory.parent.name == "llm_guided_search"
+                and (record["proposals"] != record["advisor_anchors"] or len(ids) > 9)):
+            raise ValueError("Direct LLM replay must match the accepted Advisor proposals")
         if set(ids) & seen or not set(anchors) <= set(ids):
             raise ValueError("Comparison reports a repeated candidate or an unmeasured anchor")
         if ids:

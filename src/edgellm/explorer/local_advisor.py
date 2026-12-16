@@ -150,6 +150,10 @@ class EvidenceParameterReplyV2(ParameterReply):
     proposals: tuple[EvidenceParameterChangeV2, ...] = Field(max_length=2)
 
 
+class DirectEvidenceReplyV2(EvidenceParameterReplyV2):
+    proposals: tuple[EvidenceParameterChangeV2, ...] = Field(max_length=9)
+
+
 class LocalAdvisor:
     def __init__(self, settings: AdvisorSettings, base: Path, *, disable_prompt_cache=False):
         self.yarn_original_context = settings.yarn_original_context_tokens

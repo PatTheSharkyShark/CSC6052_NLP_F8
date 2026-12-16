@@ -12,7 +12,7 @@ from edgellm.analysis.recommend import PACKAGE_ENERGY, rank_feasible, rank_trial
 from edgellm.core.planner import fingerprint
 from edgellm.explorer.heuristic import DirectAnchorPolicy
 from edgellm.explorer.local_advisor import (
-    ANALYSIS_INSTRUCTION, EvidenceParameterReply, EvidenceParameterReplyV2, ParameterReply, performance_instruction,
+    ANALYSIS_INSTRUCTION, DirectEvidenceReplyV2, EvidenceParameterReply, EvidenceParameterReplyV2, ParameterReply, performance_instruction,
 )
 from edgellm.explorer.map_elites import with_parent
 from edgellm.explorer.search import fit_advisor_prompt, fit_ranked_prompt
@@ -44,6 +44,9 @@ def benchmark_scope(lock_path):
 class LLMGuidedSearch(DirectAnchorPolicy):
     def __init__(self, settings, base):
         super().__init__(settings, base)
+        self.direct_only = settings.llm_direct_only
+        if self.direct_only and not settings.deterministic_evidence:
+            raise ValueError("Direct LLM batches require Evidence V2")
         self.guide = (base / settings.performance_guide).read_text(encoding="utf-8") if settings.performance_guide else None
 
     def _prompt_diagnostics(self, diagnostics):
@@ -91,6 +94,9 @@ class LLMGuidedSearch(DirectAnchorPolicy):
         if v2 and not detailed:
             raise ValueError("Deterministic evidence requires a versioned performance guide")
         schema = EvidenceParameterReplyV2 if v2 else EvidenceParameterReply if detailed else ParameterReply
+        if self.direct_only:
+            schema = DirectEvidenceReplyV2
+            base_payload["proposal_mode"] = "direct_only"
         legal = {item.candidate_id: item for item in candidates if item.supported}
         by_id = {trial.candidate_id: trial for trial in history}
         ranked = []
@@ -165,7 +171,15 @@ class LLMGuidedSearch(DirectAnchorPolicy):
                 base_payload["benchmark_scope"] = benchmark_scope(lock_path)
             for detail in base_payload["measured_candidates"]:
                 detail["evidence"] = parent_evidence(detail, trial=by_id[detail["candidate_id"]] if v2 else None)
-            instruction = performance_instruction(self.guide, require_evidence_refs=True, id_only=v2, response_model=schema)
+            guide = self.guide
+            if self.direct_only:
+                guide += ("\nPropose the entire next batch directly. No automatic expansion will occur. "
+                          "Aim for max_proposals distinct, evidence-grounded proposals when justified. "
+                          "A smaller batch is allowed.")
+                if "available_cpu_rows" in base_payload:
+                    guide += (" For this experiment runtime and backend are searchable together under the "
+                              "submitted constraints. Only fixed_parameters are locked among configuration axes.")
+            instruction = performance_instruction(guide, require_evidence_refs=True, id_only=v2, response_model=schema)
         proposals, events, errors, requests = [], [], [], []
         used, duplicates = set(), {}
 
@@ -202,6 +216,9 @@ class LLMGuidedSearch(DirectAnchorPolicy):
                                response_schema="performance-evidence-v2" if v2 else "performance-evidence-v1",
                                advisor_model=self.advisor.model.model_dump(mode="json"),
                                sampling={"temperature": 0, "seed": self.advisor.runtime.spec.seed})
+            if self.direct_only:
+                request["response_schema"] = "performance-evidence-v2-direct"
+                request["response_schema_json"] = schema.model_json_schema()
             requests.append(request)
             try:
                 def render(count, cap):

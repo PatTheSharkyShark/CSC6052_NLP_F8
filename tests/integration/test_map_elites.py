@@ -98,3 +98,45 @@ def test_map_elites_replays_two_anchors_and_expands_across_niches(tmp_path, excl
     app.run()
     assert len(received) == len(expected_batches)
     assert runs == Counter(p.read_bytes() for p in (directory / "runs").glob("*/manifest.json"))
+
+
+def test_direct_llm_rounds_never_expand(tmp_path, monkeypatch):
+    from edgellm.explorer.guided import LLMGuidedSearch
+    from edgellm.explorer.local_advisor import DirectEvidenceReplyV2, EvidenceParameterReplyV2
+    from edgellm.explorer.map_elites import with_parent
+
+    config = CONFIG.with_name("feedback_runtime12.yaml")
+    production = ExperimentSpec.from_file(config)
+    settings = MapElitesSettings.model_validate(production.search.settings).model_copy(
+        update={"round0_min_runtimes": 1, "max_rounds": 2})
+    search = LLMGuidedSearch(settings, CONFIG.parent)
+    assert search.direct_only
+    for model, cap in [(DirectEvidenceReplyV2, 9), (EvidenceParameterReplyV2, 2)]:
+        assert model.model_json_schema()["properties"]["proposals"]["maxItems"] == cap
+
+    def decide(goal, feedback, candidates, axes, number, limit, log_path, *, candidate_rounds, **kwargs):
+        assert limit == 9
+        parent = next(iter(candidate_rounds))
+        requested = 9 if number == 1 else 3
+        proposals = tuple(with_parent(c, parent).proposal for c in candidates[:requested])
+        return {"source": "llm_guided_search", "advisor_stopped": True}, proposals
+
+    monkeypatch.setattr(search, "propose_round", decide)
+    monkeypatch.setattr(search, "expand", lambda *args: pytest.fail("Expansion must not run"))
+    registry = default_registry()
+    registry.register("search", "direct_fixture", Record, lambda settings, base: search)
+    spec = ExperimentSpec.model_validate({
+        "experiment_id": "direct_fixture", "results_dir": str(tmp_path), "simulated": True,
+        "search": {"name": "direct_fixture"}, "dataset": {"name": "synthetic"},
+        "runtimes": {"mock": {"name": "mock"}}, "analyzers": [{"name": "native_performance"}],
+        "evaluators": [{"name": "tinymmlu"}], "fixed": {"runtime": "mock", "backend": "rocm"},
+        "matrix": {k: production.matrix[k] for k in ("quantization", "decoding", "threads")},
+        "profiles": {"benchmark": {"contributes_to_comparison": True}},
+        "goal": {"objectives": [{"metric": "decode_tps", "direction": "max"}]},
+    })
+    directory, feedback, _ = Experiment(spec, CONFIG.parent, registry=registry).run()
+    assert len(feedback.trials) == 9 + 9 + 3
+    for number, size in [(1, 9), (2, 3)]:
+        record = json.loads((directory / f"advisor_rounds/{number:02}.json").read_text())
+        assert record["proposals"] == record["advisor_anchors"]
+        assert len(record["proposals"]) == size

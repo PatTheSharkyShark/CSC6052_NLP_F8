@@ -155,7 +155,8 @@ class ExperimentScheduler:
             if stop_on_stable and streak >= settings.stable_winner_rounds and not path.exists():
                 stop_reason = "stable_winner"
                 break
-            limit = settings.round_size
+            direct = getattr(self.search, "direct_only", False)
+            limit = self.search.batch_size if direct else settings.round_size
             if settings.max_candidates is not None:
                 limit = min(limit, settings.max_candidates - len(seen - baseline))
             if limit <= 0 or (settings.max_rounds is not None and number > settings.max_rounds):
@@ -188,13 +189,20 @@ class ExperimentScheduler:
                     legal_anchors = {candidate.candidate_id: candidate for candidate in options}
                     anchors = tuple(self.search.admit_anchor(self.planner, proposal, legal_anchors)
                                     for proposal in proposals)
-                    proposals = tuple(candidate.proposal for candidate in self.search.expand(anchors, remaining, elites, axes))
+                    if direct:
+                        record["proposal_mode"] = "direct_only"
+                    else:
+                        proposals = tuple(candidate.proposal for candidate in self.search.expand(
+                            anchors, remaining, elites, axes))
                 record["proposals"] = [item.model_dump(mode="json") for item in proposals]
                 write_atomic(path, json.dumps(record, indent=2) + "\n")
+            if direct and (record.get("source") != "llm_guided_search"
+                           or record["proposals"] != record.get("advisor_anchors")):
+                raise ValueError("Direct LLM batch contains non-Advisor proposals")
             if not proposals:
                 stop_reason = "duplicate_retry_exhausted" if record.get("retry_exhausted") else "no_proposals"
                 break
-            batch_limit = limit if map_pool is None else self.search.batch_size
+            batch_limit = limit if direct or map_pool is None else self.search.batch_size
             if len(proposals) > batch_limit or not record["advisor_stopped"]:
                 raise ValueError("Feedback record exceeded its budget or failed advisor isolation")
             anchor_ids = {

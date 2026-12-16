@@ -12,6 +12,7 @@ from edgellm.explorer.search import FeedbackSearchSettings, GridThenAdvisor
 class MapElitesSettings(FeedbackSearchSettings):
     seed: int = Field(default=42, ge=0)
     round0_seed_count: int = Field(default=9, gt=0, exclude_if=lambda value: value == 9)
+    llm_direct_only: bool = Field(default=False, exclude_if=lambda value: not value)
     round0_min_runtimes: int = Field(default=1, ge=1, exclude_if=lambda value: value == 1)
     corner_center_seeds: bool = False
     ranked_context: bool = False
