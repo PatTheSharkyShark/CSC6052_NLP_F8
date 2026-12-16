@@ -1,0 +1,35 @@
+search:
+  name: grid
+dataset:
+  name: mlperf_mobile
+  settings:
+    tinymmlu_answer_only: true
+    tinymmlu:
+      repo: tinyBenchmarks/tinyMMLU
+      revision: cd6a8ee9e1e6f3f18f683535f6c096c386a85da3
+      path: ../../data/benchmarks/tinyMMLU/all/test-00000-of-00001.parquet
+      sha256: 256f81ffdd6e64699df096c02afafba33626bfca08baed484c275e351993f317
+      ids: [0, 1]
+    ifeval:
+      repo: google/IFEval
+      revision: 966cd89545d6b6acfd7638bc708b98261ca58e84
+      path: ../../data/benchmarks/IFEval/ifeval_input_data.jsonl
+      sha256: 6a85310ca8ce15eff755aa08a3a4ff931c7e273e7515ebb3c492ea85fd8288f2
+      ids: [1629, 2028]
+collectors:
+  native:
+    name: native_timing
+evaluators:
+  - name: tinymmlu
+  - name: ifeval
+analyzers:
+  - name: native_performance
+profiles:
+  benchmark:
+    warmups: 0
+    repeats: 1
+    collectors: [native]
+    contributes_to_comparison: true
+goal:
+  objectives:
+    - {metric: decode_tps, direction: max}

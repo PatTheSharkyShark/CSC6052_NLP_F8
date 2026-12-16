@@ -22,6 +22,7 @@ from edgellm.explorer.heuristic import HeuristicSearchPolicy
 from edgellm.explorer.map_elites import MapElitesAdvisor, MapElitesSettings
 from edgellm.explorer.search import FeedbackSearchSettings, GridThenAdvisor
 from edgellm.runtimes.llamacpp import LlamaCppAdapter, LlamaSettings
+from edgellm.runtimes.local_text import MNNAdapter, Snapshot, TransformersAdapter
 from edgellm.runtimes.mock import MockRuntime
 
 
@@ -37,6 +38,8 @@ def default_registry() -> Registry:
     ):
         registry.register(kind, name, Record, lambda settings, base, factory=plugin: factory())
     registry.register("runtime", "llama_cpp", LlamaSettings, LlamaCppAdapter)
+    registry.register("runtime", "transformers", Snapshot, TransformersAdapter)
+    registry.register("runtime", "mnn", Snapshot, MNNAdapter)
     registry.register("dataset", "mlperf_mobile", MobileSettings, MobileDataset)
     registry.register("dataset", "mlperf_derived_50", CompositeSettings, MLPerfDerivedDataset)
     registry.register("dataset", "controlled_speed", SpeedSettings, ControlledSpeedDataset)

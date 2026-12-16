@@ -1,0 +1,29 @@
+include: [runtime_text_smoke.yaml]
+schema_version: "1.0"
+experiment_id: runtime_mnn_smoke_v1
+results_dir: ../../results
+runtimes:
+  mnn:
+    name: mnn
+    settings:
+      directory: /data/models/taobao-mnn/Qwen3.5-2B-MNN/77cc78a9ec864f0a7067a4458c181a9c7c0f0378
+      revision: 77cc78a9ec864f0a7067a4458c181a9c7c0f0378
+      files:
+        LICENSE: 1d5180a42f1c3383ba7c7bd0a50f0837ef0168df
+        config.json: ff4769257f6d28c0e5f6f357b29cc45a82f0cb9e
+        export_args.json: 1e72ed60da458b5abfa89fc917a9c00d63e4ea61
+        llm.mnn: 537118e2cd5228c87d05f7e32774625f4087e2cd4b14fc338f960951d695cfcd
+        llm.mnn.weight: 74ae67e396eb5ca2620e64e8cd0060adf3cf2ebfc694dd89e97a2110b77c4e6e
+        llm_config.json: eae372e0e8284757b76b2f5da197abc87465501c
+        tokenizer.mtok: 1c4f07daae481c0cd4118495f97ea9a9dd78fdef7867d4e56af76499150ef50b
+        visual.mnn: ca94442d96bef3fe644dcd5a00803a8ee03cc3e3ce7be26f4bf905bd825abea2
+        visual.mnn.weight: c9bd9ee865062e83a0cb8bfb4f2ee3c96023be6ab11d4fe1725ee8f5abf58597
+fixed:
+  runtime: mnn
+  context_capacity_tokens: 32768
+  max_output_tokens: 256
+  threads: 4
+  decoding: standard
+matrix:
+  backend: [cpu]
+  quantization: [HQQ4]

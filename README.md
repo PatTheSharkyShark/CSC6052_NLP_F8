@@ -252,3 +252,22 @@ latency / accuracy / energy targets   -->    traces/ (raw external-tool artifact
 Rebuild the schematic with `python docs/render_schematic.py`. The editable data-flow diagram and contracts are in [the data-flow design](docs/06_dataflow.md).
 
 **Guiding principle:** existing engines execute inference, existing profilers capture evidence, and *our framework* owns the experiment protocol, data normalization, comparison, feedback and recommendation.
+
+### Optional Qwen3.5-2B text runtime smoke tests
+
+Use separate Python environments for MNN 3.6.2 on CPU and Transformers
+5.17.0 with PyTorch 2.13 ROCm on GPU. Each interpreter needs the framework
+and its dataset dependencies. Stage the named snapshots from HF Mirror at
+the directories in the two runtime YAML files. Preflight checks Git blob IDs
+for regular files and SHA-256 for LFS weights.
+
+```sh
+.venv-mnn/bin/python -IB -m edgellm.cli run configs/experiments/runtime_mnn_smoke.yaml
+.venv-hf/bin/python -IB -m edgellm.cli run configs/experiments/runtime_transformers_smoke.yaml
+```
+
+Both profiles use two TinyMMLU and two IFEval prompts with greedy decoding
+and a 256-token limit. Transformers repeats the workload separately for AMD
+SMI verification. MNN's blocking API leaves TTFT unavailable. These single
+passes with different precisions and timing sources are integration checks
+and cannot establish a runtime speed ranking.
