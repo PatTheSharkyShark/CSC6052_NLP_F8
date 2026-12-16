@@ -134,3 +134,9 @@ def test_both_feedback_policies_share_seed_artifacts_and_replay(tmp_path, monkey
     config.write_text(yaml.safe_dump(spec), encoding="utf-8")
     assert main(["run", str(config)]) == 0
     assert len(prompts) == 4
+    from edgellm.dashboard.export import _branch
+    from edgellm.core.schema import ExperimentSpec
+    path = root / "heuristic_local_search" / root.name
+    branch = _branch(path, str, None, ExperimentSpec.from_file(config))
+    assert branch["trajectory"] == arms["heuristic_local_search"]["trajectory"]
+    assert branch["rounds"][1]["incumbent_source"].endswith("/analysis/policy_result.json")

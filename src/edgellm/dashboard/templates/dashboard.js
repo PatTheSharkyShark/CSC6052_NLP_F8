@@ -127,7 +127,7 @@ function currentBranch() {
 function candidate(cid, branch = currentBranch()) { return D.branches[branch]?.candidates[cid]; }
 function describe(cid, branch) {
   const p = candidate(cid, branch)?.parameters || {};
-  return [p.quantization, p.decoding, p.gpu_layers === undefined ? null : `GPU ${p.gpu_layers}`, `#${short(cid)}`].filter(Boolean).join(" · ");
+  return [p.runtime, p.backend, p.quantization, p.decoding, p.gpu_layers === undefined ? null : `GPU ${p.gpu_layers}`, `#${short(cid)}`].filter(Boolean).join(" · ");
 }
 function metricValue(row, name) {
   if (name === "trace_repeats") return row?.diagnostics?.repeats ?? null;
@@ -235,12 +235,30 @@ function overview() {
   }
   content.push(pane(`${bs[0].name} development incumbent`,
     ...(selected?[button(describe(selected.id,bs[0].id),()=>highlightCandidate(selected.id,bs[0].id,"Config Map"))]:[]),kpis));
+  if(D.protocol.extra_rows?.length){
+    for(const b of bs){
+      const rows=Object.entries(b.rounds).map(([round,r])=>{
+        const batch=r.candidates.map(id=>b.candidates[id]);
+        const counts=new Map();
+        for(const c of batch){
+          const key=c.parameters.runtime+" / "+c.parameters.backend;
+          counts.set(key,(counts.get(key)||0)+1);
+        }
+        const events=r.decision?.proposal_events||[];
+        return [round,Array.from(counts,([key,n])=>key+" × "+n).join(" · "),
+          Number(round)?events.length:"—",Number(round)?r.anchors:"—",
+          events.filter(e=>!e.accepted).length,r.valid+" / "+batch.length];
+      });
+      content.push(pane(b.name+" · Runtime coverage",scroll(table(
+        ["Round","Runtime / backend","Proposed","Accepted","Rejected","Valid / planned"],rows),"Runtime coverage")));
+    }
+  }
   const metricOptions=metrics.slice(0,5).map(k=>[k,metricDefinitions[k][0]]);
-  content.push(pane("Same-budget trajectory", toolbar(select("Metric",metricOptions,state.metric,v=>{state.metric=v;render();})),
+  content.push(pane(bs.length===1?"Search trajectory":"Same-budget trajectory", toolbar(select("Metric",metricOptions,state.metric,v=>{state.metric=v;render();})),
     toolbar(...bs.map((branch,i)=>{const key=element("span",branch.name,"pill");key.style.color=i?"#91e6b8":"#94bdff";return key;})),
     trajectoryChart(bs)));
   for (const b of bs) {
-    const rows=b.trajectory.map(r=>[r.round,r.evaluated,button(short(r.candidate_id),()=>highlightCandidate(r.candidate_id,b.id)),
+    const rows=b.trajectory.map(r=>[r.round,r.evaluated,r.candidate_id?button(describe(r.candidate_id,b.id),()=>highlightCandidate(r.candidate_id,b.id)):"—",
       display(r.pass_rate,"pass_rate"), display(r.tpot_ms),display(r.ttft_ms),display(r.package_energy),display(r.weighted_score)]);
     content.push(pane(`${b.name} development trajectory`,scroll(table(["Round","Completed","Incumbent","Pass","TPOT","TTFT","J/100","Score"],rows),"Development trajectory"),
       element("p",`Stop: ${b.stop.stop_reason || "Not recorded"}`,"muted"),
@@ -959,7 +977,8 @@ function replay(){
   const rounds=(data.trajectory||[]).filter(t=>t.round>0);
   if(!rounds.length)return [pane("Decision replay",element("p","No archived follow-up rounds for this policy."))];
   if(replayBranch!==branch){replayBranch=branch;replayStep=0;}
-  const stages=["Measured batch","Feedback summary","Anchor selection","Candidate expansion","Measured result"];
+  const direct=branch==="llm_guided_search"&&D.protocol.search?.settings?.llm_direct_only;
+  const stages=direct?["Measured batch","Feedback summary","LLM proposals","Accepted configurations","Measured result"]:["Measured batch","Feedback summary","Anchor selection","Candidate expansion","Measured result"];
   const last=rounds.length*stages.length-1;
   const slider=element("input");
   slider.type="range";slider.min=0;slider.max=last;slider.setAttribute("aria-label","Decision progress");
@@ -1008,22 +1027,24 @@ function replay(){
     }
     const pos=(i,list)=>151+(i-(list.length-1)/2)*Math.min(23,202/Math.max(1,list.length-1));
     label(85,25,"Round "+(r-1),mint);label(304,25,"Evidence");label(468,25,policy(branch)+" policy");
-    label(634,25,"Anchors",violet);label(813,25,"Round "+r);
+    label(634,25,direct?"LLM picks":"Anchors",violet);label(813,25,"Round "+r);
     before.forEach((n,i)=>line(85,pos(i,before),238,151,mint,1));
     line(370,151,405,151,mint,2);
     const cards=element("div",null,"grid2");
     anchors.forEach((n,i)=>{
-      const y=pos(i,anchors)+(i-(anchors.length-1)/2)*80;
+      const y=151+(i-(anchors.length-1)/2)*Math.min(102,208/Math.max(1,anchors.length-1));
       const parent=graph.edges.find(e=>e.to===n.id&&e.relation==="proposed_from");
       const target=graph.edges.find(e=>e.from===n.id&&e.relation==="materialized_as").to;
       const children=graph.edges.filter(e=>e.from===target&&e.relation==="expanded_from").map(e=>e.to);
       line(531,151,634,y,violet,2);
       after.forEach((c,j)=>{if(c.id===target||children.includes(c.id))line(634,y,813,pos(j,after),c.id===target?violet:"#748cb2",3);});
       if(phase<2)return;
-      dot(634,y,violet,"Anchor "+(i+1),13);label(634,y+5,i+1,"#151e32");
+      dot(634,y,violet,(direct?"Proposal ":"Anchor ")+(i+1),anchors.length>7?11:13);label(634,y+5,i+1,"#151e32");
       const changes=Object.entries(parent?.changes||{}).map(([k,v])=>k+"  "+v.join(" → ")).join(" · ");
       const p=graph.nodes[parent?.from], config=candidate(p?.candidate,branch)?.parameters;
-      const card=pane("Anchor "+(i+1)+(phase>=3?" · "+children.length+" expansions":""),
+      const targetConfig=candidate(graph.nodes[target]?.candidate,branch)?.parameters;
+      const title="LLM "+(i+1)+" · "+[targetConfig?.runtime,targetConfig?.backend,targetConfig?.quantization].filter(Boolean).join(" / ");
+      const card=pane(direct?title:"Anchor "+(i+1)+(phase>=3?" · "+children.length+" expansions":""),
         element("strong",changes||"No archived delta"),element("p",config?"Parent R"+p.round+" · "+Object.entries(config).map(([k,v])=>k+"="+v).join(" · "):"Parent unavailable","muted"),
         element("div",n.event?.rationale||"No archived rationale."));
       if(phase===4){

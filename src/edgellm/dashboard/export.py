@@ -133,6 +133,9 @@ def _branch(path, ref, comparison, spec, *, include_memory=False):
     recorded = {item["candidate_id"]: item
                 for file in sorted((path / "candidates").glob("*.json"))
                 if (item := read_json(file))}
+    trajectory_source = path.parents[1] / "comparison.json" if comparison else path / "analysis/policy_result.json"
+    if not comparison:
+        comparison = read_json(trajectory_source, {})
     authoritative = {int(row["round"]): row for row in (comparison or {}).get("trajectory", [])}
     stop = read_json(path / "analysis/feedback_stop.json", {})
     incumbents = {item["round"]: item.get("winner_candidate_id") for item in stop.get("rounds", [])}
@@ -225,7 +228,7 @@ def _branch(path, ref, comparison, spec, *, include_memory=False):
         archive_row = authoritative.get(number, {})
         incumbent = archive_row.get("candidate_id", incumbents.get(number))
         row.update(candidates=ids, incumbent=incumbent, incumbent_source=(
-            ref(path.parents[1] / "comparison.json") if number in authoritative
+            ref(trajectory_source) if number in authoritative
             else ref(path / "analysis/feedback_stop.json") if number in incumbents else None),
             anchors=len(decision.get("advisor_anchors", [])), planned=len(decision.get("proposals", [])),
             attempted=sum(candidates[cid]["attempted"] for cid in ids),

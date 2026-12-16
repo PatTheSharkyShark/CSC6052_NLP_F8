@@ -325,8 +325,9 @@ def compare_feedback(config: Path, *, policy=None, report_only=False, retry_fail
             app.run(retry_failed=retry_failed)
         if policy:
             directory = root / policy / spec.experiment_id
-            return {"experiment_dir": str(directory), "run_log": str(directory / "run.log.md"),
-                    **_result(spec, directory, snapshot)}
+            result = _result(spec, directory, snapshot)
+            _write_json(directory / "analysis/policy_result.json", result)
+            return {"experiment_dir": str(directory), "run_log": str(directory / "run.log.md"), **result}
         report = _report(root, spec, snapshot)
         if spec.search.settings.get("impact_report"):
             from edgellm.analysis.configuration_impact import impact_report
