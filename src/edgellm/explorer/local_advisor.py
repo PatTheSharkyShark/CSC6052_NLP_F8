@@ -1,5 +1,6 @@
 import hashlib
 import json
+import os
 import shutil
 import subprocess
 import time
@@ -280,8 +281,12 @@ class LocalAdvisor:
 
 def _qwen4_gpu_processes(*, require_idle=False):
     if require_idle and shutil.which("squeue"):
-        jobs = subprocess.run(["squeue", "-h", "-t", "RUNNING"], capture_output=True, text=True, check=True, timeout=10)
-        if jobs.stdout.strip():
+        # The benchmark and Advisor share one allocation and use the GPU sequentially.
+        jobs = subprocess.run(["squeue", "-h", "-t", "RUNNING", "-o", "%A %U"],
+                              capture_output=True, text=True, check=True, timeout=10)
+        allocation = os.environ.get("SLURM_JOB_ID", "")
+        own = [allocation, str(os.getuid())]
+        if any(line.strip() and line.split() != own for line in jobs.stdout.splitlines()):
             raise RuntimeError("Running Slurm jobs require GPU coordination before launching the Qwen4 Advisor")
     process = subprocess.run(["/opt/venvs/rocm102-venv/bin/amd-smi", "process", "--json"],
                              capture_output=True, text=True, check=True, timeout=10)

@@ -69,6 +69,7 @@ def main(argv: list[str] | None = None) -> int:
     observatory = commands.add_parser("observatory", help="Export a read-only offline dashboard from an existing archive")
     observatory.add_argument("archive", type=Path)
     observatory.add_argument("--output", type=Path)
+    observatory.add_argument("--basic-archive", type=Path, help="Use a separate historical Basic source in the same dashboard")
     observatory.add_argument("--run", help="Export one bounded timeline window from this run")
     observatory.add_argument("--branch", choices=(*POLICIES, "archive"))
     observatory.add_argument("--request", help="Select an archived request by sample ID")
@@ -99,9 +100,11 @@ def main(argv: list[str] | None = None) -> int:
             return 0
         if args.command == "observatory":
             from edgellm.dashboard.export import export_dashboard, export_window
+            if args.run and args.basic_archive:
+                raise ValueError("Select a single source for window export")
             path = export_window(args.archive, args.output, args.run, args.branch, start_ms=args.start_ms,
                                  duration_ms=args.duration_ms, request=args.request) if args.run else (
-                export_dashboard(args.archive, args.output)
+                export_dashboard(args.archive, args.output, basic_archive=args.basic_archive)
             )
             print(path)
             return 0

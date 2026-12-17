@@ -97,3 +97,35 @@ def test_resolved_qwen4_qualification_context_and_preserved_benchmark():
         spec.pop("experiment_id")
         spec["search"]["settings"].pop("advisor")
     assert old==new
+
+
+@pytest.mark.parametrize("allocation,other,busy,error", [
+    ("42", "", False, None),
+    ("42", "43 {uid}", False, "Slurm"),
+    ("42", "42 99999999", False, "Slurm"),
+    (None, "", False, "Slurm"),
+    ("42", "", True, "APU"),
+])
+def test_advisor_allocation_guard(monkeypatch, allocation, other, busy, error):
+    import os
+    from edgellm.explorer import local_advisor
+
+    if allocation:
+        monkeypatch.setenv("SLURM_JOB_ID", allocation)
+    else:
+        monkeypatch.delenv("SLURM_JOB_ID", raising=False)
+    monkeypatch.setattr(local_advisor.shutil, "which", lambda name: name)
+
+    def run(cmd, **kwargs):
+        if cmd[0] == "squeue":
+            assert cmd[-1] == "%A %U"
+            return SimpleNamespace(stdout=f"42 {os.getuid()}\n" + other.format(uid=os.getuid()))
+        processes = [{"pid": 123}] if busy else [{"process_info": "No running processes detected"}]
+        return SimpleNamespace(stdout=json.dumps([{"process_list": processes}]))
+
+    monkeypatch.setattr(local_advisor.subprocess, "run", run)
+    if error:
+        with pytest.raises(RuntimeError, match=error):
+            local_advisor._qwen4_gpu_processes(require_idle=True)
+    else:
+        assert local_advisor._qwen4_gpu_processes(require_idle=True)

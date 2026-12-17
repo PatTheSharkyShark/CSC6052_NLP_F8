@@ -265,7 +265,7 @@ def _sustained_reports(root, branches, ref):
     return reports
 
 
-def export_dashboard(root: Path, output: Path | None = None, *, suite=None):
+def _projection(root, output, suite, policy=None):
     from edgellm.dashboard.timeline import representative_windows
 
     root = root.resolve()
@@ -273,6 +273,10 @@ def export_dashboard(root: Path, output: Path | None = None, *, suite=None):
     if output == root or (output.is_relative_to(root) and not output.is_relative_to(root / "observatory")):
         raise ValueError("Exports within the archive must use its observatory directory")
     locations = _locations(root)
+    if policy:
+        if policy not in locations:
+            raise ValueError(f"{root.name} has no {policy} branch")
+        locations = {policy: locations[policy]}
     lock_path = next(iter(locations.values())) / "experiment.yaml"
     lock = yaml.safe_load(lock_path.read_text(encoding="utf-8"))
     spec = ExperimentSpec.model_validate(lock["experiment"])
@@ -302,6 +306,10 @@ def export_dashboard(root: Path, output: Path | None = None, *, suite=None):
                            for path in sorted(root.parent.iterdir())
                            if path != root and (path / "observatory/dashboard.html").is_file()},
     }
+    if policy:
+        workloads = lock["provenance"]["workloads"]
+        payload["sample_counts"] = {key: len(value["sample_ids"]) for key, value in workloads.items()
+                                    if "sample_ids" in value}
     if suite is not None:
         payload["other_archives"] = {name: ref(path) for name, path in suite["pages"].items()
                                      if path != output / "dashboard.html"}
@@ -324,13 +332,32 @@ def export_dashboard(root: Path, output: Path | None = None, *, suite=None):
     deterministic_impact = output.parent / "configuration_impact_report.md"
     if deterministic_impact.is_file():
         payload["deterministic_impact_report"] = ref(deterministic_impact)
+    return payload
+
+
+def export_dashboard(root: Path, output: Path | None = None, *, suite=None, basic_archive=None):
+    output = (output or root / "observatory").resolve()
+    if basic_archive is not None:
+        if suite is not None or root.resolve() == basic_archive.resolve():
+            raise ValueError("Use distinct archives without a suite for separate policy sources")
+        payload = {"policy_sources": {
+            name: _projection(path, output, None, name)
+            for name, path in zip(POLICIES, (root, basic_archive))
+        }}
+    else:
+        payload = _projection(root, output, suite)
     output.mkdir(parents=True, exist_ok=True)
-    for name, content in {
-        "index": {key: payload[key] for key in ("schema_version", "experiment", "archive_lock_sha256", "matrix", "protocol")},
-        "summary": {key: payload[key] for key in ("schema_version", "experiment", "branches", "shared", "sustained")},
-        "round_graph": graph, "evidence_registry": registry,
-        "configuration_impact": payload["impact"],
+    for name, keys in {
+        "index": ("schema_version", "experiment", "archive_lock_sha256", "matrix", "protocol"),
+        "summary": ("schema_version", "experiment", "branches", "shared", "sustained"),
+        "round_graph": "graph", "evidence_registry": "registry", "configuration_impact": "impact",
     }.items():
+        def select(data):
+            return data[keys] if isinstance(keys, str) else {key: data[key] for key in keys}
+
+        sources = payload.get("policy_sources")
+        content = ({"policy_sources": {key: select(data) for key, data in sources.items()}}
+                   if sources else select(payload))
         write_atomic(output / f"{name}.json", json.dumps(content, ensure_ascii=False, separators=(",", ":")))
     templates = Path(__file__).with_name("templates")
     html = (templates / "dashboard.html").read_text()

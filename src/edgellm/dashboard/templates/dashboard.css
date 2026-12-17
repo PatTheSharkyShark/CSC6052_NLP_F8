@@ -100,3 +100,7 @@ body.replaying #inspector{display:none}
   @keyframes draw-flow{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
 }
 @media(max-width:860px){body.replaying .layout{grid-template-columns:minmax(0,1fr)}}
+
+body.replaying #inspector-shell,body.replaying #inspector-toggle{display:none}
+.source-note{color:var(--accent);font-size:.85rem;padding:.5rem .75rem;border-left:3px solid currentColor;background:#102831;margin-bottom:.8rem}
+#branch{max-width:100%}

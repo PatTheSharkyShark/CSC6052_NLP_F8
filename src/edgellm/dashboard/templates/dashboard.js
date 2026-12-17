@@ -1,5 +1,16 @@
 "use strict";
-const D = JSON.parse(document.getElementById("archive-data").textContent);
+const archiveData = JSON.parse(document.getElementById("archive-data").textContent);
+const sources = archiveData.policy_sources;
+const requestedPolicy = new URLSearchParams(location.hash.slice(1)).get("branch");
+const sourcePolicy = sources && Object.hasOwn(sources,requestedPolicy) ? requestedPolicy : "llm_guided_search";
+const D = sources ? sources[sourcePolicy] : archiveData;
+const directMode = !!D.protocol.search?.settings?.llm_direct_only;
+const originLabel = directMode ? "Direct proposals" : "Anchors";
+function sourceLabel(id){
+  const counts=sources[id].sample_counts;
+  const name=id==="llm_guided_search"?"LLM":"Historical Basic";
+  return name+" · "+(counts.default??"—")+" dev / "+(counts.held_out??"—")+" held-out";
+}
 document.body.classList.toggle("suite", Boolean(D.suite));
 const metricDefinitions = D.registry.metrics;
 const W = document.getElementById("workspace");
@@ -14,7 +25,7 @@ const params = new URLSearchParams(location.hash.slice(1));
 window.addEventListener("hashchange",()=>location.reload());
 const state = {
   view: views.includes(params.get("view")) ? params.get("view") : "Overview",
-  branch: D.branches[params.get("branch")] ? params.get("branch") : "all",
+  branch: sources ? sourcePolicy : D.branches[params.get("branch")] ? params.get("branch") : "all",
   focusBranch: D.branches[params.get("focus")] ? params.get("focus") : Object.keys(D.branches)[0],
   round: Number(params.get("round") || 0),
   node: params.get("node"), candidate: params.get("candidate"), metric: "tpot_ms",
@@ -422,8 +433,8 @@ function graphModel() {
   for(const round of numbers) {
     starts.set(round,columns.length);
     const expanded=!overview&&branches.some(k=>round>0&&state.expanded.has(`${k}:${round}`));
-    const labels=decision&&round===state.round ? ["Decision","Attempts","Anchors"] :
-      expanded ? ["Round / proposals","Anchors","Candidates"] : [""];
+    const labels=decision&&round===state.round ? ["Decision","Attempts",originLabel] :
+      expanded ? ["Round / proposals",originLabel,"Candidates"] : [""];
     for(const label of labels) columns.push({round,label});
   }
   const band=(label)=>({label,slots:columns.map(()=>[])});
@@ -436,7 +447,7 @@ function graphModel() {
   }
   const text={
     proposal:n=>`${n.state==="rejected"?"Rejected":"Proposal"} · ${short(n.event.candidate_id)}`,
-    candidate:n=>`${anchorIds.has(n.id)?"Anchor":n.state==="COMPLETED"?"Measured":n.state} · ${short(n.candidate)}`
+    candidate:n=>`${anchorIds.has(n.id)?(directMode?"Direct":"Anchor"):n.state==="COMPLETED"?"Measured":n.state} · ${short(n.candidate)}`
   };
   if(sharedBaseline&&overview){
     const baseline=band("Shared baseline");
@@ -460,7 +471,7 @@ function graphModel() {
           continue;
         }
         if(!number){add(lane,roundId,"Round 0",key,0,"Baseline measurements");continue;}
-        add(lane,`decision:${key}:${number}`,"Policy decision",key,0,`${r.anchors} anchors · ${r.planned} planned`);
+        add(lane,`decision:${key}:${number}`,"Policy decision",key,0,`${r.anchors} ${originLabel.toLowerCase()} · ${r.planned} planned`);
         for(const node of nodes.filter(n=>n.kind==="proposal"))
           add(lane,node.id,text.proposal(node),key,1,node.event.reason?.slice(0,23)||node.state);
         for(const node of nodes.filter(n=>anchorIds.has(n.id)))
@@ -472,7 +483,7 @@ function graphModel() {
       if(overview||!state.expanded.has(`${key}:${number}`))continue;
       if(!number&&key!==branches[0]&&state.expanded.has(`${branches[0]}:0`))continue;
       if(number) {
-        if(state.showAllEdges)add(lane,`decision:${key}:${number}`,"Policy decision",key,0,`${r.anchors} anchors`);
+        if(state.showAllEdges)add(lane,`decision:${key}:${number}`,"Policy decision",key,0,`${r.anchors} ${originLabel.toLowerCase()}`);
         for(const n of nodes.filter(n=>n.kind==="proposal"&&(n.state==="accepted"||state.rejects||state.showAllEdges))){
           if(state.outcome!=="all"&&state.outcome!==n.state)continue;
           add(lane,n.id,text.proposal(n),key,0,n.event.reason?.slice(0,23)||n.state);
@@ -566,7 +577,7 @@ function graph(){
       for(const key of expandedKeys)if(allExpanded)state.expanded.delete(key);else state.expanded.add(key);
       state.graphReveal="round";render();
     }),
-    select("Origin",[["all","All"],["anchor","Anchors"],["expansion","Expansion"]],state.origin,v=>{state.origin=v;render();}),
+    select("Origin",[["all","All"],["anchor",originLabel],...(directMode?[]:[["expansion","Expansion"]])],state.origin,v=>{state.origin=v;render();}),
     select("State",[["all","All"],["COMPLETED","Completed"],["FAILED","Failed"],["rejected","Rejected"]],state.outcome,v=>{state.outcome=v;state.rejects||=v==="rejected";render();}),
     select("Changed axis",[["","All"],...Object.keys(D.protocol.matrix).map(k=>[k,k])],state.axis,v=>{state.axis=v;render();}));
   advanced.classList.add("graph-filters");
@@ -654,7 +665,7 @@ const inspectorMedia=matchMedia("(max-width: 999px)");
 let graphObserver;
 
 function inspectorVisible() {
-  return !state.graphOnly&&(state.inspector??!inspectorMedia.matches);
+  return state.view!=="Replay"&&!state.graphOnly&&(state.inspector??!inspectorMedia.matches);
 }
 
 function updateShell() {
@@ -974,12 +985,14 @@ function traceEvents(w){
 let playbackTimer, replayStep=0, replaySpeed=1, replayBranch;
 function replay(){
   const branch=currentBranch(), data=D.branches[branch], graph=D.graph;
-  const rounds=(data.trajectory||[]).filter(t=>t.round>0);
-  if(!rounds.length)return [pane("Decision replay",element("p","No archived follow-up rounds for this policy."))];
+  const rounds=data.trajectory||[];
+  if(!rounds.length)return [pane("Decision replay",element("p","No archived rounds for this policy."))];
   if(replayBranch!==branch){replayBranch=branch;replayStep=0;}
   const direct=branch==="llm_guided_search"&&D.protocol.search?.settings?.llm_direct_only;
   const stages=direct?["Measured batch","Feedback summary","LLM proposals","Accepted configurations","Measured result"]:["Measured batch","Feedback summary","Anchor selection","Candidate expansion","Measured result"];
-  const last=rounds.length*stages.length-1;
+  const initialStages=["Configuration pool","Seed selection","Benchmark","Scoring","Initial winner"];
+  const steps=rounds.flatMap((row,index)=>(row.round===0?initialStages:stages).map((_,phase)=>({index,phase})));
+  const last=steps.length-1;
   const slider=element("input");
   slider.type="range";slider.min=0;slider.max=last;slider.setAttribute("aria-label","Decision progress");
   const frame=element("div"), status=element("strong"), ticks=toolbar();
@@ -996,11 +1009,11 @@ function replay(){
   }
   function seek(i){replayStep=Math.max(0,Math.min(last,i));pause();draw();}
   slider.oninput=()=>seek(Number(slider.value));
-  rounds.forEach((r,i)=>ticks.append(button("R"+r.round,()=>seek(i*stages.length))));
+  rounds.forEach((r,i)=>ticks.append(button("R"+r.round,()=>seek(steps.findIndex(step=>step.index===i)))));
   const controls=toolbar(play,button("‹ Step",()=>seek(replayStep-1)),button("Step ›",()=>seek(replayStep+1)),
     select("Speed",[.5,1,2,4].map(v=>[v,v+"×"]),replaySpeed,v=>{replaySpeed=Number(v);if(playbackTimer)start();}),status);
   function draw(){
-    const index=Math.floor(replayStep/stages.length), phase=replayStep%stages.length;
+    const {index,phase}=steps[replayStep];
     const result=rounds[index], r=result.round, prev=data.trajectory.find(t=>t.round===r-1);
     slider.value=replayStep;
     status.textContent="R"+(r-1)+" → R"+r+"  /  "+stages[phase];
@@ -1026,6 +1039,61 @@ function replay(){
       c.append(svg("title",{},tip));chart.append(c);
     }
     const pos=(i,list)=>151+(i-(list.length-1)/2)*Math.min(23,202/Math.max(1,list.length-1));
+    if(r===0){
+      status.textContent="R0  /  "+initialStages[phase];
+      const seeds=data.rounds[0]?.candidates||[];
+      const winner=seeds.indexOf(result.candidate_id);
+      const pool=D.matrix.legal_count??D.matrix.recorded_legal_count;
+      const gold="#ffd495";
+      const cards=element("div",null,"grid2");
+      label(91,25,"Legal pool",mint);
+      label(267,25,"Initial seeds",mint);
+      label(447,25,"Benchmark");
+      label(627,25,"Ranking");
+      label(803,25,"Round 0",gold);
+      chart.append(svg("rect",{x:22,y:118,width:138,height:66,rx:10,fill:"#192e42",stroke:mint}));
+      label(91,147,pool?.toLocaleString()??"—",mint);
+      label(91,169,"configs");
+      line(512,151,562,151,mint,3);
+      if(winner>=0)line(692,151,803,151,gold,4);
+      seeds.forEach((id,i)=>{
+        const y=pos(i,seeds);
+        line(160,151,267,y,mint,1);
+        line(267,y,382,151,mint,2);
+      });
+      for(const [x,text,stage] of [[447,"Measure",2],[627,"Score",3]]){
+        chart.append(svg("rect",{x:x-65,y:126,width:130,height:50,rx:10,fill:"#192e42",stroke:phase>=stage?violet:"#41566a"}));
+        label(x,156,text,phase>=stage?"white":muted);
+      }
+      if(phase>=1)seeds.forEach((id,i)=>{
+        const c=data.candidates[id], p=c.parameters, m=c.metrics;
+        const selected=phase===4&&i===winner;
+        const y=pos(i,seeds);
+        const title=[p.runtime,p.backend,p.quantization].filter(Boolean).join(" / ");
+        dot(267,y,selected?gold:mint,title,11);
+        label(267,y+5,i+1,"#151e32");
+        const card=pane((selected?"★ Selected · ":"")+"Seed "+(i+1)+" · "+title,
+          element("p",Object.entries(p).filter(([k])=>!["runtime","backend","quantization"].includes(k))
+            .map(([k,v])=>k+"="+v).join(" · "),"muted"));
+        if(phase>=2)card.append(element("p",metricsText(m.decode_tps,m.overall_pass_rate)+
+          " · TTFT "+display(m.ttft_ms)+" ms · "+display(m.package_j_per_100_tokens)+" J/100 tok","replay-result"));
+        card.append(button("Inspect configuration",()=>highlightCandidate(id,branch,"Config Map")));
+        cards.append(card);
+      });
+      if(phase>=1)label(267,280,seeds.length+" seeds",mint);
+      if(phase===4&&winner>=0){
+        dot(803,151,gold,"Selected seed",16);
+        label(803,156,winner+1,"#151e32");
+        label(803,202,"Seed "+(winner+1),gold);
+      }
+      const notes=["Start with the archived legal configuration space.",
+        seeds.length+" initial configurations before policy feedback.",
+        "Clean timing and task quality · Independent energy measurements",
+        "Rank eligible configurations using the archived objective.",
+        "Selected through R0 · "+metricsText(result.tps,result.pass_rate)+" · Score "+(result.weighted_score?.toFixed(3)??"—")];
+      set(frame,chart,element("p",notes[phase],"replay-result"),cards);
+      return;
+    }
     label(85,25,"Round "+(r-1),mint);label(304,25,"Evidence");label(468,25,policy(branch)+" policy");
     label(634,25,direct?"LLM picks":"Anchors",violet);label(813,25,"Round "+r);
     before.forEach((n,i)=>line(85,pos(i,before),238,151,mint,1));
@@ -1472,7 +1540,9 @@ function render(jump=false){
   if(state.candidate)nextHash.set("candidate",state.candidate);
   history.replaceState(null,"","#"+nextHash.toString());
   document.querySelectorAll("#navigation button").forEach(btn=>btn.setAttribute("aria-current",btn.textContent===state.view?"page":"false"));
-  set(W,...renderers[state.view]());
+  const content=renderers[state.view]();
+  if(sources)content.unshift(element("div",sourceLabel(sourcePolicy)+"  ·  "+(directMode?"Direct generation":"Anchor + expansion")+"  ·  Separate experiments, unmatched budgets","source-note"));
+  set(W,...content);
   const newGraph=document.getElementById("graph-scroll");
   if(newGraph){
     sizeGraph(newGraph);
@@ -1490,10 +1560,17 @@ function render(jump=false){
 const nav=document.getElementById("navigation");
 for(const view of views)nav.append(button(view,()=>{state.view=view;state.graphOnly=false;render();W.focus({preventScroll:true});}));
 const branchSelect=document.getElementById("branch");
-for(const [id,name] of [["all","Both policies"],...Object.keys(D.branches).map(k=>[k,policy(k)])]){
+const choices=sources ? Object.keys(sources).map(id=>[id,sourceLabel(id)]) :
+  [["all","Both policies"],...Object.keys(D.branches).map(k=>[k,policy(k)])];
+for(const [id,name] of choices){
   const o=element("option",name);o.value=id;branchSelect.append(o);
 }
 branchSelect.addEventListener("change",()=>{
+  if(sources){
+    // Reload the same embedded document to reset all archive-bound indexes and selections.
+    location.hash=new URLSearchParams({view:state.view,branch:branchSelect.value}).toString();
+    return;
+  }
   state.branch=branchSelect.value;
   if(state.branch!=="all")state.focusBranch=state.branch;
   const rounds=D.branches[currentBranch()].rounds;
@@ -1503,13 +1580,14 @@ branchSelect.addEventListener("change",()=>{
   state.graphReveal=true;state.event=null;state.inspectRun=null;state.impact=null;render();
 });
 const cohort=document.getElementById("cohort");
+if(sources)cohort.closest("label").style.display="none";
 const current=element("option",D.archive);current.value="";cohort.append(current);
 for(const [name,url] of Object.entries(D.other_archives||{})){const row=element("option",name);row.value=url;cohort.append(row);}
 cohort.addEventListener("change",()=>{if(cohort.value)location.href=cohort.value;});
-document.getElementById("archive-title").textContent=D.experiment;
+document.getElementById("archive-title").textContent=sources ? D.experiment+" · Independent datasets" : D.experiment;
 const scope=document.getElementById("scope");
-scope.append(element("p","READ-ONLY ARCHIVE"),pairs({Backend:D.protocol.fixed.backend||"Varies",Context:D.protocol.fixed.context_capacity_tokens||"Recorded per run",
-  "Verified shared seeds":D.shared.length,Ranking:D.protocol.goal.weighted_ranking?"Archived weighted score":"Archived objectives"}));
+scope.append(element("p","READ-ONLY ARCHIVE"),pairs({Backend:D.protocol.extra_rows?.length?"Multiple":D.protocol.fixed.backend||"Varies",Context:D.protocol.fixed.context_capacity_tokens||"Recorded per run",
+  ...(sources?{"Legal configs":D.matrix.legal_count}:{"Verified shared seeds":D.shared.length}),Ranking:D.protocol.goal.weighted_ranking?"Archived weighted score":"Archived objectives"}));
 document.addEventListener("keydown",event=>{
   if(event.key==="Escape"){
     if(state.graphOnly){event.preventDefault();toggleGraphOnly();}

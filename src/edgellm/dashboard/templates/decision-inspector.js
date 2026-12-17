@@ -215,7 +215,7 @@ function candidateDecision(node,branch) {
   const own=D.graph.edges.filter(e=>e.to===node.id&&
     (node.branch!=="shared"||D.graph.nodes[e.from].branch===branch));
   const direct=own.find(e=>e.relation==="materialized_as");
-  if(direct)return proposalInspector(D.graph.nodes[direct.from],branch,"Accepted anchor");
+  if(direct)return proposalInspector(D.graph.nodes[direct.from],branch,directMode?"Accepted proposal":"Accepted anchor");
   const lineage=own.find(e=>e.relation==="expanded_from")||own.find(e=>e.relation==="proposed_from");
   const parent=lineage?D.graph.nodes[lineage.from].candidate:null;
   const round=D.branches[branch].rounds[node.round];
@@ -266,7 +266,7 @@ function roundDecision(node,branch) {
   const events=decision?.proposal_events||[];
   const origin=branch==="llm_guided_search"?"LLM feedback":branch==="heuristic_local_search"?"Basic feedback":"Archived feedback";
   return [pane(`${policy(branch)} · Round ${node.round}`,element("p",origin,"decision-origin"),
-    element("p",`${row.anchors} anchors · ${row.valid} valid / ${row.attempted} attempted`,"decision-note"),
+    element("p",`${row.anchors} ${originLabel.toLowerCase()} · ${row.valid} valid / ${row.attempted} attempted`,"decision-note"),
     ...(node.round===0?[element("p","Baseline measurements before policy proposals.","decision-note")]:[]),
     decisionLinks(branch,incumbent,row.source)),
     compactMetrics(branch,prior,incumbent,`R${previous} best`,`R${node.round} best`,before,after),
@@ -296,7 +296,7 @@ function edgeDecision(edge,branch) {
     scoresForPair(branch,from,to);
   const changes=edge.changes&&Object.fromEntries(Object.entries(edge.changes).map(([k,v])=>[k,v[1]]));
   const title=({
-    expanded_from:"Anchor expansion",proposed_from:"Parent proposal",materialized_as:"Accepted anchor",
+    expanded_from:"Anchor expansion",proposed_from:"Parent proposal",materialized_as:directMode?"Accepted proposal":"Accepted anchor",
     duplicate_of:"Previously measured candidate",round_next:"Round transition",feedback_input:"Recorded feedback",
     incumbent_reference:"Incumbent reference",stopped_after:"Search stop",confirmed_as:"Independent confirmation"
   })[edge.relation]||edge.relation.replaceAll("_"," ");
